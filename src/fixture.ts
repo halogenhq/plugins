@@ -70,7 +70,8 @@ export function write(root: string, files: Fixture): void {
     }
 }
 
-const USER = `type user struct{}
+// Halogen's queued work keeps the user by key, which a model has in its ID field.
+const USER = `type user struct{ ID int64 }
 
 func (user) AuthIdentifier() string    { return "1" }
 func (user) AuthPassword() string      { return "" }
