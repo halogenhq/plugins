@@ -1,0 +1,8 @@
+# What GitHub documents and actionlint 1.7.12 doesn't know yet.
+paths:
+    .github/workflows/build.yml:
+        ignore:
+            - 'reusable workflow call "\$/'
+    .github/workflows/compatibility.yml:
+        ignore:
+            - 'property "workflow_(repository|sha)" is not defined'
