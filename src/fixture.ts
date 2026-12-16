@@ -1,0 +1,86 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import semver from 'semver';
+
+import { RENDERERS, type Target } from './compatibility.ts';
+
+export type Fixture = Map<string, string>;
+
+// `laravel` is the Halogen release's own requirement: a wider one could resolve a second copy of laravel-rust.
+export function rustFixture(target: Target, halogen: string, laravel: string, directory: string | undefined): Fixture {
+    const files: Fixture = new Map([
+        ['lib.rs', ''],
+        [
+            'Cargo.toml',
+            render('rust/Cargo.toml', {
+                halogen,
+                laravel,
+                renderers: target.renderers.map((id) => `${RENDERERS[id].rust.crate} = "=${halogen}"`).join('\n'),
+                package: target.name,
+                source: directory ? `{ path = ${JSON.stringify(directory)} }` : `"=${target.version}"`,
+            }),
+        ],
+    ]);
+    for (const id of target.renderers) {
+        const { type } = RENDERERS[id].rust;
+        const { plugin } = target;
+        files.set(`tests/${id}.rs`, render('rust/conformance.rs', { plugin, renderer: type, id: target.id }));
+    }
+    return files;
+}
+
+export function goFixture(target: Target, halogen: string, directory: string | undefined): Fixture {
+    const major = /\/v(\d+)$/.exec(target.name)?.[1] ?? '0';
+    const files: Fixture = new Map([
+        [
+            'go.mod',
+            render('go/go.mod', {
+                halogen: versionOf(halogen),
+                package: target.name,
+                // A replaced module's version is any that its path's major allows.
+                version: directory ? `v${major}.0.0` : versionOf(target.version ?? ''),
+                replace: directory ? `\nreplace ${target.name} => ${directory}` : '',
+            }),
+        ],
+    ]);
+    for (const id of target.renderers) {
+        const { path, value } = RENDERERS[id].go;
+        files.set(
+            `${id}/conformance_test.go`,
+            render('go/conformance_test.go', {
+                renderer_import: path,
+                renderer: value,
+                package: target.name,
+                // The fixture imports the package under a name that none of its own has.
+                constructor: target.plugin.slice(target.plugin.indexOf('.') + 1),
+                id: target.id,
+            }),
+        );
+    }
+    return files;
+}
+
+export function write(root: string, files: Fixture): void {
+    for (const [path, content] of files) {
+        mkdirSync(dirname(join(root, path)), { recursive: true });
+        writeFileSync(join(root, path), content);
+    }
+}
+
+function versionOf(version: string): string {
+    return `v${semver.parse(version, {}, true).version}`;
+}
+
+function render(stub: string, values: Record<string, string>): string {
+    const text = readFileSync(new URL(`../fixtures/${stub}.stub`, import.meta.url), 'utf8');
+    return `${text
+        .replaceAll(/\{\{ (\w+) \}\}/g, (_, name: string) => {
+            const value = values[name];
+            if (value === undefined) {
+                throw new Error(`${stub} has no value for ${name}`);
+            }
+            return value;
+        })
+        .trimEnd()}\n`;
+}

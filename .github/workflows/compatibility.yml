@@ -1,0 +1,128 @@
+# The check that a plugin's own CI and this directory share. A caller names it at `@v1`.
+name: compatibility
+
+on:
+  workflow_call:
+    inputs:
+      edition:
+        description: '`rust` or `go`.'
+        type: string
+        required: true
+      package:
+        description: The crate, or the module's path.
+        type: string
+        required: true
+      plugin:
+        description: The plugin's type, such as `halogen_link_checker::LinkChecker`, or its constructor, such as `linkchecker.New`.
+        type: string
+        required: true
+      renderers:
+        description: The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it.
+        type: string
+        default: ''
+      version:
+        description: A published version to check instead of the caller's repository.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# A called workflow sees its caller's name and ref, so a group of those would cancel the caller itself.
+concurrency:
+  group: compatibility-${{ github.run_id }}-${{ inputs.edition }}-${{ inputs.package }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  EDITION: ${{ inputs.edition }}
+  PACKAGE: ${{ inputs.package }}
+  PLUGIN: ${{ inputs.plugin }}
+  RENDERERS: ${{ inputs.renderers }}
+  VERSION: ${{ inputs.version }}
+  PLUGIN_ROOT: plugin
+
+jobs:
+  releases:
+    name: Halogen's releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      halogen: ${{ steps.releases.outputs.halogen }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: directory
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.version }}
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: directory/.node-version
+          package-manager-cache: false
+      - run: npm ci --omit=dev
+        working-directory: directory
+      - id: releases
+        run: node directory/src/bin/releases.ts
+
+  check:
+    name: Halogen ${{ matrix.halogen }}
+    needs: releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        halogen: ${{ fromJSON(needs.releases.outputs.halogen) }}
+    env:
+      HALOGEN: ${{ matrix.halogen }}
+      FIXTURE_ROOT: fixture
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: directory
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.version }}
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: directory/.node-version
+          package-manager-cache: false
+      - run: npm ci --omit=dev
+        working-directory: directory
+      - name: Write the application
+        run: node directory/src/bin/fixture.ts
+
+      - if: ${{ inputs.edition == 'rust' }}
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - if: ${{ inputs.edition == 'rust' }}
+        run: cargo test --no-fail-fast
+        working-directory: fixture
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: ${{ inputs.edition == 'go' }}
+        with:
+          go-version: stable
+          cache: false
+      - if: ${{ inputs.edition == 'go' }}
+        run: |
+          go mod tidy
+          # Another module of the plugin's can raise the version that Go selects.
+          selected=$(go list -m -f '{{.Version}}' halogenhq.dev/halogen)
+          if [ "$selected" != "$HALOGEN" ]; then
+            echo "::error::$PACKAGE needs Halogen $selected, so it can't be checked on $HALOGEN"
+            exit 1
+          fi
+          PLUGIN_DIR=$(go list -m -f '{{.Dir}}' "$PACKAGE")
+          export PLUGIN_DIR
+          go test ./...
+        working-directory: fixture

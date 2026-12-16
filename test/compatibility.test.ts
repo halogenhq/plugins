@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { allowedReleases, cargoRange, targetOf, type Inputs } from '../src/compatibility.ts';
+import { goFixture, rustFixture } from '../src/fixture.ts';
+import { ok, registriesOf } from './support.ts';
+
+const HALOGEN = 'https://index.crates.io/ha/lo/halogen';
+const TAGS = 'https://pkg.go.dev/v1/versions/halogenhq.dev/halogen';
+// What the stubs of make:halogen-plugin pass.
+const rust = {
+    edition: 'rust',
+    package: 'halogen-link-checker',
+    plugin: 'halogen_link_checker::LinkChecker',
+    renderers: '',
+    version: '',
+};
+const go = {
+    edition: 'go',
+    package: 'github.com/acme/halogen-link-checker/go',
+    plugin: 'linkchecker.New',
+    renderers: 'react',
+    version: '',
+};
+
+function releases(...versions: [string, boolean?][]) {
+    const lines = versions.map(([vers, yanked = false]) => JSON.stringify({ vers, yanked, deps: [] }));
+    return registriesOf({ [HALOGEN]: ok(lines.join('\n')) });
+}
+
+test("the stubs' inputs are read, and no renderer means every one", () => {
+    assert.deepEqual(targetOf(rust), {
+        edition: 'rust',
+        name: 'halogen-link-checker',
+        id: 'link-checker',
+        plugin: 'halogen_link_checker::LinkChecker',
+        renderers: ['react'],
+        version: undefined,
+    });
+    assert.deepEqual(targetOf(go).renderers, ['react']);
+    assert.equal(targetOf(go).id, 'link-checker');
+});
+
+test("an input that isn't a name is refused before it reaches a fixture", () => {
+    const refused: Partial<Inputs>[] = [
+        { edition: 'php' },
+        { package: 'halogen-x" }\n[patch.crates-io]' },
+        { package: '../x' },
+        { plugin: 'a::B; fn main() {}' },
+        { plugin: 'a::B<C>' },
+        { plugin: 'a::B\n' },
+        { plugin: 'LinkChecker' },
+        { version: '*' },
+        { version: '1.0.0"' },
+        { renderers: 'vue' },
+    ];
+    for (const inputs of refused) {
+        assert.throws(() => targetOf({ ...rust, ...inputs }), /^Error: `/, JSON.stringify(inputs));
+    }
+    for (const inputs of [{ package: 'x\nreplace a => b' }, { plugin: 'x.New()' }, { plugin: 'x.new' }]) {
+        assert.throws(() => targetOf({ ...go, ...inputs }), /^Error: `/, JSON.stringify(inputs));
+    }
+});
+
+test("a Cargo requirement means the same as npm's range", () => {
+    assert.equal(cargoRange('0.4'), '^0.4');
+    assert.equal(cargoRange('^0.4.0'), '^0.4.0');
+    assert.equal(cargoRange('>=0.4, <0.6'), '>=0.4 <0.6');
+    assert.equal(cargoRange('=0.4.1'), '=0.4.1');
+    assert.equal(cargoRange('0.4.*'), '0.4.*');
+    assert.throws(() => cargoRange('latest'));
+});
+
+test("a crate is checked on each release that it allows and that isn't yanked", async () => {
+    const registries = releases(['0.3.0'], ['0.4.1'], ['0.4.0'], ['0.4.2', true], ['0.5.0'], ['0.6.0']);
+    assert.deepEqual(await allowedReleases(registries, 'rust', '^0.4.0'), ['0.4.0', '0.4.1']);
+    assert.deepEqual(await allowedReleases(registries, 'rust', '>=0.4, <0.6'), ['0.4.0', '0.4.1', '0.5.0']);
+});
+
+test('no release to check on is a failure, never a pass', async () => {
+    await assert.rejects(allowedReleases(registriesOf(), 'rust', '^0.4.0'), /has no Halogen release that `\^0\.4\.0`/);
+    await assert.rejects(allowedReleases(registriesOf(), 'rust', '^0.3.0'), /this check starts at 0\.4\.0/);
+});
+
+test('a module is checked on the version that it requires and the tagged ones after it', async () => {
+    const pseudo = 'v0.0.0-20261216131028-d7c7015dcf88';
+    assert.deepEqual(await allowedReleases(registriesOf(), 'go', pseudo), [pseudo]);
+    const items = ['v0.5.0', 'v0.4.2', 'v0.4.1', 'v0.4.0'].map((version) => {
+        return { modulePath: 'halogenhq.dev/halogen', version, retracted: version === 'v0.4.2' };
+    });
+    const tagged = registriesOf({ [TAGS]: ok({ items, total: items.length }) });
+    assert.deepEqual(await allowedReleases(tagged, 'go', 'v0.4.0'), ['v0.4.0', 'v0.4.1']);
+});
+
+test("a crate's fixture pins Halogen and takes the plugin from its checkout or its version", () => {
+    const local = rustFixture(targetOf(rust), '0.4.0', '^0.4.0', '../plugin/rust');
+    const manifest = local.get('Cargo.toml') ?? '';
+    assert.match(manifest, /^halogen = \{ version = "=0\.4\.0"/m);
+    assert.match(manifest, /^laravel-rust = \{ version = "\^0\.4\.0"/m);
+    assert.match(manifest, /^halogen-react = "=0\.4\.0"$/m);
+    assert.match(manifest, /^halogen-link-checker = \{ path = "\.\.\/plugin\/rust" \}$/m);
+    assert.match(local.get('tests/react.rs') ?? '', /^type Checked = halogen_link_checker::LinkChecker;$/m);
+    const listed = rustFixture(targetOf({ ...rust, version: '0.2.0' }), '0.4.0', '^0.4.0', undefined);
+    assert.match(listed.get('Cargo.toml') ?? '', /^halogen-link-checker = "=0\.2\.0"$/m);
+});
+
+test("a module's fixture does the same", () => {
+    const local = goFixture(targetOf(go), 'v0.4.0', '../plugin/go');
+    const manifest = local.get('go.mod') ?? '';
+    assert.match(manifest, /^\thalogenhq\.dev\/halogen v0\.4\.0$/m);
+    assert.match(manifest, /^\tgithub\.com\/acme\/halogen-link-checker\/go v0\.0\.0$/m);
+    assert.match(manifest, /^replace github\.com\/acme\/halogen-link-checker\/go => \.\.\/plugin\/go$/m);
+    assert.match(local.get('react/conformance_test.go') ?? '', /Plugins\(checked\.New\[user\]\(\)\)/);
+    const major = targetOf({ ...go, package: `${go.package}/v2`, version: 'v2.1.0' });
+    assert.doesNotMatch(goFixture(major, 'v0.4.0', undefined).get('go.mod') ?? '', /replace/);
+    assert.match(goFixture(major, 'v0.4.0', '../plugin').get('go.mod') ?? '', /\/go\/v2 v2\.0\.0$/m);
+});

@@ -1,0 +1,18 @@
+[package]
+name = "plugin-check"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Its own workspace, whatever the plugin's is.
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+# The features of a generated plugin's own tests.
+[dev-dependencies]
+halogen = { version = "={{ halogen }}", default-features = false, features = ["contract-checks"] }
+laravel-rust = { version = "{{ laravel }}", default-features = false, features = ["database-sqlite"] }
+{{ renderers }}
+{{ package }} = {{ source }}

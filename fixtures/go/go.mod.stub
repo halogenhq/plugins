@@ -1,0 +1,9 @@
+module plugincheck
+
+go 1.27
+
+require (
+	halogenhq.dev/halogen {{ halogen }}
+	{{ package }} {{ version }}
+)
+{{ replace }}

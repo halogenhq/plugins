@@ -1,0 +1,52 @@
+// Package conformance_test is the plugin in an application of its own, on one renderer.
+package conformance_test
+
+import (
+	"context"
+	"os"
+	"strconv"
+	"testing"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/laraveltest"
+
+	"halogenhq.dev/halogen"
+	"halogenhq.dev/halogen/halogentest"
+	"{{ renderer_import }}"
+
+	checked "{{ package }}"
+)
+
+type user struct{ ID int64 }
+
+func (u user) AuthIdentifier() string  { return strconv.FormatInt(u.ID, 10) }
+func (user) AuthPassword() string      { return "" }
+func (user) AuthRememberToken() string { return "" }
+
+func everyone() auth.Ability[user] {
+	return func(context.Context, *user) error { return nil }
+}
+
+func panel() *halogen.Panel[user] {
+	return halogen.NewPanel("admin", everyone).
+		Renderer({{ renderer }}).
+		Plugins(checked.{{ constructor }}[user]())
+}
+
+func TestThePluginConforms(t *testing.T) {
+	// PLUGIN_DIR is the module's directory, where its components' schemas are.
+	halogentest.AssertPluginConforms(t, panel(), "{{ id }}", os.DirFS(os.Getenv("PLUGIN_DIR")+"/resources/js/halogen"))
+}
+
+func TestTheApplicationBootsAndAnswers(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:  []db.Driver{sqlite.Driver},
+		Packages: []laravel.Package{panel()},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.RefreshDatabase)
+	if response := client.ActingAs(&user{ID: 1}).Get("/admin"); response.Status >= 500 {
+		t.Errorf("the panel answered %d: %v", response.Status, response.Cause)
+	}
+}

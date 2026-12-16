@@ -1,0 +1,56 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import { parse } from 'smol-toml';
+
+import { goRequirement, HALOGEN } from './packages.ts';
+import type { Edition } from './names.ts';
+
+export interface Source {
+    directory: string;
+    halogen: string;
+}
+
+export function findSource(root: string, edition: Edition, name: string): Source {
+    const manifest = edition === 'rust' ? 'Cargo.toml' : 'go.mod';
+    const manifests = execFileSync('git', ['ls-files', '-z', '--', manifest, `**/${manifest}`], {
+        cwd: root,
+        encoding: 'utf8',
+    })
+        .split('\0')
+        .filter((path) => path !== '');
+    const found = manifests.find((path) => declares(edition, readFileSync(join(root, path), 'utf8'), name));
+    if (!found) {
+        throw new Error(`the repository has no ${manifest} of \`${name}\``);
+    }
+    const halogen =
+        edition === 'rust'
+            ? cargoRequirement(join(root, found), name)
+            : goRequirement(readFileSync(join(root, found), 'utf8'), HALOGEN.go);
+    if (!halogen) {
+        throw new Error(`${found} doesn't depend on \`${HALOGEN[edition]}\``);
+    }
+    return { directory: dirname(found), halogen };
+}
+
+function declares(edition: Edition, manifest: string, name: string): boolean {
+    if (edition === 'go') {
+        return /^module\s+"?([^\s"]+)/m.exec(manifest)?.[1] === name;
+    }
+    const { package: declared } = parse(manifest) as { package?: { name?: string } };
+    return declared?.name === name;
+}
+
+// Cargo reads what a manifest inherits from its workspace.
+function cargoRequirement(manifest: string, name: string): string | undefined {
+    const metadata = JSON.parse(
+        execFileSync('cargo', ['metadata', '--no-deps', '--format-version', '1', '--manifest-path', manifest], {
+            encoding: 'utf8',
+            maxBuffer: 50_000_000,
+        }),
+    ) as { packages: { name: string; dependencies: { name: string; kind: string | null; req: string }[] }[] };
+    return metadata.packages
+        .find((found) => found.name === name)
+        ?.dependencies.find((dependency) => dependency.name === HALOGEN.rust && dependency.kind === null)?.req;
+}
