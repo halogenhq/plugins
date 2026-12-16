@@ -1,0 +1,33 @@
+{
+    "name": "halogen-plugins",
+    "private": true,
+    "type": "module",
+    "license": "MIT OR Apache-2.0",
+    "engines": {
+        "node": ">=26"
+    },
+    "scripts": {
+        "check": "node src/bin/check.ts",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "types:check": "tsc",
+        "test": "node --test 'test/*.test.ts'"
+    },
+    "dependencies": {
+        "@actions/core": "^3.0.1",
+        "ajv": "^8.20.0",
+        "image-size": "^2.3.0",
+        "semver": "^7.8.6",
+        "smol-toml": "^1.9.1",
+        "spdx-expression-parse": "^5.0.0",
+        "spdx-license-list": "^6.12.0",
+        "yaml": "^2.9.1"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.11",
+        "@types/semver": "^7.8.0",
+        "@types/spdx-expression-parse": "^4.0.0",
+        "prettier": "^3.10.2",
+        "typescript": "^7.0.2"
+    }
+}
