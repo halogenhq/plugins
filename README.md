@@ -81,4 +81,4 @@ npm run format
 
 ## License
 
-The code and the data are under the [MIT license](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at your option. An image belongs to its plugin's author.
+The code and the data are under the [MIT license](LICENSE). An image belongs to its plugin's author.
