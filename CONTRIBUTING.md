@@ -59,9 +59,66 @@ Versions, licenses, owners and what each release requires of Halogen come from t
 - **License:** a free plugin has a public repository and a license that the OSI approves.
 - **Build:** the repository's `.github/workflows/compatibility.yml` calls the [directory's check](README.md#check-a-plugin-in-its-own-ci), and the plugin passes it on its latest release.
 
-A paid package that isn't public skips the registry's checks and the build. Themes have no build check yet, so `build` refuses them.
+A paid package that isn't public skips the registry's checks and the build.
+
+A theme can't be listed yet: `build` refuses it until themes have a check of their own.
 
 `listing` needs no approval. `build` waits for a maintainer's on your first pull request.
+
+### Check a plugin that needs the host's types
+
+The check's application has a user of its own, the plugin's tables and nothing else of a host. A plugin that asks the host for an ability of its user, or for a resource, exports types for the check that answer it. Its `compatibility.yml` names them.
+
+In Rust, a public module implements the plugin's trait for the test kit's `FixtureUser`, which only the plugin's crate may do. The crate's own tests share that implementation. An alias fills a type parameter with a resource of the crate's own, here `Posts`.
+
+```rust
+#[doc(hidden)]
+pub mod check {
+    use halogen::testing::FixtureUser;
+
+    impl crate::RedirectsUser for FixtureUser {
+        fn can_keep_links(&self) -> bool {
+            true
+        }
+
+        fn can_read_links(&self) -> bool {
+            true
+        }
+    }
+
+    pub type Checked = crate::Redirects<Posts>;
+}
+```
+
+```yaml
+plugin: halogen_redirects::check::Checked
+```
+
+A plugin without a type parameter needs no alias, and `plugin` stays its type.
+
+In Go, the module exports a user type with the methods that the plugin asks for, and `plugin` names it in brackets. Its zero value signs in. A constructor without arguments gives the plugin a resource of the module's own.
+
+```go
+type CheckUser struct{}
+
+func (CheckUser) AuthIdentifier() string    { return "1" }
+func (CheckUser) AuthPassword() string      { return "" }
+func (CheckUser) AuthRememberToken() string { return "" }
+func (CheckUser) CanKeepLinks() bool        { return true }
+func (CheckUser) CanReadLinks() bool        { return true }
+
+func NewCheck[U User]() *Plugin[U] {
+	return New[U](checkPosts[U](), checkLinks{})
+}
+```
+
+```yaml
+plugin: redirects.NewCheck[redirects.CheckUser]
+```
+
+A plugin whose `New` takes no argument needs no second constructor: `announcements.New[announcements.CheckUser]`. One that takes a resource and asks nothing of the user leaves the brackets out.
+
+These types read no table but the plugin's, since the check's database has no other. What a host's model would answer, such as the slugs of its posts, they answer with fixed values.
 
 ### The review
 
