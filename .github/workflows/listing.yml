@@ -1,0 +1,42 @@
+# Checks what a pull request lists. It runs main's copy of this file and of the code, so that a pull request can't
+# change what checks it. The pull request's commits are git objects that the code reads as data: no step may check
+# them out, run anything of them, or put a value of them in a script.
+name: listing
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no secret, a read-only token and nothing of the pull request runs
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: listing-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --omit=dev
+      - name: Fetch the pull request's commits as objects
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: git fetch --no-tags --no-recurse-submodules origin "$HEAD"
+      - name: Check the listings
+        env:
+          BASE: ${{ github.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node src/bin/check-pull-request.ts
