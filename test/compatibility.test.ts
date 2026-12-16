@@ -133,7 +133,7 @@ test("a plugin that needs the host's types is checked over its own", () => {
     assert.match(crate, /^type Checked = halogen_redirects::check::Checked;$/m);
 
     const own = goFixture(targetOf(go), 'v0.4.0', '../plugin/go').get('react/conformance_test.go') ?? '';
-    assert.match(own, /^type user struct\{\}$/m);
+    assert.match(own, /^type user struct\{ ID int64 \}$/m);
     const over = goFixture(
         targetOf({ ...go, plugin: 'redirects.NewCheck[redirects.CheckUser]' }),
         'v0.4.0',

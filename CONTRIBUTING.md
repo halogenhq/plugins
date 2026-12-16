@@ -96,10 +96,10 @@ plugin: halogen_redirects::check::Checked
 
 A plugin without a type parameter needs no alias, and `plugin` stays its type.
 
-In Go, the module exports a user type with the methods that the plugin asks for, and `plugin` names it in brackets. Its zero value signs in. A constructor without arguments gives the plugin a resource of the module's own.
+In Go, the module exports a user type with the methods that the plugin asks for, and `plugin` names it in brackets. It has an `ID` field, by which Halogen's queued work keeps the user, and its zero value signs in. A constructor without arguments gives the plugin a resource of the module's own.
 
 ```go
-type CheckUser struct{}
+type CheckUser struct{ ID int64 }
 
 func (CheckUser) AuthIdentifier() string    { return "1" }
 func (CheckUser) AuthPassword() string      { return "" }
