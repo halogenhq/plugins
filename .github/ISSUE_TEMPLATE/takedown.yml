@@ -1,0 +1,38 @@
+name: Takedown
+description: Ask for a listing to be labeled or removed.
+title: 'Takedown: '
+labels: [takedown]
+body:
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin ID
+      placeholder: link-checker
+    validations:
+      required: true
+  - type: dropdown
+    id: reason
+    attributes:
+      label: Reason
+      options:
+        - It's malicious
+        - It impersonates a person or a project
+        - It uses a name, an image or code without permission
+        - Its listing or its disclosures are false
+        - It breaks another guideline
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Link the code, the release or the page. Leave out how to exploit a vulnerability.
+    validations:
+      required: true
+  - type: input
+    id: relation
+    attributes:
+      label: Your relation to it
+      description: The owner of the name or the code, a user, or nobody in particular.
+    validations:
+      required: true

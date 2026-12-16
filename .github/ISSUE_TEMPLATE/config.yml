@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: List a plugin
+    url: https://github.com/halogenhq/plugins/blob/main/CONTRIBUTING.md#list-a-plugin
+    about: A listing is a pull request by the plugin's owner.
+  - name: A vulnerability in the directory's checks
+    url: https://github.com/halogenhq/plugins/security/advisories/new
+    about: Report it privately.
+  - name: Halogen itself
+    url: https://github.com/halogenhq/halogen/issues/new/choose
+    about: Report bugs of the framework in its own repository.

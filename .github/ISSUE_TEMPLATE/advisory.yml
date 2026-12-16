@@ -1,0 +1,63 @@
+name: Advisory
+description: Publish a vulnerability of a plugin that is fixed or already public.
+title: 'Advisory: '
+labels: [advisory]
+body:
+  - type: checkboxes
+    id: public
+    attributes:
+      label: This issue is public
+      options:
+        - label: A release has the fix, or the problem is public already. Otherwise, report it privately to the plugin's maintainers.
+          required: true
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin ID
+      placeholder: link-checker
+    validations:
+      required: true
+  - type: dropdown
+    id: editions
+    attributes:
+      label: Editions
+      multiple: true
+      options:
+        - Rust
+        - Go
+    validations:
+      required: true
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: One sentence.
+      placeholder: The report page shows the titles of records that the policy hides
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - low
+        - medium
+        - high
+        - critical
+    validations:
+      required: true
+  - type: textarea
+    id: affected
+    attributes:
+      label: Affected versions
+      description: The first affected version and the first one with the fix, for each edition.
+      placeholder: 'Rust: from 0.2.0, fixed in 0.2.4'
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Link
+      description: The plugin's own advisory, its release notes or the public report.
+    validations:
+      required: true

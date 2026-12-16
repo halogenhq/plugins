@@ -1,0 +1,25 @@
+name: Appeal
+description: Ask for another look at a refused, labeled or removed listing.
+title: 'Appeal: '
+labels: [appeal]
+body:
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin ID
+      placeholder: link-checker
+    validations:
+      required: true
+  - type: input
+    id: decision
+    attributes:
+      label: Decision
+      description: The link to the pull request or the issue that decided it.
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: What the decision got wrong, or what changed since
+    validations:
+      required: true
