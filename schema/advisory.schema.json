@@ -1,0 +1,78 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "advisories.toml",
+    "description": "The advisories that `halogen:doctor --advisories` reads in both editions.",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "advisory": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/Advisory" }
+        }
+    },
+    "$defs": {
+        "Advisory": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "plugin", "summary", "severity", "url", "affected"],
+            "properties": {
+                "id": {
+                    "description": "HALOGEN, the year and a number. Entries share an ID only when each is for another edition.",
+                    "type": "string",
+                    "pattern": "^HALOGEN-20[0-9]{2}-[0-9]{4}$"
+                },
+                "plugin": {
+                    "description": "The plugin's ID, its `Plugin::ID` in Rust and its `ID()` in Go.",
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "summary": {
+                    "description": "One sentence without its full stop.",
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[^\\s\\p{Cc}]([^\\p{Cc}]*[^\\s\\p{Cc}.])?$"
+                },
+                "severity": { "enum": ["low", "medium", "high", "critical"] },
+                "url": {
+                    "description": "The published advisory.",
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(/[^\\s\\p{Cc}<>\"`]*)?$"
+                },
+                "editions": {
+                    "description": "The editions whose packages it affects, both by default.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "enum": ["rust", "go"] }
+                },
+                "affected": {
+                    "description": "The affected ranges, in order.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/$defs/Range" }
+                }
+            }
+        },
+        "Range": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "introduced": {
+                    "description": "The first affected version, every earlier one too when it's left out.",
+                    "$ref": "#/$defs/Version"
+                },
+                "fixed": {
+                    "description": "The first version with the fix, left out while no release has one.",
+                    "$ref": "#/$defs/Version"
+                }
+            }
+        },
+        "Version": {
+            "description": "A semantic version without `v` or build metadata. Rust's parser holds each number in 64 bits, so none has more than 9 digits.",
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,8})(\\.(0|[1-9][0-9]{0,8})){2}(-(0|[1-9][0-9]{0,8}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]{0,8}|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?$"
+        }
+    }
+}

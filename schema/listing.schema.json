@@ -1,0 +1,170 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "listings/<id>.toml",
+    "description": "A plugin of the directory: what no registry and no check can answer.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "id",
+        "name",
+        "kind",
+        "categories",
+        "description",
+        "repository",
+        "docs",
+        "authors",
+        "pricing",
+        "editions",
+        "disclosures"
+    ],
+    "properties": {
+        "id": {
+            "description": "The plugin's ID: its packages' name without a leading `halogen-`.",
+            "$ref": "#/$defs/Id"
+        },
+        "name": {
+            "description": "The name that people read.",
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[\\p{L}\\p{N}]([\\p{L}\\p{N} &'+.-]*[\\p{L}\\p{N}+])?$"
+        },
+        "kind": { "enum": ["plugin", "theme"] },
+        "categories": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+                "enum": [
+                    "fields",
+                    "columns-and-entries",
+                    "filters",
+                    "actions",
+                    "widgets-and-charts",
+                    "pages-and-views",
+                    "auth-and-access",
+                    "content-and-media",
+                    "localization",
+                    "operations",
+                    "integrations",
+                    "developer-tools",
+                    "kits",
+                    "themes",
+                    "icon-sets"
+                ]
+            }
+        },
+        "description": {
+            "description": "What the plugin does, in plain text.",
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[^\\s\\p{Cc}*`<>\\[\\]]([^\\p{Cc}*`<>\\[\\]]*[^\\s\\p{Cc}*`<>\\[\\]])?$"
+        },
+        "repository": {
+            "description": "Where the source lives, public for a free plugin.",
+            "$ref": "#/$defs/Url"
+        },
+        "docs": {
+            "description": "The docs, which anyone can read.",
+            "$ref": "#/$defs/Url"
+        },
+        "authors": {
+            "description": "The authors' GitHub logins.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9](-?[A-Za-z0-9]){0,38}$" }
+        },
+        "pricing": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["type"],
+                    "properties": { "type": { "const": "free" } }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["type", "url"],
+                    "properties": {
+                        "type": { "const": "paid" },
+                        "url": { "description": "Where it's sold.", "$ref": "#/$defs/Url" }
+                    }
+                }
+            ]
+        },
+        "editions": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+                "rust": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["crate"],
+                    "properties": {
+                        "crate": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+                        "level": { "$ref": "#/$defs/Level" },
+                        "notes": { "$ref": "#/$defs/Notes" }
+                    }
+                },
+                "go": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["module"],
+                    "properties": {
+                        "module": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(/[A-Za-z0-9]([A-Za-z0-9._~-]*[A-Za-z0-9])?)+$"
+                        },
+                        "level": { "$ref": "#/$defs/Level" },
+                        "notes": { "$ref": "#/$defs/Notes" }
+                    }
+                }
+            }
+        },
+        "disclosures": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["network", "external_services", "telemetry"],
+            "properties": {
+                "network": {
+                    "description": "Whether the server or the browser calls anything outside the application.",
+                    "type": "boolean"
+                },
+                "external_services": {
+                    "description": "The services that it needs or sends data to.",
+                    "type": "array",
+                    "maxItems": 20,
+                    "uniqueItems": true,
+                    "items": { "type": "string", "maxLength": 50, "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} &'+.-]*$" }
+                },
+                "telemetry": {
+                    "description": "Whether it reports its own use to anyone.",
+                    "type": "boolean"
+                }
+            }
+        },
+        "abandoned": { "description": "Set once the plugin stops.", "const": true },
+        "successor": { "description": "The ID of the listing that replaces it.", "$ref": "#/$defs/Id" }
+    },
+    "dependentRequired": { "successor": ["abandoned"] },
+    "$defs": {
+        "Id": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "Url": {
+            "type": "string",
+            "maxLength": 300,
+            "pattern": "^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(/[^\\s\\p{Cc}<>\"`]*)?$"
+        },
+        "Level": { "description": "Set when the edition lacks something the other has.", "const": "partial" },
+        "Notes": {
+            "description": "What the edition lacks or needs, in plain text.",
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\p{Cc}*`<>\\[\\]]+$"
+        }
+    }
+}
