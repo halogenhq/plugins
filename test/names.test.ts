@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { idOf, nameProblems, sharedName } from '../src/names.ts';
+import { listingOf } from './support.ts';
+
+test('the editions share a name', () => {
+    assert.equal(sharedName('rust', 'acme-halogen-seo'), 'acme-halogen-seo');
+    assert.equal(sharedName('go', 'github.com/acme/acme-halogen-seo/go'), 'acme-halogen-seo');
+    assert.equal(sharedName('go', 'github.com/acme/acme-halogen-seo/go/v2'), 'acme-halogen-seo');
+    assert.equal(sharedName('go', 'github.com/acme/acme-halogen-seo'), 'acme-halogen-seo');
+});
+
+test("the ID is the package's name without Halogen's", () => {
+    assert.equal(idOf('rust', 'halogen-link-checker'), 'link-checker');
+    assert.equal(idOf('rust', 'acme-halogen-seo'), 'acme-halogen-seo');
+});
+
+test('a listing that follows the rules has no problem', () => {
+    assert.deepEqual(nameProblems(listingOf()), []);
+    assert.deepEqual(
+        nameProblems(listingOf({ id: 'acme-halogen-seo', editions: { rust: { crate: 'acme-halogen-seo' } } })),
+        [],
+    );
+});
+
+test('a package that names no Halogen is refused', () => {
+    assert.match(nameProblems(listingOf({ editions: { rust: { crate: 'link-checker' } } })).join(), /isn't named/);
+    assert.match(nameProblems(listingOf({ editions: { go: { module: 'acme.com/halogen' } } })).join(), /isn't named/);
+});
+
+test("an ID that isn't the package's is refused", () => {
+    const problems = nameProblems(listingOf({ editions: { rust: { crate: 'acme-halogen-link-checker' } } }));
+    assert.match(problems.join(), /the ID of `acme-halogen-link-checker` is/);
+});
+
+test('no name suggests an official plugin', () => {
+    const crate = 'halogenhq-halogen-seo';
+    assert.match(nameProblems(listingOf({ id: crate, editions: { rust: { crate } } })).join(), /official/);
+    assert.match(nameProblems(listingOf({ name: 'Official Link Checker' })).join(), /official/);
+});
+
+test("an ID of Halogen's own files is refused", () => {
+    const listing = listingOf({ id: 'halogen-react', editions: { rust: { crate: 'halogen-halogen-react' } } });
+    assert.match(nameProblems(listing).join(), /taken by Halogen's own files/);
+});
