@@ -48,6 +48,7 @@ test("an input that isn't a name is refused before it reaches a fixture", () => 
         { package: '../x' },
         { plugin: 'a::B; fn main() {}' },
         { plugin: 'a::B<C>' },
+        { plugin: 'a::New[a::User]' },
         { plugin: 'a::B\n' },
         { plugin: 'LinkChecker' },
         { version: '*' },
@@ -57,7 +58,16 @@ test("an input that isn't a name is refused before it reaches a fixture", () => 
     for (const inputs of refused) {
         assert.throws(() => targetOf({ ...rust, ...inputs }), /^Error: `/, JSON.stringify(inputs));
     }
-    for (const inputs of [{ package: 'x\nreplace a => b' }, { plugin: 'x.New()' }, { plugin: 'x.new' }]) {
+    for (const inputs of [
+        { package: 'x\nreplace a => b' },
+        { plugin: 'x.New()' },
+        { plugin: 'x.new' },
+        { plugin: 'x.New[x.user]' },
+        { plugin: 'x.New[x.User]()' },
+        { plugin: 'x.New[x.User, x.User]' },
+        { plugin: 'x.New[struct{}]' },
+        { plugin: 'x.New[models.User]' },
+    ]) {
         assert.throws(() => targetOf({ ...go, ...inputs }), /^Error: `/, JSON.stringify(inputs));
     }
 });
@@ -114,4 +124,23 @@ test("a module's fixture does the same", () => {
     const major = targetOf({ ...go, package: `${go.package}/v2`, version: 'v2.1.0' });
     assert.doesNotMatch(goFixture(major, 'v0.4.0', undefined).get('go.mod') ?? '', /replace/);
     assert.match(goFixture(major, 'v0.4.0', '../plugin').get('go.mod') ?? '', /\/go\/v2 v2\.0\.0$/m);
+});
+
+test("a plugin that needs the host's types is checked over its own", () => {
+    const plugin = 'halogen_redirects::check::Checked';
+    const crate =
+        rustFixture(targetOf({ ...rust, plugin }), '0.4.0', '^0.4.0', '../plugin').get('tests/react.rs') ?? '';
+    assert.match(crate, /^type Checked = halogen_redirects::check::Checked;$/m);
+
+    const own = goFixture(targetOf(go), 'v0.4.0', '../plugin/go').get('react/conformance_test.go') ?? '';
+    assert.match(own, /^type user struct\{\}$/m);
+    const over = goFixture(
+        targetOf({ ...go, plugin: 'redirects.NewCheck[redirects.CheckUser]' }),
+        'v0.4.0',
+        '../plugin/go',
+    );
+    const module = over.get('react/conformance_test.go') ?? '';
+    assert.match(module, /^type user = checked\.CheckUser$/m);
+    assert.doesNotMatch(module, /func \(user\)/);
+    assert.match(module, /Plugins\(checked\.NewCheck\[user\]\(\)\)/);
 });

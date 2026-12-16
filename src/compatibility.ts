@@ -23,7 +23,8 @@ const PACKAGE = {
 };
 const PLUGIN = {
     rust: /^[a-z_][a-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)+$/,
-    go: /^[a-z][a-z0-9_]*\.[A-Z][A-Za-z0-9_]*$/,
+    // The constructor, then the plugin's own user type where the fixture's lacks what the plugin asks of one.
+    go: /^([a-z][a-z0-9_]*)\.([A-Z][A-Za-z0-9_]*)(?:\[\1\.([A-Z][A-Za-z0-9_]*)\])?$/,
 };
 
 export interface Inputs {
@@ -43,6 +44,11 @@ export interface Target {
     version: string | undefined;
 }
 
+export function goParts(plugin: string): { constructor: string; user: string | undefined } {
+    const [, , constructor = '', user] = PLUGIN.go.exec(plugin) ?? [];
+    return { constructor, user };
+}
+
 // Each input ends up in a fixture's source.
 export function targetOf(inputs: Inputs): Target {
     const { edition, package: name, plugin, version } = inputs;
@@ -55,8 +61,11 @@ export function targetOf(inputs: Inputs): Target {
         );
     }
     if (!PLUGIN[edition].test(plugin)) {
-        const like = edition === 'rust' ? '`halogen_link_checker::LinkChecker`' : '`linkchecker.New`';
-        throw new Error(`\`plugin\` is a path such as ${like}, without type arguments, not ${JSON.stringify(plugin)}`);
+        const like = {
+            rust: '`halogen_link_checker::LinkChecker`, without type arguments',
+            go: '`linkchecker.New`, or `linkchecker.New[linkchecker.CheckUser]` over a user type of its own',
+        };
+        throw new Error(`\`plugin\` is a path such as ${like[edition]}, not ${JSON.stringify(plugin)}`);
     }
     if (version && !semver.valid(version)) {
         throw new Error(`\`version\` isn't a semantic version: ${JSON.stringify(version)}`);

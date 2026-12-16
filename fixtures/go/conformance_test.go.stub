@@ -4,7 +4,6 @@ package conformance_test
 import (
 	"context"
 	"os"
-	"strconv"
 	"testing"
 
 	laravel "go.laravel.com"
@@ -20,11 +19,7 @@ import (
 	checked "{{ package }}"
 )
 
-type user struct{ ID int64 }
-
-func (u user) AuthIdentifier() string  { return strconv.FormatInt(u.ID, 10) }
-func (user) AuthPassword() string      { return "" }
-func (user) AuthRememberToken() string { return "" }
+{{ user }}
 
 func everyone() auth.Ability[user] {
 	return func(context.Context, *user) error { return nil }
@@ -46,7 +41,7 @@ func TestTheApplicationBootsAndAnswers(t *testing.T) {
 		Drivers:  []db.Driver{sqlite.Driver},
 		Packages: []laravel.Package{panel()},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.RefreshDatabase)
-	if response := client.ActingAs(&user{ID: 1}).Get("/admin"); response.Status >= 500 {
+	if response := client.ActingAs(new(user)).Get("/admin"); response.Status >= 500 {
 		t.Errorf("the panel answered %d: %v", response.Status, response.Cause)
 	}
 }

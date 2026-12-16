@@ -46,7 +46,7 @@ jobs:
 |---|---|
 | `edition` | `rust` or `go` |
 | `package` | The crate, or the module's path |
-| `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument |
+| `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument. `linkchecker.New[linkchecker.CheckUser]` checks it over a user type of the module's own |
 | `renderers` | The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it |
 | `version` | A published version to check instead of the repository |
 
@@ -54,7 +54,7 @@ jobs:
 - A module is checked on the Halogen version that its `go.mod` requires, and on each later release that is compatible with it.
 - On each one, an application of its own boots the plugin in a panel, runs the test kit's conformance check on each renderer and asks for the panel's first page.
 - The check fails when no Halogen release fits, since nothing was checked.
-- The application's user and tables are its own. A plugin that needs a trait on the host's user, a model of the host or a required setting can't be checked here.
+- The application has a user of its own, the plugin's tables and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
 
 ## Work on the checks
 

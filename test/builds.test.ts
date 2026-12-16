@@ -66,6 +66,11 @@ test('an abandoned listing is left alone, and a theme has no check', async () =>
     assert.match((await plan(listingOf({ kind: 'theme' }), {})).problems[0]?.message ?? '', /no build check yet/);
 });
 
+test("a Go constructor over the plugin's own user type is read from the workflow", () => {
+    const plugin = 'linkchecker.New[linkchecker.CheckUser]';
+    assert.equal(callOf(workflow(job('go', 'go', GO, plugin)), 'go', GO)?.plugin, plugin);
+});
+
 test("only a call of the directory's check for the package counts", () => {
     assert.equal(callOf(called, 'rust', 'halogen-other'), undefined);
     assert.equal(callOf(called.replaceAll('halogenhq/plugins', 'eve/plugins'), 'go', GO), undefined);

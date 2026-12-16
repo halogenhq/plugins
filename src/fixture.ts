@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 
 import semver from 'semver';
 
-import { RENDERERS, type Target } from './compatibility.ts';
+import { goParts, RENDERERS, type Target } from './compatibility.ts';
 
 export type Fixture = Map<string, string>;
 
@@ -31,6 +31,7 @@ export function rustFixture(target: Target, halogen: string, laravel: string, di
 }
 
 export function goFixture(target: Target, halogen: string, directory: string | undefined): Fixture {
+    const { constructor, user } = goParts(target.plugin);
     const major = /\/v(\d+)$/.exec(target.name)?.[1] ?? '0';
     const files: Fixture = new Map([
         [
@@ -53,7 +54,8 @@ export function goFixture(target: Target, halogen: string, directory: string | u
                 renderer: value,
                 package: target.name,
                 // The fixture imports the package under a name that none of its own has.
-                constructor: target.plugin.slice(target.plugin.indexOf('.') + 1),
+                constructor,
+                user: user ? `type user = checked.${user}` : USER,
                 id: target.id,
             }),
         );
@@ -67,6 +69,12 @@ export function write(root: string, files: Fixture): void {
         writeFileSync(join(root, path), content);
     }
 }
+
+const USER = `type user struct{}
+
+func (user) AuthIdentifier() string    { return "1" }
+func (user) AuthPassword() string      { return "" }
+func (user) AuthRememberToken() string { return "" }`;
 
 function versionOf(version: string): string {
     return `v${semver.parse(version, {}, true).version}`;
