@@ -1,0 +1,67 @@
+# Builds and boots what a pull request lists. Plugin code runs here, so this workflow has no secret, and its token reads
+# a public repository alone. listing.yml refuses a pull request that changes both a listing and this file.
+name: build
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --omit=dev
+      - id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node src/bin/plan-builds.ts
+
+  build:
+    name: ${{ matrix.package }}
+    needs: plan
+    if: ${{ needs.plan.outputs.builds != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
+    uses: $/.github/workflows/compatibility.yml
+    with:
+      edition: ${{ matrix.edition }}
+      package: ${{ matrix.package }}
+      plugin: ${{ matrix.plugin }}
+      renderers: ${{ matrix.renderers }}
+      version: ${{ matrix.version }}
+
+  # The check that main requires, whatever the matrix holds.
+  builds:
+    if: ${{ always() }}
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          PLAN: ${{ needs.plan.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "plan: $PLAN, build: $BUILD"
+          [ "$PLAN" = success ] && { [ "$BUILD" = success ] || [ "$BUILD" = skipped ]; }

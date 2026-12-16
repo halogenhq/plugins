@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { callOf, planBuilds } from '../src/builds.ts';
+import type { Change } from '../src/pull-request.ts';
+import type { Listing } from '../src/toml.ts';
+import { GO, listingOf, missing, ok, published, registriesOf, type Answer } from './support.ts';
+
+const WORKFLOW = 'https://api.github.com/repos/acme/halogen-link-checker/contents/.github/workflows/compatibility.yml';
+const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v1';
+
+function workflow(...jobs: string[]): string {
+    return `name: compatibility\non:\n  pull_request:\njobs:\n${jobs.join('')}`;
+}
+
+function job(name: string, edition: string, path: string, plugin: string): string {
+    return `  ${name}:\n    uses: ${CHECK}\n    with:\n      edition: ${edition}\n      package: ${path}\n      plugin: ${plugin}\n`;
+}
+
+const called = workflow(
+    job('rust', 'rust', 'halogen-link-checker', 'halogen_link_checker::LinkChecker'),
+    job('go', 'go', GO, 'linkchecker.New'),
+);
+
+function changeOf(listing: Listing): Change {
+    const directory = { listings: new Map(), problems: [] };
+    const after = { listings: new Map([[listing.id, listing]]), problems: [] };
+    return { ids: [listing.id], before: directory, after, problems: [] };
+}
+
+function plan(listing: Listing, answers: Record<string, Answer>) {
+    return planBuilds(changeOf(listing), registriesOf({ ...published(), ...answers }));
+}
+
+test("each package's latest release is built as its own workflow asks", async () => {
+    const { builds, problems } = await plan(listingOf(), { [WORKFLOW]: ok(called) });
+    assert.deepEqual(problems, []);
+    assert.deepEqual(builds, [
+        {
+            edition: 'rust',
+            package: 'halogen-link-checker',
+            plugin: 'halogen_link_checker::LinkChecker',
+            renderers: '',
+            version: '0.2.0',
+        },
+        { edition: 'go', package: GO, plugin: 'linkchecker.New', renderers: '', version: 'v0.2.1' },
+    ]);
+});
+
+test('a package without the workflow, or with an input that is more than a name, is a problem', async () => {
+    const absent = await plan(listingOf(), { [WORKFLOW]: missing });
+    assert.equal(absent.builds.length, 0);
+    assert.match(
+        absent.problems.map(({ message }) => message).join(),
+        /has no \.github\/workflows\/compatibility\.yml/,
+    );
+    const injected = workflow(job('rust', 'rust', 'halogen-link-checker', '"a::B; fn x() {}"'));
+    const listing = listingOf({ editions: { rust: { crate: 'halogen-link-checker' } } });
+    const { builds, problems } = await plan(listing, { [WORKFLOW]: ok(injected) });
+    assert.equal(builds.length, 0);
+    assert.match(problems.map(({ message }) => message).join(), /`plugin` is a path such as/);
+});
+
+test('an abandoned listing is left alone, and a theme has no check', async () => {
+    assert.deepEqual(await plan(listingOf({ abandoned: true }), {}), { builds: [], problems: [] });
+    assert.match((await plan(listingOf({ kind: 'theme' }), {})).problems[0]?.message ?? '', /no build check yet/);
+});
+
+test("only a call of the directory's check for the package counts", () => {
+    assert.equal(callOf(called, 'rust', 'halogen-other'), undefined);
+    assert.equal(callOf(called.replaceAll('halogenhq/plugins', 'eve/plugins'), 'go', GO), undefined);
+    assert.equal(callOf('jobs: [', 'go', GO), undefined);
+    assert.equal(callOf('', 'go', GO), undefined);
+    assert.equal(callOf('jobs:\n  a:\n  b: 1\n', 'go', GO), undefined);
+});
