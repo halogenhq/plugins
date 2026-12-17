@@ -169,8 +169,6 @@ jobs:
         working-directory: directory
       - name: Write the application
         if: ${{ inputs.mode != 'kit' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: node directory/src/bin/fixture.ts
 
       - if: ${{ inputs.edition == 'rust' }}

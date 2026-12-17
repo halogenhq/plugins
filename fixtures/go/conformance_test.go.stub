@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/db/mysql"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
-	"go.laravel.com/laraveltest"{{ webtest }}
+	"go.laravel.com/laraveltest"
 
 	"halogenhq.dev/halogen"
 	"halogenhq.dev/halogen/halogentest"
@@ -55,4 +55,3 @@ func TestTheApplicationBootsAndAnswers(t *testing.T) {
 		t.Errorf("the panel answered %d: %v", response.Status, response.Cause)
 	}
 }
-{{ icons }}

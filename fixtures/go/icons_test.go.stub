@@ -1,7 +1,0 @@
-
-// An icon set draws each place where the panel shows an icon of its own, every alias of the release's contract.
-func TestTheSetDrawsEveryIconOfThePanel(t *testing.T) {
-	client(t).ActingAs(new(user)).Get("/admin").AssertInertiaMatches(func(props *webtest.JSON) {
-{{ aliases }}
-	})
-}

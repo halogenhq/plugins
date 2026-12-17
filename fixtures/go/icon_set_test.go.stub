@@ -1,0 +1,47 @@
+// Package iconset_test is the icon set against the rules of a set and every place where this release's panel shows an
+// icon of its own, and in a panel on one renderer, which draws each icon that it names.
+package iconset_test
+
+import (
+	"context"
+	"testing"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/laraveltest"
+
+	"halogenhq.dev/halogen"
+	"halogenhq.dev/halogen/halogentest"
+	"{{ renderer_import }}"
+
+	checked "{{ package }}"
+)
+
+{{ user }}
+
+func everyone() auth.Ability[user] {
+	return func(context.Context, *user) error { return nil }
+}
+
+func TestTheIconSetConforms(t *testing.T) {
+	halogentest.AssertIconSetConforms(t, checked.{{ constructor }}())
+}
+
+func TestThePanelDrawsTheSetsIcons(t *testing.T) {
+	panel := halogen.NewPanel("admin", everyone).
+		Renderer({{ renderer }}).
+		IconSet(checked.{{ constructor }}())
+	client := laraveltest.New(t, laravel.Options{Packages: []laravel.Package{panel}})
+
+	page := client.Get("/admin/login").AssertOK()
+	icons := page.Prop[map[string]string]("panel.icons")
+	drawn := page.Prop[map[string]any]("panel.iconNodes")
+	if len(icons) == 0 {
+		t.Fatal("the panel names no icon")
+	}
+	for alias, icon := range icons {
+		if _, ok := drawn[icon]; !ok {
+			t.Errorf("the page doesn't draw %s, the icon of %s", icon, alias)
+		}
+	}
+}

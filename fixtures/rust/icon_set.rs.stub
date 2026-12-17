@@ -1,0 +1,41 @@
+//! The icon set against the rules of a set and every place where this release's panel shows an icon of its own, and
+//! in a panel on one renderer, which draws each icon that it names.
+
+use halogen::testing::{FixtureUser, assert_icon_set_conforms, plugin_app};
+use halogen::{Panel, any_user};
+use laravel::Application;
+use laravel::testing::prelude::*;
+
+type Checked = {{ plugin }};
+type Renderer = {{ renderer }};
+
+fn create() -> Application {
+    let panel = Panel::new(any_user::<FixtureUser>)
+        .renderer::<Renderer>()
+        .icon_set::<Checked>();
+    plugin_app(env!("CARGO_MANIFEST_DIR"), panel).create()
+}
+
+#[test]
+fn the_icon_set_conforms() {
+    assert_icon_set_conforms::<Checked>();
+}
+
+#[laravel::test(app = create)]
+async fn the_panel_draws_the_sets_icons(app: Application) {
+    let page = app.get("/admin/login").await.assert_ok().assert_inertia();
+    let icons = page
+        .prop("panel.icons")
+        .and_then(|icons| icons.as_object())
+        .expect("the panel's icons");
+    let drawn = page
+        .prop("panel.iconNodes")
+        .and_then(|drawn| drawn.as_object())
+        .expect("the drawings of the panel's icons");
+    for (alias, icon) in icons {
+        assert!(
+            icon.as_str().is_some_and(|name| drawn.contains_key(name)),
+            "the page doesn't draw {icon}, the icon of {alias}"
+        );
+    }
+}

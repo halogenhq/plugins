@@ -62,7 +62,7 @@ function fixture(target: Target, halogen: string, laravel: string): Results {
         return { contract: test({}) };
     }
     if (target.mode === 'icon-set') {
-        return { icons: test({ DATABASE_URL: ENGINES.sqlite.url }) };
+        return { icons: test({}) };
     }
     return Object.fromEntries(target.engines.map((engine) => [engine, test({ DATABASE_URL: ENGINES[engine].url })]));
 }
