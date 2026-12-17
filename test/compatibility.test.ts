@@ -5,6 +5,7 @@ import {
     allowedReleases,
     cargoRange,
     checkMatrix,
+    declaredReleases,
     laravelReleases,
     targetOf,
     type Inputs,
@@ -90,6 +91,21 @@ test("a Cargo requirement means the same as npm's range", () => {
     assert.equal(cargoRange('=0.4.1'), '=0.4.1');
     assert.equal(cargoRange('0.4.*'), '0.4.*');
     assert.throws(() => cargoRange('latest'));
+});
+
+test('a crate declares the releases in its range, and a module those from its least', () => {
+    const halogen = [
+        { version: '0.3.0', published: undefined },
+        { version: '0.4.0', published: undefined },
+        { version: '0.4.1', published: undefined },
+    ];
+    assert.deepEqual(declaredReleases('rust', '0.4', halogen), ['0.4.0', '0.4.1']);
+    assert.deepEqual(declaredReleases('rust', '>=0.3, <0.4.1', halogen), ['0.3.0', '0.4.0']);
+    const modules = [
+        { version: 'v0.4.0', published: undefined },
+        { version: 'v0.4.2', published: undefined },
+    ];
+    assert.deepEqual(declaredReleases('go', 'v0.4.1', modules), ['0.4.1', '0.4.2']);
 });
 
 test("a crate is checked on each release that it allows and that isn't yanked", async () => {

@@ -12,7 +12,6 @@ The index of the plugins, themes, icon sets and kits for [Halogen](https://halog
 | `src/`, `test/` | The checks, the directory's own runs of them and the publisher |
 | `fixtures/` | The applications that a plugin, a theme and an icon set are checked in |
 | `tools/cover/` | The template of the covers, and the script that draws Halogen's own from The Forge |
-| `site/`, `wrangler.jsonc` | The first site of the directory, which the website's pages replace |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to list a plugin, what the images are, what a plugin should do and how to publish an advisory.
 
@@ -126,8 +125,7 @@ npm run format
 | `compatibility` | A call | Checks one package on each Halogen release that it allows, or a kit's starter |
 | `checks` | Each night, and by hand | Runs `compatibility` on each combination that is due, and records the results |
 | `publish` | `main`, each day, after `checks`, and by hand | Writes the bundle to the `directory` branch |
-| `ci` | A pull request and `main` | Tests the checks and the publisher, builds the first site and audits the workflows |
-| `site` | `main`, and each day | Builds the first site, and deploys it when the repository has Cloudflare's secrets |
+| `ci` | A pull request and `main` | Tests the checks and the publisher, and audits the workflows |
 | `unlisted` | Each Monday | Keeps an issue with the packages that depend on Halogen and have no listing |
 
 `v1` is the tag that plugins call. It moves with each change that a caller doesn't notice.
