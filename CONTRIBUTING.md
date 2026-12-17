@@ -51,7 +51,7 @@ Versions, licenses, owners and what each release requires of Halogen come from t
 
 ### What the checks ask
 
-- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. Both editions share it, and nothing in it suggests an official plugin.
+- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. Both editions share it, and nothing in it suggests an official plugin. The ID isn't one of the site's own pages: `advisories`, `built-in`, `compatibility` or `pagefind`.
 - **Package:** it's on crates.io or pkg.go.dev, its latest release depends on Halogen, and that release isn't yanked, retracted or deprecated.
 - **Owner of a crate:** you're one of its owners on crates.io by your own account, whose username is your GitHub login. A team doesn't count.
 - **Owner of a module:** the repository is yours, or its `CODEOWNERS` on the default branch names you, not a team, for `*` or for the module's directory.
