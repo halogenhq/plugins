@@ -21,9 +21,10 @@ const PACKAGE = {
     rust: /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/,
     go: /^([a-z0-9-]+\.)+[a-z]{2,}(\/[A-Za-z0-9]([A-Za-z0-9._~-]*[A-Za-z0-9])?)+$/,
 };
+// The plugin's type or constructor, then the plugin's own user type where the fixture's lacks what the plugin asks of
+// one, of the same crate or package.
 const PLUGIN = {
-    rust: /^[a-z_][a-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)+$/,
-    // The constructor, then the plugin's own user type where the fixture's lacks what the plugin asks of one.
+    rust: /^(([a-z_][a-z0-9_]*)(?:::[A-Za-z_][A-Za-z0-9_]*)+)(?:\[(\2(?:::[A-Za-z_][A-Za-z0-9_]*)+)\])?$/,
     go: /^([a-z][a-z0-9_]*)\.([A-Z][A-Za-z0-9_]*)(?:\[\1\.([A-Z][A-Za-z0-9_]*)\])?$/,
 };
 
@@ -44,6 +45,11 @@ export interface Target {
     version: string | undefined;
 }
 
+export function rustParts(plugin: string): { type: string; user: string | undefined } {
+    const [, type = '', , user] = PLUGIN.rust.exec(plugin) ?? [];
+    return { type, user };
+}
+
 export function goParts(plugin: string): { constructor: string; user: string | undefined } {
     const [, , constructor = '', user] = PLUGIN.go.exec(plugin) ?? [];
     return { constructor, user };
@@ -62,7 +68,7 @@ export function targetOf(inputs: Inputs): Target {
     }
     if (!PLUGIN[edition].test(plugin)) {
         const like = {
-            rust: '`halogen_link_checker::LinkChecker`, without type arguments',
+            rust: '`halogen_link_checker::LinkChecker`, or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` over a user type of its own',
             go: '`linkchecker.New`, or `linkchecker.New[linkchecker.CheckUser]` over a user type of its own',
         };
         throw new Error(`\`plugin\` is a path such as ${like[edition]}, not ${JSON.stringify(plugin)}`);

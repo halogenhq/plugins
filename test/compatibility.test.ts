@@ -48,7 +48,9 @@ test("an input that isn't a name is refused before it reaches a fixture", () => 
         { package: '../x' },
         { plugin: 'a::B; fn main() {}' },
         { plugin: 'a::B<C>' },
-        { plugin: 'a::New[a::User]' },
+        { plugin: 'a::B[b::User]' },
+        { plugin: 'a::B[a::User, a::Other]' },
+        { plugin: 'a::B[User]' },
         { plugin: 'a::B\n' },
         { plugin: 'LinkChecker' },
         { version: '*' },
@@ -127,10 +129,17 @@ test("a module's fixture does the same", () => {
 });
 
 test("a plugin that needs the host's types is checked over its own", () => {
-    const plugin = 'halogen_redirects::check::Checked';
-    const crate =
-        rustFixture(targetOf({ ...rust, plugin }), '0.4.0', '^0.4.0', '../plugin').get('tests/react.rs') ?? '';
+    const fixture = (plugin: string) =>
+        rustFixture(targetOf({ ...rust, plugin }), '0.5.0', '^0.5.0', '../plugin').get('tests/react.rs') ?? '';
+    const kit = fixture('halogen_redirects::check::Checked');
+    assert.match(kit, /^type Checked = halogen_redirects::check::Checked;$/m);
+    assert.match(kit, /^type User = halogen::testing::FixtureUser;$/m);
+    assert.match(kit, /^ {4}halogen::testing::FixtureUser::new\(1, "Ada"\)$/m);
+    const crate = fixture('halogen_redirects::check::Checked[halogen_redirects::check::CheckUser]');
     assert.match(crate, /^type Checked = halogen_redirects::check::Checked;$/m);
+    assert.match(crate, /^type User = halogen_redirects::check::CheckUser;$/m);
+    assert.match(crate, /^ {4}<halogen_redirects::check::CheckUser as Default>::default\(\)$/m);
+    assert.match(crate, /assert_plugin_conforms::<User, Renderer>\(Checked::default\(\)\);/);
 
     const own = goFixture(targetOf(go), 'v0.4.0', '../plugin/go').get('react/conformance_test.go') ?? '';
     assert.match(own, /^type user struct\{ ID int64 \}$/m);

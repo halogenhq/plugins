@@ -1,15 +1,20 @@
 //! The plugin in an application of its own, on one renderer.
 
-use halogen::testing::{FixtureUser, assert_plugin_conforms, plugin_app};
+use halogen::testing::{assert_plugin_conforms, plugin_app};
 use halogen::{Panel, Plugin, any_user};
 use laravel::Application;
 use laravel::testing::prelude::*;
 
 type Checked = {{ plugin }};
 type Renderer = {{ renderer }};
+type User = {{ user }};
+
+fn user() -> User {
+    {{ user_value }}
+}
 
 fn create() -> Application {
-    let panel = Panel::new(any_user::<FixtureUser>)
+    let panel = Panel::new(any_user::<User>)
         .renderer::<Renderer>()
         .plugin::<Checked>();
     plugin_app(env!("CARGO_MANIFEST_DIR"), panel).create()
@@ -17,17 +22,17 @@ fn create() -> Application {
 
 #[test]
 fn the_plugin_conforms() {
-    assert_plugin_conforms::<FixtureUser, Renderer>(Checked::default());
+    assert_plugin_conforms::<User, Renderer>(Checked::default());
 }
 
 #[test]
 fn the_plugins_id_is_its_crates_name_without_halogen() {
-    assert_eq!(<Checked as Plugin<FixtureUser>>::ID, "{{ id }}");
+    assert_eq!(<Checked as Plugin<User>>::ID, "{{ id }}");
 }
 
 #[laravel::test(app = create)]
 async fn the_application_boots_and_answers(app: Application) {
-    let response = app.get("/admin").acting_as(&FixtureUser::new(1, "Ada")).await;
+    let response = app.get("/admin").acting_as(&user()).await;
     assert!(
         !response.status().is_server_error(),
         "the panel answered {}",

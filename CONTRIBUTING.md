@@ -69,14 +69,37 @@ A theme can't be listed yet: `build` refuses it until themes have a check of the
 
 The check's application has a user of its own, the plugin's tables and nothing else of a host. A plugin that asks the host for an ability of its user, or for a resource, exports types for the check that answer it. Its `compatibility.yml` names them.
 
-In Rust, a public module implements the plugin's trait for the test kit's `FixtureUser`, which only the plugin's crate may do. The crate's own tests share that implementation. An alias fills a type parameter with a resource of the crate's own, here `Posts`.
+In Rust, the crate exports a user type that implements `Authenticatable` and the plugin's trait, and `plugin` names it in brackets. The check signs in its `Default`. An alias fills a type parameter with a resource of the crate's own, here `Posts`. A user type of the crate's own needs Halogen 0.5 or later, whose test kit takes any user.
 
 ```rust
 #[doc(hidden)]
 pub mod check {
-    use halogen::testing::FixtureUser;
+    use laravel::auth::Authenticatable;
+    use laravel::hash::PasswordHash;
+    use serde::{Deserialize, Serialize};
 
-    impl crate::RedirectsUser for FixtureUser {
+    #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+    pub struct CheckUser {
+        pub id: i64,
+    }
+
+    impl Authenticatable for CheckUser {
+        type Id = i64;
+
+        fn auth_id(&self) -> i64 {
+            self.id
+        }
+
+        fn auth_password(&self) -> Option<&PasswordHash> {
+            None
+        }
+
+        fn remember_token(&self) -> Option<&str> {
+            None
+        }
+    }
+
+    impl crate::RedirectsUser for CheckUser {
         fn can_keep_links(&self) -> bool {
             true
         }
@@ -91,8 +114,10 @@ pub mod check {
 ```
 
 ```yaml
-plugin: halogen_redirects::check::Checked
+plugin: halogen_redirects::check::Checked[halogen_redirects::check::CheckUser]
 ```
+
+A plugin that asks nothing of the user leaves the brackets out, and the check signs in the test kit's `FixtureUser`.
 
 A plugin without a type parameter needs no alias, and `plugin` stays its type.
 

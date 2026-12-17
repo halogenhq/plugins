@@ -48,7 +48,7 @@ jobs:
 |---|---|
 | `edition` | `rust` or `go` |
 | `package` | The crate, or the module's path |
-| `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument. `linkchecker.New[linkchecker.CheckUser]` checks it over a user type of the module's own |
+| `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument. `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` and `linkchecker.New[linkchecker.CheckUser]` check it over a user type of the package's own |
 | `renderers` | The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it |
 | `version` | A published version to check instead of the repository |
 

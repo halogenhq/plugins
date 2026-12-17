@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 
 import semver from 'semver';
 
-import { goParts, RENDERERS, type Target } from './compatibility.ts';
+import { goParts, RENDERERS, rustParts, type Target } from './compatibility.ts';
 
 export type Fixture = Map<string, string>;
 
@@ -22,10 +22,17 @@ export function rustFixture(target: Target, halogen: string, laravel: string, di
             }),
         ],
     ]);
+    // The test kit's user, unless the plugin brings its own, whose `Default` signs in.
+    const { type: plugin, user } = rustParts(target.plugin);
+    const signed = user
+        ? { user, user_value: `<${user} as Default>::default()` }
+        : { user: 'halogen::testing::FixtureUser', user_value: 'halogen::testing::FixtureUser::new(1, "Ada")' };
     for (const id of target.renderers) {
         const { type } = RENDERERS[id].rust;
-        const { plugin } = target;
-        files.set(`tests/${id}.rs`, render('rust/conformance.rs', { plugin, renderer: type, id: target.id }));
+        files.set(
+            `tests/${id}.rs`,
+            render('rust/conformance.rs', { plugin, renderer: type, ...signed, id: target.id }),
+        );
     }
     return files;
 }
