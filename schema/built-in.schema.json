@@ -1,0 +1,56 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "built-in.toml",
+    "description": "What Halogen ships in its core, which the directory lists beside the plugins so that nobody rebuilds it.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["feature"],
+    "properties": {
+        "feature": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/Feature" }
+        }
+    },
+    "$defs": {
+        "Feature": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "categories", "description", "docs", "editions"],
+            "properties": {
+                "id": {
+                    "description": "Its page's path under `built-in/`.",
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "pattern": "^[\\p{L}\\p{N}]([\\p{L}\\p{N} &'+.-]*[\\p{L}\\p{N}+])?$"
+                },
+                "categories": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "uniqueItems": true,
+                    "items": { "$ref": "listing.schema.json#/properties/categories/items" }
+                },
+                "description": { "$ref": "listing.schema.json#/properties/description" },
+                "docs": {
+                    "description": "The page in each edition's docs, such as `resources/activity-log`.",
+                    "type": "string",
+                    "maxLength": 100,
+                    "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)*$"
+                },
+                "editions": {
+                    "description": "The editions whose docs have the page.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "enum": ["rust", "go"] }
+                }
+            }
+        }
+    }
+}

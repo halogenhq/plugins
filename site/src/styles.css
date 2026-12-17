@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+/* The palette of halogenhq.dev: ink, leaning to chlorine, the brand's colour, which is a fill under dark text. */
+@theme {
+    --font-sans: ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+    --color-bg: #ffffff;
+    --color-bg-2: #f7f7f5;
+    --color-bg-3: #ecece8;
+    --color-ink: #151713;
+    --color-ink-2: #575a52;
+    --color-ink-3: #8b8e85;
+    --color-line: rgb(21 23 19 / 0.08);
+    --color-line-2: rgb(21 23 19 / 0.14);
+    --color-chlorine: #c9f31d;
+    --color-brand: #7f9f00;
+    --color-ok: #18794e;
+    --color-warn: #a35200;
+    --color-err: #c62a2f;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-bg: #0a0b09;
+        --color-bg-2: #10110f;
+        --color-bg-3: #191a17;
+        --color-ink: #f4f5f1;
+        --color-ink-2: #9ea197;
+        --color-ink-3: #686b62;
+        --color-line: rgb(255 255 255 / 0.075);
+        --color-line-2: rgb(255 255 255 / 0.13);
+        --color-brand: #c9f31d;
+        --color-ok: #4cc38a;
+        --color-warn: #f0a649;
+        --color-err: #ff6369;
+    }
+}
+
+@layer base {
+    :root {
+        color-scheme: light dark;
+    }
+
+    body {
+        @apply bg-bg font-sans text-ink antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand;
+    }
+}
+
+@utility link {
+    @apply underline decoration-line-2 underline-offset-4 transition-colors hover:decoration-ink;
+}
+
+@utility chip {
+    @apply inline-flex h-6 items-center rounded-md px-2 text-xs font-medium shadow-[inset_0_0_0_1px_var(--color-line-2)];
+}

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { readListing } from '../src/toml.ts';
+import { readBuiltIns, readListing } from '../src/toml.ts';
 import { exampleListing as valid } from './support.ts';
 
 function problemsOf(from: string, to: string): string[] {
@@ -67,4 +68,26 @@ test('a successor needs an abandoned listing', () => {
 test("a file that isn't TOML or UTF-8 is a problem and not a crash", () => {
     assert.match(readListing(Buffer.from('id = ')).problems.join(), /isn't TOML/);
     assert.match(readListing(Buffer.from([0x69, 0x64, 0xff])).problems.join(), /isn't TOML/);
+});
+
+test("core's features are read, with a listing's categories and description", () => {
+    const { value, problems } = readBuiltIns(readFileSync(new URL('../built-in.toml', import.meta.url)));
+    assert.deepEqual(problems, []);
+    assert.ok(value && value.feature.length > 0);
+
+    const feature = [
+        '[[feature]]',
+        'id = "undo"',
+        'name = "Undo"',
+        'categories = ["actions"]',
+        'description = "Takes it back."',
+        'docs = "actions/undo"',
+        'editions = ["rust"]',
+        '',
+    ].join('\n');
+    const problemsOf = (file: string) => readBuiltIns(Buffer.from(file)).problems;
+    assert.deepEqual(problemsOf(feature), []);
+    assert.match(problemsOf(feature.replace('"actions"]', '"undoing"]')).join(), /must be one of/);
+    assert.match(problemsOf(feature.replace('Takes it back.', '**Takes** it back.')).join(), /pattern/);
+    assert.deepEqual(problemsOf(`${feature}${feature}`), ['feature `undo` is there twice']);
 });

@@ -46,5 +46,11 @@ export function nameProblems(listing: Listing): string[] {
     if (id === 'halogen' || id.startsWith('halogen-')) {
         problems.push(`the ID \`${id}\` is taken by Halogen's own files, under /vendor/${id}/`);
     }
+    if (SITE_PATHS.includes(id)) {
+        problems.push(`the ID \`${id}\` is taken by a page of the directory's site, /plugins/${id}/`);
+    }
     return problems;
 }
+
+// The site's pages beside the listings', which are /plugins/<id>/.
+export const SITE_PATHS = ['advisories', 'built-in', 'compatibility', 'pagefind'];

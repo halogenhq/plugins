@@ -44,3 +44,10 @@ test("an ID of Halogen's own files is refused", () => {
     const listing = listingOf({ id: 'halogen-react', editions: { rust: { crate: 'halogen-halogen-react' } } });
     assert.match(nameProblems(listing).join(), /taken by Halogen's own files/);
 });
+
+test("an ID of a page of the directory's site is refused", () => {
+    const listing = listingOf({ id: 'advisories', editions: { rust: { crate: 'halogen-advisories' } } });
+    assert.deepEqual(nameProblems(listing), [
+        "the ID `advisories` is taken by a page of the directory's site, /plugins/advisories/",
+    ]);
+});
