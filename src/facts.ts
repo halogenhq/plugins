@@ -1,3 +1,4 @@
+import { packagesOf } from './names.ts';
 import { HALOGEN, goRequirement } from './packages.ts';
 import { githubSlug, latest, type Registries } from './registries.ts';
 import type { Listing } from './toml.ts';
@@ -30,13 +31,17 @@ export interface ModuleFacts {
 
 export async function factsOf(registries: Registries, listings: Map<string, Listing>): Promise<Record<string, Facts>> {
     const facts: Record<string, Facts> = {};
-    for (const [id, { repository, editions }] of [...listings].sort(([one], [other]) => one.localeCompare(other))) {
-        const slug = githubSlug(repository);
-        facts[id] = {
-            archived: slug ? ((await registries.repository(slug))?.archived ?? null) : null,
-            ...(editions.rust && { rust: await crateFacts(registries, editions.rust.crate) }),
-            ...(editions.go && { go: await moduleFacts(registries, editions.go.module) }),
-        };
+    for (const [id, listing] of [...listings].sort(([one], [other]) => one.localeCompare(other))) {
+        const slug = githubSlug(listing.repository);
+        const found: Facts = { archived: slug ? ((await registries.repository(slug))?.archived ?? null) : null };
+        for (const { edition, name } of packagesOf(listing)) {
+            if (edition === 'rust') {
+                found.rust = await crateFacts(registries, name);
+            } else {
+                found.go = await moduleFacts(registries, name);
+            }
+        }
+        facts[id] = found;
     }
     return facts;
 }

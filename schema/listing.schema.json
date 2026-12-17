@@ -1,26 +1,31 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "listings/<id>.toml",
-    "description": "A plugin of the directory: what no registry and no check can answer.",
+    "title": "listings/<id>/listing.toml",
+    "description": "A listing of the directory: what no registry and no check can answer.",
     "type": "object",
     "additionalProperties": false,
     "required": [
         "id",
+        "type",
         "name",
-        "kind",
-        "categories",
         "description",
         "repository",
         "docs",
         "authors",
-        "pricing",
+        "price",
         "editions",
-        "disclosures"
+        "disclosures",
+        "cover",
+        "screenshots"
     ],
     "properties": {
         "id": {
-            "description": "The plugin's ID: its packages' name without a leading `halogen-`.",
+            "description": "The listing's ID: its packages' name without a leading `halogen-`, and its folder's name.",
             "$ref": "#/$defs/Id"
+        },
+        "type": {
+            "description": "A plugin, a theme, an icon set, or a kit, which is a starter application.",
+            "enum": ["plugin", "theme", "icon-set", "kit"]
         },
         "name": {
             "description": "The name that people read.",
@@ -28,40 +33,20 @@
             "maxLength": 50,
             "pattern": "^[\\p{L}\\p{N}]([\\p{L}\\p{N} &'+.-]*[\\p{L}\\p{N}+])?$"
         },
-        "kind": { "enum": ["plugin", "theme"] },
+        "description": {
+            "description": "What it does, in plain text.",
+            "$ref": "#/$defs/Description"
+        },
         "categories": {
+            "description": "One to three, for a plugin alone.",
             "type": "array",
             "minItems": 1,
             "maxItems": 3,
             "uniqueItems": true,
-            "items": {
-                "enum": [
-                    "fields",
-                    "columns-and-entries",
-                    "filters",
-                    "actions",
-                    "widgets-and-charts",
-                    "pages-and-views",
-                    "auth-and-access",
-                    "content-and-media",
-                    "localization",
-                    "operations",
-                    "integrations",
-                    "developer-tools",
-                    "kits",
-                    "themes",
-                    "icon-sets"
-                ]
-            }
-        },
-        "description": {
-            "description": "What the plugin does, in plain text.",
-            "type": "string",
-            "maxLength": 120,
-            "pattern": "^[^\\s\\p{Cc}*`<>\\[\\]]([^\\p{Cc}*`<>\\[\\]]*[^\\s\\p{Cc}*`<>\\[\\]])?$"
+            "items": { "$ref": "#/$defs/Category" }
         },
         "repository": {
-            "description": "Where the source lives, public for a free plugin.",
+            "description": "Where the source lives, public for a free listing.",
             "$ref": "#/$defs/Url"
         },
         "docs": {
@@ -69,62 +54,50 @@
             "$ref": "#/$defs/Url"
         },
         "authors": {
-            "description": "The authors' GitHub logins.",
+            "description": "The authors' GitHub logins, in lowercase, each with a folder in `authors/`.",
             "type": "array",
             "minItems": 1,
             "maxItems": 10,
             "uniqueItems": true,
-            "items": { "type": "string", "pattern": "^[A-Za-z0-9](-?[A-Za-z0-9]){0,38}$" }
+            "items": { "$ref": "#/$defs/Login" }
         },
-        "pricing": {
-            "oneOf": [
-                {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["type"],
-                    "properties": { "type": { "const": "free" } }
+        "price": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["model"],
+            "properties": {
+                "model": { "enum": ["free", "paid"] },
+                "amount": {
+                    "description": "The price, in the currency's units.",
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100000
                 },
-                {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["type", "url"],
-                    "properties": {
-                        "type": { "const": "paid" },
-                        "url": { "description": "Where it's sold.", "$ref": "#/$defs/Url" }
-                    }
+                "currency": {
+                    "description": "Its ISO 4217 code, such as `USD`.",
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                },
+                "period": { "description": "What the price buys.", "enum": ["once", "year", "month"] },
+                "url": { "description": "Where it's sold.", "$ref": "#/$defs/Url" }
+            },
+            "if": { "properties": { "model": { "const": "paid" } } },
+            "then": { "required": ["amount", "currency", "period", "url"] },
+            "else": {
+                "properties": {
+                    "amount": { "$ref": "#/$defs/OnlyPaid" },
+                    "currency": { "$ref": "#/$defs/OnlyPaid" },
+                    "period": { "$ref": "#/$defs/OnlyPaid" },
+                    "url": { "$ref": "#/$defs/OnlyPaid" }
                 }
-            ]
+            }
         },
         "editions": {
+            "description": "The package of each edition, or a kit's starter application.",
             "type": "object",
             "additionalProperties": false,
             "minProperties": 1,
-            "properties": {
-                "rust": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["crate"],
-                    "properties": {
-                        "crate": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
-                        "level": { "$ref": "#/$defs/Level" },
-                        "notes": { "$ref": "#/$defs/Notes" }
-                    }
-                },
-                "go": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["module"],
-                    "properties": {
-                        "module": {
-                            "type": "string",
-                            "maxLength": 200,
-                            "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(/[A-Za-z0-9]([A-Za-z0-9._~-]*[A-Za-z0-9])?)+$"
-                        },
-                        "level": { "$ref": "#/$defs/Level" },
-                        "notes": { "$ref": "#/$defs/Notes" }
-                    }
-                }
-            }
+            "properties": { "rust": true, "go": true }
         },
         "disclosures": {
             "type": "object",
@@ -148,16 +121,132 @@
                 }
             }
         },
-        "abandoned": { "description": "Set once the plugin stops.", "const": true },
+        "cover": {
+            "description": "`cover-light.webp` and `cover-dark.webp` beside the listing.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["alt"],
+            "properties": { "alt": { "$ref": "#/$defs/Alt" } }
+        },
+        "screenshots": {
+            "description": "`screenshots/<name>-light.webp` and `-dark.webp` for each, a desktop one among them.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": { "$ref": "#/$defs/Screenshot" }
+        },
+        "theme": {
+            "description": "For a theme alone.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["contract"],
+            "properties": {
+                "contract": {
+                    "description": "The version of the theme contract that the theme targets.",
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "abandoned": { "description": "Set once it stops.", "const": true },
         "successor": { "description": "The ID of the listing that replaces it.", "$ref": "#/$defs/Id" }
     },
     "dependentRequired": { "successor": ["abandoned"] },
+    "allOf": [
+        {
+            "if": { "properties": { "type": { "const": "plugin" } } },
+            "then": { "required": ["categories"] },
+            "else": {
+                "properties": {
+                    "categories": { "description": "Only a plugin has categories.", "not": {} }
+                }
+            }
+        },
+        {
+            "if": { "properties": { "type": { "const": "theme" } } },
+            "then": { "required": ["theme"] },
+            "else": {
+                "properties": {
+                    "theme": { "description": "Only a theme names its contract.", "not": {} }
+                }
+            }
+        },
+        {
+            "if": { "properties": { "type": { "const": "kit" } } },
+            "then": {
+                "properties": {
+                    "editions": {
+                        "type": "object",
+                        "properties": { "rust": { "$ref": "#/$defs/Starter" }, "go": { "$ref": "#/$defs/Starter" } }
+                    }
+                }
+            },
+            "else": {
+                "properties": {
+                    "editions": {
+                        "type": "object",
+                        "properties": { "rust": { "$ref": "#/$defs/Crate" }, "go": { "$ref": "#/$defs/Module" } }
+                    }
+                }
+            }
+        }
+    ],
     "$defs": {
         "Id": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "Login": { "type": "string", "pattern": "^[a-z0-9](-?[a-z0-9]){0,38}$" },
+        "Category": {
+            "enum": [
+                "fields",
+                "columns-and-entries",
+                "filters",
+                "actions",
+                "widgets-and-charts",
+                "pages-and-views",
+                "auth-and-access",
+                "content-and-media",
+                "localization",
+                "operations",
+                "integrations",
+                "developer-tools"
+            ]
+        },
+        "Description": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[^\\s\\p{Cc}*`<>\\[\\]]([^\\p{Cc}*`<>\\[\\]]*[^\\s\\p{Cc}*`<>\\[\\]])?$"
+        },
+        "Alt": {
+            "description": "What the image shows, for who can't see it.",
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[^\\s\\p{Cc}*`<>\\[\\]]([^\\p{Cc}*`<>\\[\\]]*[^\\s\\p{Cc}*`<>\\[\\]])?$"
+        },
         "Url": {
             "type": "string",
             "maxLength": 300,
             "pattern": "^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(/[^\\s\\p{Cc}<>\"`]*)?$"
+        },
+        "OnlyPaid": { "description": "Only a paid listing has a price.", "not": {} },
+        "Screenshot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "viewport", "alt"],
+            "properties": {
+                "name": {
+                    "description": "Its files' name, before `-light.webp` and `-dark.webp`.",
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "viewport": { "enum": ["desktop", "phone"] },
+                "alt": { "$ref": "#/$defs/Alt" },
+                "caption": {
+                    "description": "A short line under it.",
+                    "type": "string",
+                    "maxLength": 80,
+                    "pattern": "^[^\\s\\p{Cc}*`<>\\[\\]]([^\\p{Cc}*`<>\\[\\]]*[^\\s\\p{Cc}*`<>\\[\\]])?$"
+                }
+            }
         },
         "Level": { "description": "Set when the edition lacks something the other has.", "const": "partial" },
         "Notes": {
@@ -165,6 +254,45 @@
             "type": "string",
             "maxLength": 200,
             "pattern": "^[^\\p{Cc}*`<>\\[\\]]+$"
+        },
+        "Crate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["crate"],
+            "properties": {
+                "crate": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+                "level": { "$ref": "#/$defs/Level" },
+                "notes": { "$ref": "#/$defs/Notes" }
+            }
+        },
+        "Module": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["module"],
+            "properties": {
+                "module": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(/[A-Za-z0-9]([A-Za-z0-9._~-]*[A-Za-z0-9])?)+$"
+                },
+                "level": { "$ref": "#/$defs/Level" },
+                "notes": { "$ref": "#/$defs/Notes" }
+            }
+        },
+        "Starter": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["starter"],
+            "properties": {
+                "starter": {
+                    "description": "The GitHub repository of the kit's application in this edition.",
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^https://github\\.com/[A-Za-z0-9](-?[A-Za-z0-9]){0,38}/[A-Za-z0-9._-]{1,100}$"
+                },
+                "level": { "$ref": "#/$defs/Level" },
+                "notes": { "$ref": "#/$defs/Notes" }
+            }
         }
     }
 }

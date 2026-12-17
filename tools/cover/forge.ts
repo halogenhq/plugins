@@ -1,0 +1,105 @@
+/// <reference lib="dom" />
+// Writes the covers of Halogen's own listings from their pages in The Forge, on the public demo, with the lit corner:
+// `node tools/cover/forge.ts [id]`. A crop is 640 × 400 of the panel at 3x, from the page's heading, or from a field's
+// label for a plugin that draws a field. Nothing is saved on the demo: a scene changes the page in the browser alone.
+import { mkdirSync } from 'node:fs';
+
+import { chromium, type Page } from 'playwright';
+
+import { writeCover, type Variant } from './cover.ts';
+
+const DEMO = 'https://demo.halogenhq.dev';
+
+interface Scene {
+    path: string;
+    // The page's heading, or the label of the field that the plugin draws.
+    heading?: string;
+    label?: string;
+    run?: () => void;
+}
+
+const scenes: Record<string, Scene> = {
+    health: { path: '/admin/forge/health', heading: 'Health' },
+    settings: { path: '/admin/forge/website/settings', heading: 'Settings' },
+    tags: {
+        path: '/admin/forge/posts/58/edit',
+        label: 'Tags',
+        // The post has one tag, so the scene adds three, one in Vietnamese, as the plugin's input draws them.
+        run: () => {
+            const chip = [...document.querySelectorAll('main span, main div')]
+                .filter((element) => element.textContent?.trim() === 'DevOps' && element.querySelector('button, svg'))
+                .at(-1)!;
+            for (const name of ['Go', 'Rust', 'Vận hành']) {
+                const copy = chip.cloneNode(true) as Element;
+                const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                    if (walker.currentNode.textContent?.trim() === 'DevOps') {
+                        walker.currentNode.textContent = name;
+                    }
+                }
+                chip.after(copy);
+            }
+            // The form's action bar sticks to the window's foot, which a crop of the page doesn't have.
+            const save = [...document.querySelectorAll('main button')].find(
+                (button) => button.textContent?.trim() === 'Save changes',
+            );
+            let bar = save?.parentElement;
+            while (bar && !['sticky', 'fixed'].includes(getComputedStyle(bar).position)) {
+                bar = bar.parentElement;
+            }
+            bar?.style.setProperty('display', 'none');
+        },
+    },
+};
+
+async function crop(page: Page, scene: Scene): Promise<Buffer> {
+    await page.goto(`${DEMO}${scene.path}`, { waitUntil: 'networkidle' });
+    if (scene.run) {
+        await page.evaluate(scene.run);
+    }
+    const main = await page.locator('main').first().boundingBox();
+    const anchor = scene.label
+        ? await page
+              .locator('label', { hasText: new RegExp(`^${scene.label}$`) })
+              .first()
+              .boundingBox()
+        : await page.getByRole('heading', { level: 1, name: scene.heading }).boundingBox();
+    if (!main || !anchor) {
+        throw new Error(`${scene.path} has no ${scene.label ?? scene.heading}`);
+    }
+    const y = Math.max(0, anchor.y - (scene.label ? 22 : 18));
+    return page.screenshot({ clip: { x: main.x, y, width: 640, height: 400 } });
+}
+
+const only = process.argv[2];
+const browser = await chromium.launch();
+try {
+    const crops = new Map<string, Record<Variant, Buffer>>();
+    for (const variant of ['light', 'dark'] as const) {
+        const context = await browser.newContext({
+            viewport: { width: 640, height: 900 },
+            deviceScaleFactor: 3,
+            colorScheme: variant,
+            reducedMotion: 'reduce',
+        });
+        const page = await context.newPage();
+        await page.goto(`${DEMO}/`, { waitUntil: 'networkidle' });
+        await page.getByRole('button', { name: 'Log in' }).click();
+        await page.waitForURL((url) => !url.pathname.endsWith('/login'));
+        for (const [id, scene] of Object.entries(scenes)) {
+            if (!only || only === id) {
+                const found = crops.get(id) ?? ({} as Record<Variant, Buffer>);
+                crops.set(id, { ...found, [variant]: await crop(page, scene) });
+            }
+        }
+        await context.close();
+    }
+    for (const [id, variants] of crops) {
+        const folder = `listings/${id}`;
+        mkdirSync(folder, { recursive: true });
+        await writeCover(browser, variants, folder, true);
+        console.log(`Wrote ${folder}/cover-light.webp and cover-dark.webp.`);
+    }
+} finally {
+    await browser.close();
+}

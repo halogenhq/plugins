@@ -1,18 +1,20 @@
 # Halogen plugins
 
-The index of the plugins and themes for [Halogen](https://halogenhq.dev), in its Rust and Go editions, and the site that shows it at [halogenhq.dev/plugins](https://halogenhq.dev/plugins).
+The index of the plugins, themes, icon sets and kits for [Halogen](https://halogenhq.dev), in its Rust and Go editions, and the checks that every listing passes. The directory opens to outside authors with Halogen 0.5.0.
 
 | Path | Contents |
 |---|---|
-| `listings/` | `<id>.toml` and its image for each plugin |
+| `listings/<id>/` | Each listing's `listing.toml`, its cover and its screenshots |
+| `authors/<login>/` | Each author's `author.toml`, and their avatar if they have one |
 | `advisories.toml` | Security advisories, which `halogen:doctor --advisories` reads from `main` |
-| `built-in.toml` | What Halogen's core ships, which the site lists beside the plugins so that nobody rebuilds it |
-| `schema/` | The JSON Schemas of the three |
+| `built-in.toml` | What Halogen's core ships, which the directory lists beside the plugins so that nobody rebuilds it |
+| `schema/` | The JSON Schemas of these files |
 | `src/`, `test/` | The checks, and what the site shows of each listing |
 | `fixtures/` | The application that each plugin is checked in |
-| `site/`, `wrangler.jsonc` | The site, and the Worker that serves it |
+| `tools/cover/` | The template of the covers, and the script that draws Halogen's own from The Forge |
+| `site/`, `wrangler.jsonc` | The first site of the directory, which the website's pages replace |
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to list a plugin, what a plugin should do and how to publish an advisory.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to list a plugin, what the images are, what a plugin should do and how to publish an advisory.
 
 ## Check a plugin in its own CI
 
@@ -58,52 +60,32 @@ jobs:
 - The check fails when no Halogen release fits, since nothing was checked.
 - The application has a user of its own, the plugin's tables and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
 
-## The site
-
-The site is static. Astro builds its pages, Tailwind styles them, and Pagefind indexes them for the search and its filters: edition, renderer, kind, category and pricing. It reads the index with the checks' own reader, so it shows only what they accept.
-
-| Page | Shows |
-|---|---|
-| `/plugins/` | Every listing by health, then what core ships, with the search and the filters |
-| `/plugins/<id>/` | A listing's badges and labels, its health, the Halogen releases that it was checked on or declares, its install lines, its disclosures and its advisories |
-| `/plugins/built-in/<id>/` | A feature of core, with its page in each edition's docs |
-| `/plugins/compatibility/` | Each listing's latest release against Halogen's releases |
-| `/plugins/advisories/` | The advisories |
-
-Beside the index, it reads:
-
-- `facts.json` from the `facts` branch: what the registries say about each listing, which `facts.yml` writes each day.
-- `checks.json` from the same branch, once the nightly check writes it: for each listing and edition, the version that it checked and its result on each Halogen release and renderer, as `{ "link-checker": { "rust": { "version": "0.2.0", "halogen": { "0.4.1": { "react": "passed" } } } } }`.
-- Halogen's own releases, from crates.io's index and the Go module proxy, as it builds.
-
-A fact that none of them holds shows as not checked yet, never as met. `site.yml` builds the site on each change of these on `main` and each morning, and deploys it as a Worker of static assets on the route `halogenhq.dev/plugins*`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the repository's secrets.
-
-## Work on the checks and the site
+## Work on the checks
 
 The checks are TypeScript that Node runs as it is, with no build. Halogen's frontend uses the same toolchain.
 
 ```shell
 npm ci
 npm test              # the unit tests, on recorded answers of the registries
-npm run check         # the listings, the advisories and core's features, with no request
+npm run check         # the listings, the authors, the advisories and core's features, with no request
 npm run types:check
 npm run format
-npm run site:dev      # the site, on the facts.json and checks.json at the root if they are there
-npm run site:build    # into site/dist, with its search index
 ```
+
+`tools/cover` needs Playwright's Chromium, which `npx playwright install chromium` downloads. `node tools/cover/forge.ts` writes the covers of Halogen's own listings from their pages on the public demo, and `node tools/cover/render.ts` an author's from their crops.
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `listing` | A pull request, with `main`'s code | Checks the files, the names, the registries and the owner |
+| `listing` | A pull request, with `main`'s code | Checks the files, the images, the names, the registries and the owners |
 | `build` | A pull request | Runs `compatibility` on the latest release of each package that the pull request lists |
 | `compatibility` | A call | Checks one package on each Halogen release that it allows |
-| `ci` | A pull request and `main` | Tests the checks, builds the site and audits the workflows |
+| `ci` | A pull request and `main` | Tests the checks, builds the first site and audits the workflows |
 | `facts` | Each day | Commits `facts.json`, the registries' answers for each listing, to the `facts` branch |
-| `site` | `main`, and each day after `facts` | Builds the site and deploys it |
+| `site` | `main`, and each day after `facts` | Builds the first site, and deploys it when the repository has Cloudflare's secrets |
 | `unlisted` | Each Monday | Keeps an issue with the packages that depend on Halogen and have no listing |
 
 `v1` is the tag that plugins call. It moves with each change that a caller doesn't notice.
 
 ## License
 
-The code and the data are under the [MIT license](LICENSE). An image belongs to its plugin's author.
+The code and the data are under the [MIT license](LICENSE). A listing's images belong to its author.

@@ -37,7 +37,7 @@ const facts = (published: string, changes: Partial<NonNullable<Facts['rust']>> =
 const rustOnly = listingOf({ editions: { rust: { crate: 'halogen-link-checker' } } });
 
 test("every category of the listings' schema has a name", () => {
-    assert.deepEqual(Object.keys(CATEGORY_NAMES), listingSchema.properties.categories.items.enum);
+    assert.deepEqual(Object.keys(CATEGORY_NAMES), listingSchema.$defs.Category.enum);
 });
 
 test('a crate declares the releases in its range, and a module those from its least', () => {

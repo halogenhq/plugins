@@ -4,7 +4,7 @@ import type { GetStaticPaths } from 'astro';
 import Facets from '../components/Facets.astro';
 import { listingViews } from '../data.ts';
 import Base from '../layouts/Base.astro';
-import { CATEGORY_NAMES, EDITION_NAMES, facetsOf, type ListingView } from '../../../src/site.ts';
+import { CATEGORY_NAMES, EDITION_NAMES, facetsOf, TYPE_NAMES, type ListingView } from '../../../src/site.ts';
 
 export const getStaticPaths = (() =>
     listingViews.map((view) => ({ params: { id: view.listing.id }, props: { view } }))) satisfies GetStaticPaths;
@@ -13,10 +13,10 @@ const { view } = Astro.props as { view: ListingView };
 const { listing, editions, badges, labels, health, score, advisories } = view;
 const base = import.meta.env.BASE_URL;
 const images = import.meta.glob<{ default: { src: string; width: number; height: number } }>(
-    '../../../listings/*.{png,webp}',
+    '../../../listings/*/cover-light.webp',
     { eager: true },
 );
-const image = Object.entries(images).find(([path]) => /\/([^/]+)\.(png|webp)$/.exec(path)?.[1] === listing.id)?.[1]
+const image = Object.entries(images).find(([path]) => /listings\/([^/]+)\/cover-light\.webp$/.exec(path)?.[1] === listing.id)?.[1]
     .default;
 const SUPPORT = { passed: 'Passed', failed: 'Failed', declared: 'Declared, not checked' };
 const STATUS = { met: 'Met', missed: 'Missed', 'not checked': 'Not checked yet' };
@@ -31,7 +31,7 @@ const STATUS = { met: 'Met', missed: 'Missed', 'not checked': 'Not checked yet' 
         <div class="mt-4 grid gap-10 lg:grid-cols-[1fr_20rem]">
             <div class="min-w-0">
                 <p class="text-xs font-medium tracking-wide text-ink-3 uppercase" data-pagefind-ignore>
-                    {listing.kind === 'theme' ? 'Theme' : 'Plugin'}
+                    {TYPE_NAMES[listing.type]}
                 </p>
                 <h1 class="mt-1 text-3xl font-semibold tracking-tight" data-pagefind-meta="title">{listing.name}</h1>
                 <p class="mt-3 text-lg text-ink-2">{listing.description}</p>
@@ -184,8 +184,8 @@ const STATUS = { met: 'Met', missed: 'Missed', 'not checked': 'Not checked yet' 
                         <dt class="text-ink-3">Pricing</dt>
                         <dd class="mt-1">
                             {
-                                listing.pricing.type === 'paid' ? (
-                                    <a href={listing.pricing.url} class="link">Paid, sold by its authors</a>
+                                listing.price.model === 'paid' ? (
+                                    <a href={listing.price.url} class="link">Paid, sold by its authors</a>
                                 ) : (
                                     'Free'
                                 )
@@ -214,7 +214,7 @@ const STATUS = { met: 'Met', missed: 'Missed', 'not checked': 'Not checked yet' 
                     </div>
                     <div>
                         <dt class="text-ink-3">Categories</dt>
-                        <dd class="mt-1">{listing.categories.map((category) => CATEGORY_NAMES[category] ?? category).join(', ')}</dd>
+                        <dd class="mt-1">{(listing.categories ?? []).map((category) => CATEGORY_NAMES[category] ?? category).join(', ')}</dd>
                     </div>
                 </dl>
                 <section aria-labelledby="disclosures">

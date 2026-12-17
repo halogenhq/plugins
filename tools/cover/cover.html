@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <style>
+            /* The telling part of the listing's screen, framed as halogenhq.dev frames its screenshots, running off the
+               right and bottom edges, on the site's ground. An official cover's top right corner is lit in chlorine, as
+               the site's own cards are. It has no text: the card names the listing. */
+            :root {
+                --ground: #e9e9e4;
+                --ring: rgb(21 23 19 / 0.12);
+                --shadow: 0 1px 2px rgb(21 23 19 / 0.06), 0 24px 56px -24px rgb(21 23 19 / 0.32);
+                --lit: #c9f31d;
+            }
+            .dark {
+                --ground: #161714;
+                --ring: rgb(255 255 255 / 0.1);
+                --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 40px 100px -30px rgb(0 0 0 / 0.95);
+            }
+            html,
+            body {
+                margin: 0;
+            }
+            .cover {
+                position: relative;
+                width: 800px;
+                height: 500px;
+                overflow: hidden;
+                background: var(--ground);
+            }
+            .lit {
+                position: absolute;
+                top: -46px;
+                right: -46px;
+                width: 92px;
+                height: 92px;
+                border-radius: 50%;
+                background: var(--lit);
+            }
+            .frame {
+                position: absolute;
+                left: 56px;
+                top: 56px;
+                width: 760px;
+                border-radius: 12px 0 0 0;
+                overflow: hidden;
+                box-shadow:
+                    0 0 0 1px var(--ring),
+                    var(--shadow);
+            }
+            .frame img {
+                display: block;
+                width: 100%;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="cover" id="cover">
+            <div class="lit" id="lit" hidden></div>
+            <div class="frame"><img id="screen" alt="" /></div>
+        </div>
+    </body>
+</html>

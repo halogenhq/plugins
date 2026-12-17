@@ -23,9 +23,9 @@ const called = workflow(
 );
 
 function changeOf(listing: Listing): Change {
-    const directory = { listings: new Map(), problems: [] };
-    const after = { listings: new Map([[listing.id, listing]]), problems: [] };
-    return { ids: [listing.id], before: directory, after, problems: [] };
+    const directory = { listings: new Map(), authors: new Map(), problems: [] };
+    const after = { listings: new Map([[listing.id, listing]]), authors: new Map(), problems: [] };
+    return { ids: [listing.id], logins: [], before: directory, after, problems: [] };
 }
 
 function plan(listing: Listing, answers: Record<string, Answer>) {
@@ -61,9 +61,11 @@ test('a package without the workflow, or with an input that is more than a name,
     assert.match(problems.map(({ message }) => message).join(), /`plugin` is a path such as/);
 });
 
-test('an abandoned listing is left alone, and a theme has no check', async () => {
+test('an abandoned listing is left alone, and only a plugin has a check yet', async () => {
     assert.deepEqual(await plan(listingOf({ abandoned: true }), {}), { builds: [], problems: [] });
-    assert.match((await plan(listingOf({ kind: 'theme' }), {})).problems[0]?.message ?? '', /no build check yet/);
+    for (const type of ['theme', 'icon-set', 'kit'] as const) {
+        assert.match((await plan(listingOf({ type }), {})).problems[0]?.message ?? '', /no build check yet/);
+    }
 });
 
 test("a Go constructor over the plugin's own user type is read from the workflow", () => {

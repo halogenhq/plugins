@@ -5,7 +5,7 @@ import semver from 'semver';
 import { cargoRange, RENDERERS, type RendererId } from './compatibility.ts';
 import type { Facts } from './facts.ts';
 import { packagesOf, type Edition } from './names.ts';
-import type { Advisory, BuiltIn, Listing } from './toml.ts';
+import type { Advisory, BuiltIn, Listing, ListingType } from './toml.ts';
 
 export const RENDERER_NAMES: Record<RendererId, string> = { react: 'React' };
 export const EDITION_NAMES: Record<Edition, string> = { rust: 'Rust', go: 'Go' };
@@ -22,9 +22,12 @@ export const CATEGORY_NAMES: Record<string, string> = {
     operations: 'Operations',
     integrations: 'Integrations',
     'developer-tools': 'Developer tools',
-    kits: 'Kits',
-    themes: 'Themes',
-    'icon-sets': 'Icon sets',
+};
+export const TYPE_NAMES: Record<ListingType, string> = {
+    plugin: 'Plugin',
+    theme: 'Theme',
+    'icon-set': 'Icon set',
+    kit: 'Kit',
 };
 
 // The facets that the site's search filters by, with their values as each entry's page states them for Pagefind.
@@ -33,9 +36,9 @@ export function facetsOf(view: ListingView): Record<string, string[]> {
     return {
         edition: editions.map(({ edition }) => EDITION_NAMES[edition]),
         renderer: [...new Set(editions.flatMap(({ renderers }) => renderers))].map((id) => RENDERER_NAMES[id]),
-        kind: [listing.kind === 'theme' ? 'Theme' : 'Plugin'],
-        category: listing.categories.map((category) => CATEGORY_NAMES[category] ?? category),
-        pricing: [listing.pricing.type === 'paid' ? 'Paid' : 'Free'],
+        kind: [TYPE_NAMES[listing.type]],
+        category: (listing.categories ?? []).map((category) => CATEGORY_NAMES[category] ?? category),
+        pricing: [listing.price.model === 'paid' ? 'Paid' : 'Free'],
     };
 }
 
@@ -53,7 +56,7 @@ export function builtInFacets(feature: BuiltIn): Record<string, string[]> {
 export const FACETS = {
     edition: Object.values(EDITION_NAMES),
     renderer: Object.values(RENDERER_NAMES),
-    kind: ['Plugin', 'Theme', 'Built in'],
+    kind: [...Object.values(TYPE_NAMES), 'Built in'],
     category: Object.values(CATEGORY_NAMES),
     pricing: ['Free', 'Paid'],
 };
@@ -310,7 +313,7 @@ function isYanked(facts: Facts | undefined): boolean {
 function isOfficial(listing: Listing, facts: Facts | undefined): boolean {
     const crate =
         !listing.editions.rust || (facts?.rust?.owners ?? []).some((owner) => /^(github:)?halogenhq\b/.test(owner));
-    const module =
-        !listing.editions.go || /^(halogenhq\.dev|github\.com\/halogenhq)\//.test(listing.editions.go.module);
+    const { go } = listing.editions;
+    const module = !go || ('module' in go && /^(halogenhq\.dev|github\.com\/halogenhq)\//.test(go.module));
     return crate && module;
 }

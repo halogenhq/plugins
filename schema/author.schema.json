@@ -1,0 +1,44 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "authors/<login>/author.toml",
+    "description": "An author of listings, a person or an organization, as the directory shows them.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["login", "name", "bio"],
+    "properties": {
+        "login": {
+            "description": "The GitHub login, in lowercase, and the folder's name.",
+            "$ref": "listing.schema.json#/$defs/Login"
+        },
+        "name": {
+            "description": "The name that people read.",
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[\\p{L}\\p{N}]([\\p{L}\\p{N} &'+.,-]*[\\p{L}\\p{N}.])?$"
+        },
+        "bio": {
+            "description": "Who they are, in plain text.",
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[^\\s\\p{Cc}*`<>\\[\\]]([^\\p{Cc}*`<>\\[\\]]*[^\\s\\p{Cc}*`<>\\[\\]])?$"
+        },
+        "links": {
+            "description": "Their website and profiles, beside GitHub's, which the directory links by itself.",
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label", "url"],
+                "properties": {
+                    "label": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "pattern": "^[\\p{L}\\p{N}]([\\p{L}\\p{N} &'+./-]*[\\p{L}\\p{N}])?$"
+                    },
+                    "url": { "$ref": "listing.schema.json#/$defs/Url" }
+                }
+            }
+        }
+    }
+}

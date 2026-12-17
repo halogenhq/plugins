@@ -47,6 +47,7 @@ export interface Repository {
     private: boolean;
     archived: boolean;
     owner: { login: string };
+    license?: { spdx_id: string } | null;
 }
 
 interface IndexLine {
@@ -156,6 +157,12 @@ export class Registries {
             `https://api.github.com/repos/${slug}/contents/${path}`,
             'application/vnd.github.raw+json',
         );
+    }
+
+    // GitHub answers 204 for a public member and 404 for anyone else, or for a login that isn't an organization.
+    async isPublicMember(organization: string, login: string): Promise<boolean> {
+        const url = `https://api.github.com/orgs/${organization}/public_members/${login}`;
+        return (await this.http.text(url)) !== undefined;
     }
 
     async isPublic(url: string): Promise<boolean> {

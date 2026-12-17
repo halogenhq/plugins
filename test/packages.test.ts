@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { isOpenSource } from '../src/license.ts';
 import { codeOwners } from '../src/ownership.ts';
 import { checkListing, goRequirement, ownerProblems } from '../src/packages.ts';
-import { GO, indexLine, listingOf, missing, ok, published, registriesOf, type Answer } from './support.ts';
+import { GO, indexLine, listingOf, missing, ok, PAID, published, registriesOf, type Answer } from './support.ts';
 
 const INDEX = 'https://index.crates.io/ha/lo/halogen-link-checker';
 const CRATE = 'https://crates.io/api/v1/crates/halogen-link-checker';
@@ -84,7 +84,7 @@ test('the last matching line of CODEOWNERS wins', () => {
 test('a free plugin has a license that the OSI approves', async () => {
     const answers = { [`${CRATE}/0.2.0`]: ok({ version: { license: 'BUSL-1.1' } }) };
     assert.match(await problemsOf(answers), /needs a license that the OSI approves .* and has BUSL-1\.1/);
-    const paid = listingOf({ pricing: { type: 'paid', url: 'https://acme.example.com/buy' } });
+    const paid = listingOf({ price: PAID });
     assert.equal(await problemsOf(answers, 'ada', paid), '');
 });
 
@@ -105,7 +105,7 @@ test('the repository and the docs are public', async () => {
 
 test("a paid package that isn't public is listed by its own author, and the checks say what they skip", async () => {
     const listing = listingOf({
-        pricing: { type: 'paid', url: 'https://acme.example.com/buy' },
+        price: PAID,
         editions: { rust: { crate: 'halogen-link-checker' } },
     });
     const registries = registriesOf({ ...published(), [INDEX]: missing });
@@ -113,6 +113,39 @@ test("a paid package that isn't public is listed by its own author, and the chec
     assert.deepEqual(problems, []);
     assert.match(notices.join(), /its owner, its versions and its conformance aren't checked/);
     assert.match((await ownerProblems(registries, listing, 'eve')).join(), /@eve isn't among the authors/);
+});
+
+test("a kit's starter is its author's public repository, with a license that the OSI approves", async () => {
+    const STARTER = 'https://api.github.com/repos/acme/newsroom-starter';
+    const kit = listingOf({
+        type: 'kit',
+        editions: { rust: { starter: 'https://github.com/acme/newsroom-starter' } },
+    });
+    const repository = {
+        full_name: 'acme/newsroom-starter',
+        private: false,
+        archived: false,
+        owner: { login: 'ada' },
+        license: { spdx_id: 'MIT' },
+    };
+    const answers = { [STARTER]: ok(repository) };
+    assert.equal(await problemsOf(answers, 'ada', kit), '');
+    assert.match(
+        await problemsOf({ [STARTER]: ok({ ...repository, license: null }) }, 'ada', kit),
+        /needs a license that the OSI approves for a free listing, and has none that GitHub knows/,
+    );
+    const unowned = Object.fromEntries(
+        ['.github/', '', 'docs/'].map((folder) => [`${STARTER}/contents/${folder}CODEOWNERS`, missing]),
+    );
+    assert.match(await problemsOf({ ...answers, ...unowned }, 'eve', kit), /@eve doesn't own acme\/newsroom-starter/);
+    assert.match(await problemsOf({ [STARTER]: missing }, 'ada', kit), /its starter, .* isn't a public repository/);
+
+    const paid = { ...kit, price: PAID };
+    const registries = registriesOf({ ...published(), [STARTER]: missing });
+    const { problems, notices } = await checkListing(registries, paid, 'ada');
+    assert.deepEqual(problems, []);
+    assert.match(notices.join(), /isn't public: its owner and its build aren't checked/);
+    assert.match((await ownerProblems(registries, paid, 'eve')).join(), /@eve isn't among the authors/);
 });
 
 test("a go.mod's requirement is read in both of its forms", () => {

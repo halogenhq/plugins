@@ -2,7 +2,7 @@
 import EntryCard from '../components/EntryCard.astro';
 import { builtIns, listingViews } from '../data.ts';
 import Base from '../layouts/Base.astro';
-import { FACETS } from '../../../src/site.ts';
+import { FACETS, TYPE_NAMES } from '../../../src/site.ts';
 
 const base = import.meta.env.BASE_URL;
 const NAMES = { edition: 'Edition', renderer: 'Renderer', kind: 'Kind', category: 'Category', pricing: 'Pricing' };
@@ -71,7 +71,7 @@ const NAMES = { edition: 'Edition', renderer: 'Renderer', kind: 'Kind', category
                             href={`${base}${listing.id}/`}
                             name={listing.name}
                             description={listing.description}
-                            kind={listing.kind === 'theme' ? 'Theme' : 'Plugin'}
+                            kind={TYPE_NAMES[listing.type]}
                             badges={badges}
                             labels={labels}
                             packages={editions.map((edition) => edition.package)}

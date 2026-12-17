@@ -2,25 +2,30 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { readBuiltIns, readListing } from '../src/toml.ts';
-import { exampleListing as valid } from './support.ts';
+import { readAuthor, readBuiltIns, readListing } from '../src/toml.ts';
+import { exampleAuthor, exampleListing as valid } from './support.ts';
 
-function problemsOf(from: string, to: string): string[] {
-    assert.ok(valid.includes(from), from);
-    return readListing(Buffer.from(valid.replace(from, to))).problems;
+function problemsOf(from: string, to: string, file = valid): string[] {
+    assert.ok(file.includes(from), from);
+    return readListing(Buffer.from(file.replace(from, to))).problems;
 }
 
-test("the guide's listing is read", () => {
+const CATEGORIES = 'categories = ["operations", "content-and-media"]\n';
+const RUST = '[editions.rust]\ncrate = "halogen-link-checker"';
+const SCREENSHOTS = /\[\[screenshots\]\][^]*/;
+
+test("the guide's listing and author are read", () => {
     const { value, problems } = readListing(Buffer.from(valid));
     assert.deepEqual(problems, []);
-    assert.equal(value?.editions.go?.level, 'partial');
+    assert.equal(value?.editions.go && 'module' in value.editions.go && value.editions.go.level, 'partial');
+    assert.deepEqual(readAuthor(Buffer.from(exampleAuthor)).problems, []);
 });
 
 test('an unknown key is refused at every level', () => {
     assert.deepEqual(problemsOf('id = ', 'stars = 5\nid = '), ['the file has an unknown key, `stars`']);
     assert.match(problemsOf('crate = ', 'official = true\ncrate = ').join(), /editions\.rust has an unknown key/);
     assert.match(problemsOf('telemetry = ', 'tracking = true\ntelemetry = ').join(), /disclosures has an unknown key/);
-    assert.notDeepEqual(problemsOf('type = "free"', 'type = "free"\nprice = 5'), []);
+    assert.match(problemsOf('alt = "The broken', 'width = 1\nalt = "The broken').join(), /cover has an unknown key/);
 });
 
 test('every disclosure is required', () => {
@@ -28,13 +33,57 @@ test('every disclosure is required', () => {
     assert.match(problemsOf('external_services = []', '').join(), /external_services/);
 });
 
-test('a category comes from the list', () => {
+test("a plugin's categories come from the list, and no other type has any", () => {
     assert.match(problemsOf('"operations"', '"misc"').join(), /categories\.0 must be one of fields, /);
+    assert.match(problemsOf('"operations"', '"themes"').join(), /must be one of/);
+    assert.match(problemsOf(CATEGORIES, '').join(), /required property 'categories'/);
+    const iconSet = valid.replace('type = "plugin"', 'type = "icon-set"');
+    assert.deepEqual(problemsOf(CATEGORIES, 'categories = ["fields"]\n', iconSet), [
+        'categories: only a plugin has categories',
+    ]);
+    assert.deepEqual(problemsOf(CATEGORIES, '', iconSet), []);
 });
 
-test('a paid listing needs a URL', () => {
-    assert.notDeepEqual(problemsOf('type = "free"', 'type = "paid"'), []);
-    assert.deepEqual(problemsOf('type = "free"', 'type = "paid"\nurl = "https://acme.example.com/buy"'), []);
+test('a theme names its contract, and only a theme does', () => {
+    const theme = valid.replace('type = "plugin"', 'type = "theme"').replace(CATEGORIES, '');
+    assert.match(readListing(Buffer.from(theme)).problems.join(), /required property 'theme'/);
+    assert.deepEqual(problemsOf('[cover]', '[theme]\ncontract = 1\n\n[cover]', theme), []);
+    assert.notDeepEqual(problemsOf('[cover]', '[theme]\ncontract = 0\n\n[cover]', theme), []);
+    assert.deepEqual(problemsOf('[cover]', '[theme]\ncontract = 1\n\n[cover]'), [
+        'theme: only a theme names its contract',
+    ]);
+});
+
+test("a kit's editions name its starter's repository, and no package", () => {
+    const kit = valid.replace('type = "plugin"', 'type = "kit"').replace(CATEGORIES, '');
+    const starter = '[editions.rust]\nstarter = "https://github.com/acme/newsroom-starter"';
+    const go = /\[editions\.go\][^[]*/;
+    assert.deepEqual(readListing(Buffer.from(kit.replace(RUST, starter).replace(go, ''))).problems, []);
+    assert.match(readListing(Buffer.from(kit)).problems.join(), /editions\.rust has an unknown key, `crate`/);
+    const other = '[editions.rust]\nstarter = "https://gitlab.com/acme/newsroom-starter"';
+    assert.match(readListing(Buffer.from(kit.replace(RUST, other).replace(go, ''))).problems.join(), /pattern/);
+});
+
+test('a paid listing has its price, and a free one none', () => {
+    assert.match(problemsOf('model = "free"', 'model = "paid"').join(), /required property 'amount'/);
+    const paid = 'model = "paid"\namount = 29\ncurrency = "USD"\nperiod = "once"\nurl = "https://acme.example.com/buy"';
+    assert.deepEqual(problemsOf('model = "free"', paid), []);
+    assert.match(problemsOf('model = "free"', paid.replace('"once"', '"week"')).join(), /price\.period must be one/);
+    assert.match(problemsOf('model = "free"', paid.replace('"USD"', '"usd"')).join(), /price\.currency/);
+    assert.match(problemsOf('model = "free"', paid.replace('29', '0')).join(), /price\.amount/);
+    assert.deepEqual(problemsOf('model = "free"', 'model = "free"\namount = 5'), [
+        'price.amount: only a paid listing has a price',
+    ]);
+});
+
+test('a listing has one to eight screenshots, each with its alt text', () => {
+    assert.match(readListing(Buffer.from(valid.replace(SCREENSHOTS, ''))).problems.join(), /'screenshots'/);
+    const screenshot = '[[screenshots]]\nname = "a"\nviewport = "desktop"\nalt = "A"\n\n';
+    const nine = valid.replace(SCREENSHOTS, screenshot.repeat(9));
+    assert.match(readListing(Buffer.from(nine)).problems.join(), /screenshots must NOT have more than 8 items/);
+    assert.match(problemsOf('viewport = "phone"', 'viewport = "tablet"').join(), /viewport must be one of/);
+    assert.match(problemsOf('alt = "The broken links report on a phone"', '').join(), /required property 'alt'/);
+    assert.match(problemsOf('name = "report"', 'name = "The report"').join(), /screenshots\.0\.name/);
 });
 
 test('only an https URL with a host name is read', () => {
@@ -58,6 +107,19 @@ test("a listing's text has no markup and no line break", () => {
     for (const text of ['<b>Bold</b>', '[A link](x)', '`code`', 'Two\\nlines', ' A space', '']) {
         assert.notDeepEqual(problemsOf(description, text), [], text);
     }
+    assert.notDeepEqual(problemsOf('caption = "The report"', 'caption = "<i>The report</i>"'), []);
+});
+
+test("an author's login is lowercase, and their links are four at most", () => {
+    const problemsOf = (file: string) => readAuthor(Buffer.from(file)).problems;
+    assert.match(problemsOf(exampleAuthor.replace('login = "ada"', 'login = "Ada"')).join(), /login/);
+    assert.match(problemsOf(exampleAuthor.replace('Builds tools', 'x'.repeat(160))).join(), /bio/);
+    const links = exampleAuthor.replace(
+        /\[\[links\]\][^]*/,
+        '[[links]]\nlabel = "a"\nurl = "https://a.example.com"\n\n'.repeat(5),
+    );
+    assert.match(problemsOf(links).join(), /links must NOT have more than 4 items/);
+    assert.deepEqual(problemsOf(exampleAuthor.replace(/\[\[links\]\][^]*/, '')), []);
 });
 
 test('a successor needs an abandoned listing', () => {
