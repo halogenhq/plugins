@@ -105,6 +105,12 @@ export function goFixture(
     return files;
 }
 
+// The contract lists each alias as a `const` of `IconAlias`'s `oneOf`, with its description.
+export function iconAliasesOf(schema: string): string[] {
+    const { $defs } = JSON.parse(schema) as { $defs?: { IconAlias?: { oneOf?: { const?: unknown }[] } } };
+    return ($defs?.IconAlias?.oneOf ?? []).flatMap(({ const: alias }) => (typeof alias === 'string' ? [alias] : []));
+}
+
 export function write(root: string, files: Fixture): void {
     for (const [path, content] of files) {
         mkdirSync(dirname(join(root, path)), { recursive: true });

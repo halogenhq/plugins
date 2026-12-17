@@ -2,7 +2,7 @@
 import { join, relative } from 'node:path';
 
 import { targetOfRun } from '../compatibility.ts';
-import { goFixture, rustFixture, write } from '../fixture.ts';
+import { goFixture, iconAliasesOf, rustFixture, write } from '../fixture.ts';
 import { Http } from '../http.ts';
 import { Registries } from '../registries.ts';
 import { fail, variable } from '../report.ts';
@@ -37,9 +37,8 @@ async function iconAliases(edition: 'rust' | 'go', halogen: string): Promise<str
         'contract/v1/icons.schema.json',
         ref,
     );
-    const aliases =
-        schema && (JSON.parse(schema) as { $defs?: { IconAlias?: { enum?: string[] } } }).$defs?.IconAlias?.enum;
-    if (!aliases) {
+    const aliases = schema ? iconAliasesOf(schema) : [];
+    if (aliases.length === 0) {
         throw new Error(`Halogen ${halogen} (${edition}) has no icon aliases in its contract`);
     }
     return aliases;
