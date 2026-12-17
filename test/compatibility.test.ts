@@ -10,7 +10,7 @@ import {
     targetOf,
     type Inputs,
 } from '../src/compatibility.ts';
-import { goFixture, iconAliasesOf, rustFixture } from '../src/fixture.ts';
+import { goFixture, rustFixture } from '../src/fixture.ts';
 import { ok, registriesOf } from './support.ts';
 
 const HALOGEN = 'https://index.crates.io/ha/lo/halogen';
@@ -225,21 +225,25 @@ test("a theme's fixture checks it against its contract, on each renderer", () =>
     assert.equal(goTheme.has('react/conformance_test.go'), false);
 });
 
-test("an icon set's fixture asks the first page for every icon alias", () => {
-    const aliases = ['dashboardNavigationItem', 'createAction'];
-    const rustSet = rustFixture(targetOf({ ...rust, mode: 'icon-set' }), '0.5.0', '0.5.0', '../plugin', aliases);
-    assert.match(
-        rustSet.get('tests/react.rs') ?? '',
-        /\.assert_inertia\(\)\n {8}\.has\("panel\.icons\.dashboardNavigationItem"\)\n {8}\.has\("panel\.icons\.createAction"\);/,
+test("an icon set's fixture checks it against the set's rules and in a panel, on each renderer", () => {
+    const set = { ...rust, package: 'halogen-phosphor', plugin: 'halogen_phosphor::Phosphor', mode: 'icon-set' };
+    const rustSet = rustFixture(targetOf(set), '0.5.0', '0.5.0', '../plugin');
+    const test = rustSet.get('tests/react.rs') ?? '';
+    assert.match(test, /^type Checked = halogen_phosphor::Phosphor;$/m);
+    assert.match(test, /assert_icon_set_conforms::<Checked>\(\);/);
+    assert.match(test, /\.icon_set::<Checked>\(\);/);
+    assert.doesNotMatch(test, /assert_plugin_conforms/);
+    assert.match(rustSet.get('Cargo.toml') ?? '', /features = \["database-sqlite"\] \}$/m);
+    const goSet = goFixture(
+        targetOf({ ...go, plugin: 'phosphor.New', mode: 'icon-set' }),
+        'v0.5.0',
+        'v0.5.0',
+        '../plugin',
     );
-    const goSet = goFixture(targetOf({ ...go, mode: 'icon-set' }), 'v0.5.0', 'v0.5.0', '../plugin', aliases);
-    const test = goSet.get('react/conformance_test.go') ?? '';
-    assert.match(test, /^\t"go\.laravel\.com\/webtest"$/m);
-    assert.match(test, /^\t\tprops\.Has\("panel\.icons\.createAction"\)$/m);
-    assert.doesNotMatch(
-        goFixture(targetOf(go), 'v0.5.0', 'v0.5.0', '../plugin').get('react/conformance_test.go') ?? '',
-        /webtest/,
-    );
+    const module = goSet.get('react/icon_set_test.go') ?? '';
+    assert.match(module, /AssertIconSetConforms\(t, checked\.New\(\)\)/);
+    assert.match(module, /IconSet\(checked\.New\(\)\)/);
+    assert.equal(goSet.has('react/conformance_test.go'), false);
 });
 
 test("each Halogen release runs on the Laravel it requires and that minor's newest patch", async () => {
@@ -278,20 +282,4 @@ test("each Halogen release runs on the Laravel it requires and that minor's newe
         'https://pkg.go.dev/v1/versions/go.laravel.com': ok({ items, total: items.length }),
     });
     assert.deepEqual(await laravelReleases(modules, 'go', 'v0.4.0'), ['v0.4.0', 'v0.4.1']);
-});
-
-test("the icon aliases are the consts of the contract's `IconAlias`", () => {
-    const schema = JSON.stringify({
-        $defs: {
-            IconAlias: {
-                description: 'A place where the panel shows an icon of its own.',
-                oneOf: [
-                    { const: 'dashboardNavigationItem', description: "The dashboard's item in the sidebar." },
-                    { const: 'createAction', description: 'The create action.' },
-                ],
-            },
-        },
-    });
-    assert.deepEqual(iconAliasesOf(schema), ['dashboardNavigationItem', 'createAction']);
-    assert.deepEqual(iconAliasesOf(JSON.stringify({ $defs: {} })), []);
 });

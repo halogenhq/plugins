@@ -7,15 +7,8 @@ import { goParts, RENDERERS, rustParts, type Target } from './compatibility.ts';
 
 export type Fixture = Map<string, string>;
 
-// `laravel` is one release, which Halogen's requirement allows. `aliases` are the icon aliases of Halogen's contract,
-// which an icon set draws.
-export function rustFixture(
-    target: Target,
-    halogen: string,
-    laravel: string,
-    directory: string | undefined,
-    aliases: string[] = [],
-): Fixture {
+// `laravel` is one release, which Halogen's requirement allows.
+export function rustFixture(target: Target, halogen: string, laravel: string, directory: string | undefined): Fixture {
     const drivers = target.mode === 'plugin' ? ['sqlite', 'postgres', 'mysql'] : ['sqlite'];
     const files: Fixture = new Map([
         ['lib.rs', ''],
@@ -38,31 +31,20 @@ export function rustFixture(
             files.set(`tests/${id}.rs`, render('rust/theme.rs', { plugin, renderer }));
             continue;
         }
+        if (target.mode === 'icon-set') {
+            files.set(`tests/${id}.rs`, render('rust/icon_set.rs', { plugin, renderer }));
+            continue;
+        }
         // The test kit's user, unless the plugin brings its own, whose `Default` signs in.
         const signed = user
             ? { user, user_value: `<${user} as Default>::default()` }
             : { user: 'halogen::testing::FixtureUser', user_value: 'halogen::testing::FixtureUser::new(1, "Ada")' };
-        const icons =
-            target.mode === 'icon-set'
-                ? render('rust/icons.rs', {
-                      aliases: aliases.map((alias) => `\n        .has("panel.icons.${alias}")`).join(''),
-                  })
-                : '';
-        files.set(
-            `tests/${id}.rs`,
-            render('rust/conformance.rs', { plugin, renderer, ...signed, id: target.id, icons }),
-        );
+        files.set(`tests/${id}.rs`, render('rust/conformance.rs', { plugin, renderer, ...signed, id: target.id }));
     }
     return files;
 }
 
-export function goFixture(
-    target: Target,
-    halogen: string,
-    laravel: string,
-    directory: string | undefined,
-    aliases: string[] = [],
-): Fixture {
+export function goFixture(target: Target, halogen: string, laravel: string, directory: string | undefined): Fixture {
     const { constructor, user } = goParts(target.plugin);
     const major = /\/v(\d+)$/.exec(target.name)?.[1] ?? '0';
     const files: Fixture = new Map([
@@ -85,7 +67,10 @@ export function goFixture(
             files.set(`${id}/theme_test.go`, render('go/theme_test.go', shared));
             continue;
         }
-        const icons = target.mode === 'icon-set';
+        if (target.mode === 'icon-set') {
+            files.set(`${id}/icon_set_test.go`, render('go/icon_set_test.go', { ...shared, user: USER }));
+            continue;
+        }
         files.set(
             `${id}/conformance_test.go`,
             render('go/conformance_test.go', {
@@ -93,22 +78,10 @@ export function goFixture(
                 // The fixture imports the package under a name that none of its own has.
                 user: user ? `type user = checked.${user}` : USER,
                 id: target.id,
-                webtest: icons ? '\n\t"go.laravel.com/webtest"' : '',
-                icons: icons
-                    ? render('go/icons_test.go', {
-                          aliases: aliases.map((alias) => `\t\tprops.Has("panel.icons.${alias}")`).join('\n'),
-                      })
-                    : '',
             }),
         );
     }
     return files;
-}
-
-// The contract lists each alias as a `const` of `IconAlias`'s `oneOf`, with its description.
-export function iconAliasesOf(schema: string): string[] {
-    const { $defs } = JSON.parse(schema) as { $defs?: { IconAlias?: { oneOf?: { const?: unknown }[] } } };
-    return ($defs?.IconAlias?.oneOf ?? []).flatMap(({ const: alias }) => (typeof alias === 'string' ? [alias] : []));
 }
 
 export function write(root: string, files: Fixture): void {

@@ -51,7 +51,7 @@ It runs each with `compatibility.yml` and records each result, with the job's pa
 |---|---|
 | Plugin | It boots in a panel, runs its migrations, passes the test kit's conformance check on each renderer and serves the panel's first page, on each engine |
 | Theme | `assert_theme_conforms`, or Go's `AssertThemeConforms`, against the version of the theme contract that it targets, on each renderer |
-| Icon set | It boots as a plugin does, on SQLite, and the panel's first page names an icon for every alias of the release's contract (`contract/v1/icons.schema.json`'s `IconAlias`) |
+| Icon set | `assert_icon_set_conforms`, or Go's `AssertIconSetConforms`: it keeps a set's rules and gives every place where the release's panel shows an icon of its own one that it draws. A panel that adds it with `icon_set` or `IconSet` draws each icon that its login page names, on each renderer |
 | Kit | Its starter's application builds, migrates and serves its first page on each engine, on the Halogen and the Laravel that it locks |
 
 ## Check a plugin in its own CI
