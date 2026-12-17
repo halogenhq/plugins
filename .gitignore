@@ -1,6 +1,4 @@
 node_modules/
-site/dist/
-site/.astro/
 # The publisher's output and the last bundle, as publish.yml names them.
 /bundle/
 /previous/

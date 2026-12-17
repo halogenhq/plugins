@@ -647,12 +647,12 @@ function newestOf(releases: Release[]): Release | undefined {
     return releases.toSorted((one, other) => compareVersions(other.version, one.version))[0];
 }
 
-export function minorOf(version: string): string {
+function minorOf(version: string): string {
     return `${semver.major(version)}.${semver.minor(version)}`;
 }
 
 // The first release of each of Halogen's minors, newest first.
-export function minorsByDate(halogen: HalogenReleases): { minor: string; published: number }[] {
+function minorsByDate(halogen: HalogenReleases): { minor: string; published: number }[] {
     const first = new Map<string, number>();
     for (const { version, published } of [...halogen.rust, ...halogen.go]) {
         const at = published ? Date.parse(published) : Number.NaN;
@@ -667,7 +667,7 @@ export function minorsByDate(halogen: HalogenReleases): { minor: string; publish
 }
 
 // When the newest of the editions' latest releases came out.
-export function lastRelease(editions: Releases[]): number | undefined {
+function lastRelease(editions: Releases[]): number | undefined {
     const dates = editions.flatMap(({ latest, releases }) => {
         const published = releases.find(({ version }) => version === latest)?.published;
         return published ? [Date.parse(published)] : [];
