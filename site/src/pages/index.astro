@@ -1,0 +1,140 @@
+---
+import EntryCard from '../components/EntryCard.astro';
+import { builtIns, listingViews } from '../data.ts';
+import Base from '../layouts/Base.astro';
+import { FACETS } from '../../../src/site.ts';
+
+const base = import.meta.env.BASE_URL;
+const NAMES = { edition: 'Edition', renderer: 'Renderer', kind: 'Kind', category: 'Category', pricing: 'Pricing' };
+---
+
+<Base title="Plugins" description="The plugins and themes for Halogen, in its Rust and Go editions, and what its core ships.">
+    <div class="max-w-3xl">
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Plugins</h1>
+        <p class="mt-3 text-ink-2">
+            The plugins and themes for Halogen, in its Rust and Go editions, and what its core already ships. Each listing's
+            compatibility, licence and releases come from its registries and from Halogen's own check of it.
+        </p>
+    </div>
+
+    <form data-search role="search" class="mt-8 grid gap-6 lg:grid-cols-[14rem_1fr]">
+        <div class="lg:col-start-2">
+            <label for="q" class="sr-only">Search the plugins</label>
+            <input
+                id="q"
+                name="q"
+                type="search"
+                autocomplete="off"
+                placeholder="Search the plugins"
+                class="h-10 w-full rounded-lg border border-line-2 bg-bg px-3 text-sm placeholder:text-ink-3"
+            />
+            <p data-status role="status" class="mt-2 text-sm text-ink-2"></p>
+        </div>
+        <details class="lg:col-start-1 lg:row-span-2 lg:row-start-1" open>
+            <summary class="cursor-pointer text-sm font-medium lg:hidden">Filters</summary>
+            <div class="mt-4 flex flex-col gap-5 lg:mt-0">
+                {
+                    Object.entries(FACETS).map(([key, values]) => (
+                        <fieldset>
+                            <legend class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+                                {NAMES[key as keyof typeof NAMES]}
+                            </legend>
+                            <div class="mt-2 flex flex-col gap-1.5">
+                                {values.map((value) => (
+                                    <label class="flex items-center gap-2 text-sm text-ink-2">
+                                        <input type="checkbox" name={key} value={value} class="accent-brand" />
+                                        {value}
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
+                    ))
+                }
+            </div>
+        </details>
+        <div class="lg:col-start-2">
+            {
+                listingViews.length === 0 && (
+                    <p class="mb-6 rounded-xl border border-dashed border-line-2 p-5 text-sm text-ink-2">
+                        No plugin is listed yet.{' '}
+                        <a href="https://github.com/halogenhq/plugins/blob/main/CONTRIBUTING.md" class="link">
+                            List yours
+                        </a>
+                        , and it shows here once its checks pass.
+                    </p>
+                )
+            }
+            <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {
+                    listingViews.map(({ listing, editions, badges, labels }) => (
+                        <EntryCard
+                            href={`${base}${listing.id}/`}
+                            name={listing.name}
+                            description={listing.description}
+                            kind={listing.kind === 'theme' ? 'Theme' : 'Plugin'}
+                            badges={badges}
+                            labels={labels}
+                            packages={editions.map((edition) => edition.package)}
+                        />
+                    ))
+                }
+                {
+                    builtIns.map((feature) => (
+                        <EntryCard
+                            href={`${base}built-in/${feature.id}/`}
+                            name={feature.name}
+                            description={feature.description}
+                            kind="Built in"
+                            badges={[]}
+                            labels={[]}
+                            packages={[]}
+                        />
+                    ))
+                }
+            </ul>
+        </div>
+    </form>
+</Base>
+
+<script>
+    // Pagefind's index answers the search and the filters, and the cards that it doesn't name hide. Without the script
+    // every card shows.
+    type Pagefind = {
+        search: (
+            term: string | null,
+            options: { filters: Record<string, { any: string[] }> },
+        ) => Promise<{ results: { data: () => Promise<{ url: string }> }[] }>;
+    };
+
+    const form = document.querySelector<HTMLFormElement>('form[data-search]')!;
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const cards = [...form.querySelectorAll<HTMLElement>('[data-entry]')];
+    let pagefind: Promise<Pagefind> | undefined;
+    let asked = 0;
+
+    async function update() {
+        const data = new FormData(form);
+        const term = String(data.get('q') ?? '').trim();
+        const filters = Object.fromEntries(
+            ['edition', 'renderer', 'kind', 'category', 'pricing'].flatMap((key) => {
+                const values = data.getAll(key).map(String);
+                return values.length > 0 ? [[key, { any: values }]] : [];
+            }),
+        );
+        const ask = ++asked;
+        if (term === '' && Object.keys(filters).length === 0) {
+            cards.forEach((card) => (card.hidden = false));
+            status.textContent = '';
+            return;
+        }
+        pagefind ??= import(/* @vite-ignore */ `${import.meta.env.BASE_URL}pagefind/pagefind.js`);
+        const { results } = await (await pagefind).search(term || null, { filters });
+        const urls = new Set(await Promise.all(results.map(async (result) => (await result.data()).url)));
+        if (ask !== asked) return;
+        cards.forEach((card) => (card.hidden = !urls.has(card.dataset.entry!)));
+        status.textContent = urls.size === 1 ? '1 result' : `${urls.size} results`;
+    }
+
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('input', () => void update());
+</script>

@@ -1,0 +1,98 @@
+---
+import semver from 'semver';
+
+import { halogen, hasChecks, listingViews } from '../data.ts';
+import Base from '../layouts/Base.astro';
+import { EDITION_NAMES } from '../../../src/site.ts';
+
+const base = import.meta.env.BASE_URL;
+// The newest of Halogen's releases in each edition, which the columns are.
+const SHOWN = 6;
+const tables = (['rust', 'go'] as const).map((edition) => ({
+    edition,
+    releases: halogen[edition]
+        .map(({ version }) => version)
+        .sort(semver.rcompare)
+        .slice(0, SHOWN)
+        .reverse(),
+    rows: listingViews.flatMap(({ listing, editions }) =>
+        editions.filter((view) => view.edition === edition).map((view) => ({ listing, view })),
+    ),
+}));
+const CELL = { passed: 'Passed', failed: 'Failed', declared: 'Declared' };
+---
+
+<Base title="Compatibility" description="Each listed plugin against each release of Halogen, as Halogen's own check found it.">
+    <div class="max-w-3xl">
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Compatibility</h1>
+        <p class="mt-3 text-ink-2">
+            Each plugin's latest release against Halogen's releases. A check builds an application with the plugin on each
+            release, boots it and runs its conformance check on each renderer. Declared means that the plugin's requirement
+            allows the release and no check has run on it yet.
+        </p>
+        {
+            !hasChecks && (
+                <p class="mt-3 text-sm text-ink-3">The nightly check hasn't reported yet, so every release here is declared.</p>
+            )
+        }
+    </div>
+    {
+        tables.map(({ edition, releases, rows }) => (
+            <section class="mt-10" aria-labelledby={`edition-${edition}`}>
+                <h2 id={`edition-${edition}`} class="text-xl font-semibold tracking-tight">
+                    {EDITION_NAMES[edition]}
+                </h2>
+                {rows.length === 0 || releases.length === 0 ? (
+                    <p class="mt-3 text-sm text-ink-2">
+                        {releases.length === 0
+                            ? `Halogen has no tagged release in the ${EDITION_NAMES[edition]} edition yet.`
+                            : `No plugin is listed in the ${EDITION_NAMES[edition]} edition yet.`}
+                    </p>
+                ) : (
+                    <div class="mt-4 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-ink-3">
+                                <tr>
+                                    <th scope="col" class="py-2 pe-4 text-start font-medium">Plugin</th>
+                                    {releases.map((release) => (
+                                        <th scope="col" class="px-3 py-2 text-start font-mono font-medium">
+                                            {release}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map(({ listing, view }) => (
+                                    <tr class="border-t border-line">
+                                        <th scope="row" class="py-2 pe-4 text-start font-normal">
+                                            <a href={`${base}${listing.id}/`} class="link">
+                                                {listing.name}
+                                            </a>
+                                            {view.latest && <span class="ms-2 font-mono text-xs text-ink-3">{view.latest}</span>}
+                                        </th>
+                                        {releases.map((release) => {
+                                            const support = view.releases.find(({ halogen }) => halogen === release)?.support;
+                                            return (
+                                                <td
+                                                    class:list={[
+                                                        'px-3 py-2',
+                                                        support === 'passed' && 'text-ok',
+                                                        support === 'failed' && 'text-err',
+                                                        support === 'declared' && 'text-ink-2',
+                                                        !support && 'text-ink-3',
+                                                    ]}
+                                                >
+                                                    {support ? CELL[support] : 'No'}
+                                                </td>
+                                            );
+                                        })}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+        ))
+    }
+</Base>

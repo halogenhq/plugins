@@ -1,0 +1,47 @@
+---
+import { advisories } from '../data.ts';
+import Base from '../layouts/Base.astro';
+import { EDITION_NAMES } from '../../../src/site.ts';
+
+const base = import.meta.env.BASE_URL;
+const range = ({ introduced, fixed }: { introduced?: string; fixed?: string }) =>
+    [introduced ? `from ${introduced}` : 'every release', fixed ? `before ${fixed}` : 'with no fix yet'].join(' ');
+---
+
+<Base title="Advisories" description="The security advisories of the listed plugins, which each edition's doctor reads.">
+    <div class="max-w-3xl">
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Advisories</h1>
+        <p class="mt-3 text-ink-2">
+            Security advisories of the listed plugins. <code class="font-mono text-sm">halogen:doctor --advisories</code> reads
+            <a href="https://github.com/halogenhq/plugins/blob/main/advisories.toml" class="link">advisories.toml</a> and warns
+            about each installed version that one names. Nothing in a panel reads it on its own.
+        </p>
+    </div>
+    {
+        advisories.length === 0 ? (
+            <p class="mt-8 text-sm text-ink-2">No advisory yet.</p>
+        ) : (
+            <ul class="mt-8 flex flex-col gap-4">
+                {advisories.map((advisory) => (
+                    <li class="rounded-xl border border-line p-5">
+                        <p class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+                            {advisory.severity} · {advisory.id}
+                        </p>
+                        <h2 class="mt-1 font-semibold">
+                            <a href={advisory.url} class="link">
+                                {advisory.summary}
+                            </a>
+                        </h2>
+                        <p class="mt-2 text-sm text-ink-2">
+                            <a href={`${base}${advisory.plugin}/`} class="link">
+                                {advisory.plugin}
+                            </a>
+                            {advisory.editions && `, ${advisory.editions.map((edition) => EDITION_NAMES[edition]).join(' and ')}`}:{' '}
+                            {advisory.affected.map(range).join('; ')}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        )
+    }
+</Base>

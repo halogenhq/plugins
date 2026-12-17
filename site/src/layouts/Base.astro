@@ -1,0 +1,65 @@
+---
+import '../styles.css';
+
+interface Props {
+    title: string;
+    description: string;
+}
+
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const here = Astro.url.pathname;
+const links = [
+    { href: base, label: 'Plugins' },
+    { href: `${base}compatibility/`, label: 'Compatibility' },
+    { href: `${base}advisories/`, label: 'Advisories' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title === 'Plugins' ? 'Halogen plugins' : `${title} · Halogen plugins`}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={new URL(here, Astro.site)} />
+        <link rel="icon" href="https://halogenhq.dev/icon.svg" type="image/svg+xml" />
+    </head>
+    <body class="flex min-h-svh flex-col">
+        <header class="border-b border-line">
+            <div class="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5">
+                <a href="https://halogenhq.dev" class="font-semibold tracking-tight">Halogen</a>
+                <nav aria-label="Directory" class="flex items-center gap-5 text-sm">
+                    {
+                        links.map(({ href, label }) => (
+                            <a
+                                href={href}
+                                aria-current={here === href ? 'page' : undefined}
+                                class="text-ink-2 transition-colors hover:text-ink aria-[current=page]:text-ink"
+                            >
+                                {label}
+                            </a>
+                        ))
+                    }
+                </nav>
+                <a
+                    href="https://github.com/halogenhq/plugins/blob/main/CONTRIBUTING.md"
+                    class="ms-auto hidden rounded-md bg-chlorine px-3 py-1.5 text-sm font-medium text-[#151902] hover:bg-[#d8fa55] sm:inline-flex"
+                >
+                    List a plugin
+                </a>
+            </div>
+        </header>
+        <main class="mx-auto w-full max-w-6xl flex-1 px-5 py-10">
+            <slot />
+        </main>
+        <footer class="border-t border-line">
+            <div class="mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-5 py-6 text-sm text-ink-2">
+                <a href="https://github.com/halogenhq/plugins" class="link">The index on GitHub</a>
+                <a href="https://github.com/halogenhq/plugins/blob/main/CONTRIBUTING.md" class="link">List a plugin</a>
+                <a href="https://halogenhq.dev/rust/docs/0.x/plugins" class="link">Build a plugin</a>
+            </div>
+        </footer>
+    </body>
+</html>

@@ -9,7 +9,7 @@ export interface Facts {
     go?: ModuleFacts | null;
 }
 
-interface CrateFacts {
+export interface CrateFacts {
     crate: string;
     latest: string | null;
     license: string | null;
@@ -19,7 +19,7 @@ interface CrateFacts {
     versions: { version: string; published: string | null; halogen: string | null; yanked: boolean }[];
 }
 
-interface ModuleFacts {
+export interface ModuleFacts {
     module: string;
     latest: string | null;
     licenses: string[];

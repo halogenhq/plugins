@@ -1,0 +1,237 @@
+---
+import type { GetStaticPaths } from 'astro';
+
+import Facets from '../components/Facets.astro';
+import { listingViews } from '../data.ts';
+import Base from '../layouts/Base.astro';
+import { CATEGORY_NAMES, EDITION_NAMES, facetsOf, type ListingView } from '../../../src/site.ts';
+
+export const getStaticPaths = (() =>
+    listingViews.map((view) => ({ params: { id: view.listing.id }, props: { view } }))) satisfies GetStaticPaths;
+
+const { view } = Astro.props as { view: ListingView };
+const { listing, editions, badges, labels, health, score, advisories } = view;
+const base = import.meta.env.BASE_URL;
+const images = import.meta.glob<{ default: { src: string; width: number; height: number } }>(
+    '../../../listings/*.{png,webp}',
+    { eager: true },
+);
+const image = Object.entries(images).find(([path]) => /\/([^/]+)\.(png|webp)$/.exec(path)?.[1] === listing.id)?.[1]
+    .default;
+const SUPPORT = { passed: 'Passed', failed: 'Failed', declared: 'Declared, not checked' };
+const STATUS = { met: 'Met', missed: 'Missed', 'not checked': 'Not checked yet' };
+---
+
+<Base title={listing.name} description={listing.description}>
+    <article data-pagefind-body>
+        <Facets facets={facetsOf(view)} />
+        <p class="text-sm text-ink-3">
+            <a href={base} class="link">Plugins</a>
+        </p>
+        <div class="mt-4 grid gap-10 lg:grid-cols-[1fr_20rem]">
+            <div class="min-w-0">
+                <p class="text-xs font-medium tracking-wide text-ink-3 uppercase" data-pagefind-ignore>
+                    {listing.kind === 'theme' ? 'Theme' : 'Plugin'}
+                </p>
+                <h1 class="mt-1 text-3xl font-semibold tracking-tight" data-pagefind-meta="title">{listing.name}</h1>
+                <p class="mt-3 text-lg text-ink-2">{listing.description}</p>
+                {
+                    (labels.length > 0 || badges.length > 0) && (
+                        <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="Badges">
+                            {labels.map((label) => (
+                                <li class="chip text-warn">{label}</li>
+                            ))}
+                            {badges.map((badge) => (
+                                <li class="chip text-ink-2">{badge}</li>
+                            ))}
+                        </ul>
+                    )
+                }
+                {
+                    listing.abandoned && (
+                        <p class="mt-5 rounded-xl border border-line-2 bg-bg-2 p-4 text-sm">
+                            Nobody maintains this plugin any longer.
+                            {listing.successor && (
+                                <>
+                                    {' '}
+                                    It goes on as <a href={`${base}${listing.successor}/`} class="link">{listing.successor}</a>.
+                                </>
+                            )}
+                        </p>
+                    )
+                }
+                {
+                    image && (
+                        <img
+                            src={image.src}
+                            width={image.width}
+                            height={image.height}
+                            alt=""
+                            class="mt-8 aspect-video w-full rounded-xl border border-line object-cover"
+                        />
+                    )
+                }
+
+                <h2 class="mt-10 text-xl font-semibold tracking-tight">Install</h2>
+                {
+                    editions.map((edition) => (
+                        <section class="mt-4" aria-labelledby={`install-${edition.edition}`}>
+                            <h3 id={`install-${edition.edition}`} class="text-sm font-medium">
+                                {EDITION_NAMES[edition.edition]}
+                                {edition.latest && <span class="font-normal text-ink-3"> {edition.latest}</span>}
+                            </h3>
+                            <pre class="mt-2 overflow-x-auto rounded-lg bg-bg-3 px-4 py-3 font-mono text-sm"><code>{edition.install}</code></pre>
+                            {edition.notes && (
+                                <p class="mt-2 text-sm text-ink-2">
+                                    {edition.level === 'partial' && 'Partial. '}
+                                    {edition.notes}
+                                </p>
+                            )}
+                        </section>
+                    ))
+                }
+
+                <h2 class="mt-10 text-xl font-semibold tracking-tight">Halogen releases</h2>
+                <p class="mt-2 text-sm text-ink-2">
+                    What its latest release was checked on, and what its requirement allows that no check has run on yet.
+                </p>
+                {
+                    editions.map((edition) => (
+                        <div class="mt-4 overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <caption class="text-start font-medium">{EDITION_NAMES[edition.edition]}</caption>
+                                <thead class="text-ink-3">
+                                    <tr>
+                                        <th scope="col" class="py-2 text-start font-medium">Halogen</th>
+                                        <th scope="col" class="py-2 text-start font-medium">Support</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {edition.releases.length === 0 ? (
+                                        <tr class="border-t border-line">
+                                            <td colspan="2" class="py-2 text-ink-2">
+                                                No release of Halogen that its requirement allows yet.
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        edition.releases.map(({ halogen, support }) => (
+                                            <tr class="border-t border-line">
+                                                <td class="py-2 font-mono">{halogen}</td>
+                                                <td
+                                                    class:list={[
+                                                        'py-2',
+                                                        support === 'passed' && 'text-ok',
+                                                        support === 'failed' && 'text-err',
+                                                        support === 'declared' && 'text-ink-2',
+                                                    ]}
+                                                >
+                                                    {SUPPORT[support]}
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    ))
+                }
+
+                <h2 class="mt-10 text-xl font-semibold tracking-tight">Health</h2>
+                <p class="mt-2 text-sm text-ink-2">{score} of {health.length}. Health ranks the directory and never removes a listing.</p>
+                <ul class="mt-4 divide-y divide-line text-sm">
+                    {
+                        health.map(({ criterion, status }) => (
+                            <li class="flex justify-between gap-4 py-2">
+                                <span>{criterion}</span>
+                                <span
+                                    class:list={[
+                                        status === 'met' && 'text-ok',
+                                        status === 'missed' && 'text-warn',
+                                        status === 'not checked' && 'text-ink-3',
+                                    ]}
+                                >
+                                    {STATUS[status]}
+                                </span>
+                            </li>
+                        ))
+                    }
+                </ul>
+
+                {
+                    advisories.length > 0 && (
+                        <>
+                            <h2 class="mt-10 text-xl font-semibold tracking-tight">Advisories</h2>
+                            <ul class="mt-4 flex flex-col gap-3 text-sm">
+                                {advisories.map((advisory) => (
+                                    <li>
+                                        <a href={advisory.url} class="link font-medium">
+                                            {advisory.id}
+                                        </a>{' '}
+                                        <span class="text-ink-2">
+                                            {advisory.severity}: {advisory.summary}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    )
+                }
+            </div>
+
+            <aside class="flex flex-col gap-6 text-sm lg:border-s lg:border-line lg:ps-8">
+                <dl class="flex flex-col gap-4">
+                    <div>
+                        <dt class="text-ink-3">Pricing</dt>
+                        <dd class="mt-1">
+                            {
+                                listing.pricing.type === 'paid' ? (
+                                    <a href={listing.pricing.url} class="link">Paid, sold by its authors</a>
+                                ) : (
+                                    'Free'
+                                )
+                            }
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-ink-3">Docs</dt>
+                        <dd class="mt-1 truncate"><a href={listing.docs} class="link">{new URL(listing.docs).host}</a></dd>
+                    </div>
+                    <div>
+                        <dt class="text-ink-3">Repository</dt>
+                        <dd class="mt-1 truncate"><a href={listing.repository} class="link">{new URL(listing.repository).pathname.slice(1)}</a></dd>
+                    </div>
+                    <div>
+                        <dt class="text-ink-3">Licence</dt>
+                        <dd class="mt-1">{[...new Set(editions.flatMap((edition) => edition.licenses))].join(', ') || 'Not known yet'}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-ink-3">Authors</dt>
+                        <dd class="mt-1 flex flex-wrap gap-x-3">
+                            {listing.authors.map((login) => (
+                                <a href={`https://github.com/${login}`} class="link">{login}</a>
+                            ))}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-ink-3">Categories</dt>
+                        <dd class="mt-1">{listing.categories.map((category) => CATEGORY_NAMES[category] ?? category).join(', ')}</dd>
+                    </div>
+                </dl>
+                <section aria-labelledby="disclosures">
+                    <h2 id="disclosures" class="text-ink-3">Disclosures</h2>
+                    <ul class="mt-2 flex flex-col gap-1">
+                        <li>{listing.disclosures.network ? 'Calls outside the application' : 'Calls nothing outside the application'}</li>
+                        <li>{listing.disclosures.telemetry ? 'Reports its own use' : 'Reports nothing of its use'}</li>
+                        {listing.disclosures.external_services.length > 0 && (
+                            <li>Needs {listing.disclosures.external_services.join(', ')}</li>
+                        )}
+                    </ul>
+                </section>
+                <p class="text-xs text-ink-3">
+                    Listed by its authors. Halogen checks the packages, the owners and the builds, and doesn't review the
+                    code.
+                </p>
+            </aside>
+        </div>
+    </article>
+</Base>
