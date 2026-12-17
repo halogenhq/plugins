@@ -6,11 +6,25 @@ import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { checkPullRequest, readChange, type Change } from '../src/pull-request.ts';
-import { exampleListing as valid, missing, ok, png, published, registriesOf, type Answer } from './support.ts';
+import {
+    authorFolder,
+    exampleAuthor,
+    exampleListing as valid,
+    listingFolder,
+    mediaFile,
+    missing,
+    noContent,
+    ok,
+    published,
+    registriesOf,
+    type Answer,
+} from './support.ts';
 
-const LISTING = 'listings/link-checker.toml';
-const IMAGE = 'listings/link-checker.png';
-const listed = { [LISTING]: valid, [IMAGE]: png(1600, 900) };
+const LISTING = 'listings/link-checker/listing.toml';
+const COVER = 'listings/link-checker/cover-light.webp';
+const AUTHOR = 'authors/ada/author.toml';
+const MEMBER = 'https://api.github.com/orgs/ada/public_members/eve';
+const listed = { ...listingFolder(), ...authorFolder };
 const roots: string[] = [];
 
 after(() => {
@@ -65,17 +79,32 @@ async function check(change: Change, login = 'ada', answers: Record<string, Answ
     return problems.map(({ message }) => message).join('\n');
 }
 
-test('an author adds a listing', async () => {
+test('an author adds a listing and their own folder', async () => {
     const change = pullRequest({}, (root) => write(root, listed));
     assert.deepEqual(messages(change), []);
     assert.deepEqual(change.ids, ['link-checker']);
+    assert.deepEqual(change.logins, ['ada']);
     assert.equal(await check(change), '');
-    assert.match(await check(change, 'eve'), /@eve isn't one of the owners/);
+    assert.match(await check(change, 'eve', { [MEMBER]: missing }), /@eve isn't one of the owners/);
+});
+
+test("only the login, or a public member of the organization, changes an author's folder", async () => {
+    const change = pullRequest(listed, (root) => write(root, { [AUTHOR]: exampleAuthor.replace('Builds', 'Writes') }));
+    assert.deepEqual(change.ids, []);
+    assert.deepEqual(change.logins, ['ada']);
+    assert.equal(await check(change, 'Ada'), '');
+    assert.match(
+        await check(change, 'eve', { [MEMBER]: missing }),
+        /only @ada, or a public member of the organization/,
+    );
+    assert.equal(await check(change, 'eve', { [MEMBER]: noContent }), '');
+    const avatar = pullRequest(listed, (root) => rmSync(join(root, 'authors/ada/avatar.webp')));
+    assert.match(await check(avatar, 'eve', { [MEMBER]: missing }), /only @ada/);
 });
 
 test('a pull request that leaves the data alone has nothing to check', async () => {
     const change = pullRequest(listed, (root) => write(root, { 'README.md': 'The plugins' }));
-    assert.deepEqual(change.ids, []);
+    assert.deepEqual([change.ids, change.logins], [[], []]);
     assert.equal(await check(change, 'eve'), '');
 });
 
@@ -84,8 +113,8 @@ test('a pull request that changes the data changes nothing else', () => {
     assert.deepEqual(messages(change), [
         '.github/workflows/build.yml: a pull request that changes the listings changes nothing else',
     ]);
-    const moved = pullRequest(listed, (root) => renameSync(join(root, IMAGE), join(root, 'image.png')));
-    assert.match(messages(moved).join(), /image\.png: a pull request that changes the listings/);
+    const moved = pullRequest(listed, (root) => renameSync(join(root, COVER), join(root, 'cover.webp')));
+    assert.match(messages(moved).join(), /cover\.webp: a pull request that changes the listings/);
 });
 
 test("what main gained since isn't the pull request's, and a conflict is refused", () => {
@@ -101,16 +130,18 @@ test("what main gained since isn't the pull request's, and a conflict is refused
     assert.deepEqual(messages(conflict), [': it conflicts with main']);
 });
 
-test("a link, an executable or another file isn't read", () => {
+test("a link, an executable or a file out of place isn't read", () => {
+    const { [LISTING]: _, ...rest } = listed;
     const link = pullRequest({}, (root) => {
-        write(root, { [IMAGE]: png(1600, 900) });
+        write(root, rest);
         symlinkSync('/etc/passwd', join(root, LISTING));
     });
     assert.ok(messages(link).includes(`${LISTING}: it isn't a plain file`));
     const other = pullRequest(listed, (root) =>
-        write(root, { 'listings/a/b.toml': valid, 'listings/x.svg': '<svg/>' }),
+        write(root, { 'listings/link-checker.toml': valid, 'listings/link-checker/x.svg': '<svg/>' }),
     );
-    assert.equal(messages(other).filter((message) => message.includes('listings/ holds')).length, 2);
+    assert.match(messages(other).join(), /listings\/link-checker\.toml: listings\/ holds a folder for each listing/);
+    assert.match(messages(other).join(), /x\.svg: it isn't one of the folder's files/);
 });
 
 test('a file over its limit is refused before it is read', () => {
@@ -118,22 +149,26 @@ test('a file over its limit is refused before it is read', () => {
         write(root, { ...listed, [LISTING]: `# ${'x'.repeat(10_000)}\n${valid}` }),
     );
     assert.match(messages(change).join(), /over the limit of 10000/);
+    const cover = pullRequest({}, (root) => write(root, { ...listed, [COVER]: Buffer.alloc(200_001) }));
+    assert.match(messages(cover).join(), /over the 200000 of a cover/);
 });
 
-test("a listing has its file's ID, one image, and packages of its own", () => {
-    const renamed = pullRequest({}, (root) =>
-        write(root, { 'listings/other.toml': valid, 'listings/other.png': png(1600, 900) }),
-    );
-    assert.deepEqual(messages(renamed), ['listings/other.toml: its ID is `link-checker`']);
-    const bare = pullRequest({}, (root) => write(root, { [LISTING]: valid }));
-    assert.match(messages(bare).join(), /needs one image beside it/);
+test("a listing has its folder's ID, its images, and packages of its own", () => {
+    const renamed = pullRequest({}, (root) => write(root, { ...listingFolder('other'), ...authorFolder }));
+    assert.deepEqual(messages(renamed), ['listings/other/listing.toml: its ID is `link-checker`']);
+    const { [COVER]: _, ...bare } = listed;
+    const uncovered = pullRequest({}, (root) => write(root, bare));
+    assert.deepEqual(messages(uncovered), [`${COVER}: it's missing`]);
     const two = pullRequest(listed, (root) =>
-        write(root, {
-            'listings/acme-halogen-links.toml': valid
-                .replace('id = "link-checker"', 'id = "acme-halogen-links"')
-                .replace('crate = "halogen-link-checker"', 'crate = "acme-halogen-links"'),
-            'listings/acme-halogen-links.png': png(1600, 900),
-        }),
+        write(
+            root,
+            listingFolder(
+                'acme-halogen-links',
+                valid
+                    .replace('id = "link-checker"', 'id = "acme-halogen-links"')
+                    .replace('crate = "halogen-link-checker"', 'crate = "acme-halogen-links"'),
+            ),
+        ),
     );
     assert.match(messages(two).join(), /is already listed as/);
 });
@@ -144,35 +179,35 @@ test('only an owner changes or removes a listing, by what main says', async () =
         .replace(/crate = .*/, 'crate = "eve-halogen-x"');
     const hijack = pullRequest(listed, (root) => write(root, { [LISTING]: taken }));
     assert.match(messages(hijack).join(), /the ID of `eve-halogen-x`/);
+    assert.match(messages(hijack).join(), /its author `eve` has no authors\/eve\/author\.toml/);
     const edit = pullRequest(listed, (root) => write(root, { [LISTING]: valid.replace('Finds', 'Lists') }));
     assert.equal(await check(edit), '');
     assert.match(await check(edit, 'eve'), /@eve isn't one of the owners/);
-    const removal = pullRequest(listed, (root) => {
-        rmSync(join(root, LISTING));
-        rmSync(join(root, IMAGE));
-    });
+    const removal = pullRequest(listed, (root) => rmSync(join(root, 'listings/link-checker'), { recursive: true }));
     assert.deepEqual(removal.ids, ['link-checker']);
     assert.equal(await check(removal), '');
     assert.match(await check(removal, 'eve'), /@eve isn't one of the owners/);
 });
 
-test("a change of the image alone checks the listing's owner", async () => {
-    const change = pullRequest(listed, (root) => write(root, { [IMAGE]: png(3200, 1800) }));
+test("a change of an image alone checks the listing's owner", async () => {
+    const change = pullRequest(listed, (root) =>
+        write(root, { [COVER]: Buffer.concat([mediaFile('cover'), Buffer.from([1])]) }),
+    );
     assert.deepEqual(change.ids, ['link-checker']);
     assert.match(await check(change, 'eve'), /@eve isn't one of the owners/);
 });
 
-test('an abandoned plugin only has to keep its packages', async () => {
+test('an abandoned listing only has to keep its packages', async () => {
     const abandoned = valid.replace('authors = ["ada"]', 'authors = ["ada"]\nabandoned = true');
     const docs = { 'https://acme.example.com/link-checker': missing };
     const change = pullRequest(listed, (root) => write(root, { [LISTING]: abandoned }));
     assert.equal(await check(change, 'ada', docs), '');
     const added = pullRequest({}, (root) => write(root, { ...listed, [LISTING]: abandoned }));
-    assert.match(await check(added), /only a listed plugin can be marked as abandoned/);
+    assert.match(await check(added), /only a listing of the directory can be marked as abandoned/);
 });
 
 test("main's own problems don't fail a pull request that leaves them alone", () => {
-    const change = pullRequest({ 'listings/broken.toml': 'id = ' }, (root) => write(root, listed));
+    const change = pullRequest({ 'listings/broken/listing.toml': 'id = ' }, (root) => write(root, listed));
     assert.deepEqual(messages(change), []);
 });
 

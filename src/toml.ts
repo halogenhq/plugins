@@ -2,35 +2,73 @@ import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { parse } from 'smol-toml';
 
 import advisorySchema from '../schema/advisory.schema.json' with { type: 'json' };
+import authorSchema from '../schema/author.schema.json' with { type: 'json' };
 import builtInSchema from '../schema/built-in.schema.json' with { type: 'json' };
 import listingSchema from '../schema/listing.schema.json' with { type: 'json' };
 
-// The built-in features' schema takes the listings' categories and description.
-const ajv = new Ajv2020({ allErrors: true }).addSchema(listingSchema, 'listing.schema.json');
+// The other schemas take the listings' definitions, and `verbose` gives an error the schema that refused it.
+const ajv = new Ajv2020({ allErrors: true, verbose: true }).addSchema(listingSchema, 'listing.schema.json');
 
 const listing = ajv.getSchema<Listing>('listing.schema.json')!;
+const author = ajv.compile<Author>(authorSchema);
 const advisories = ajv.compile<Advisories>(advisorySchema);
 const builtIns = ajv.compile<BuiltIns>(builtInSchema);
+
+export type ListingType = 'plugin' | 'theme' | 'icon-set' | 'kit';
 
 export interface Package {
     level?: 'partial';
     notes?: string;
 }
 
+export interface Crate extends Package {
+    crate: string;
+}
+
+export interface Module extends Package {
+    module: string;
+}
+
+// A kit's application, which isn't a package.
+export interface Starter extends Package {
+    starter: string;
+}
+
+export type Price =
+    | { model: 'free' }
+    | { model: 'paid'; amount: number; currency: string; period: 'once' | 'year' | 'month'; url: string };
+
+export interface Screenshot {
+    name: string;
+    viewport: 'desktop' | 'phone';
+    alt: string;
+    caption?: string;
+}
+
 export interface Listing {
     id: string;
+    type: ListingType;
     name: string;
-    kind: 'plugin' | 'theme';
-    categories: string[];
     description: string;
+    categories?: string[];
     repository: string;
     docs: string;
     authors: string[];
-    pricing: { type: 'free' } | { type: 'paid'; url: string };
-    editions: { rust?: Package & { crate: string }; go?: Package & { module: string } };
+    price: Price;
+    editions: { rust?: Crate | Starter; go?: Module | Starter };
     disclosures: { network: boolean; external_services: string[]; telemetry: boolean };
+    cover: { alt: string };
+    screenshots: Screenshot[];
+    theme?: { contract: number };
     abandoned?: true;
     successor?: string;
+}
+
+export interface Author {
+    login: string;
+    name: string;
+    bio: string;
+    links?: { label: string; url: string }[];
 }
 
 export interface Range {
@@ -71,6 +109,10 @@ export function readListing(file: Uint8Array): Read<Listing> {
     return read(file, listing);
 }
 
+export function readAuthor(file: Uint8Array): Read<Author> {
+    return read(file, author);
+}
+
 export function readAdvisories(file: Uint8Array): Read<Advisories> {
     return read(file, advisories);
 }
@@ -96,12 +138,18 @@ function read<T>(file: Uint8Array, validate: ValidateFunction<T>): Read<T> {
     if (validate(value)) {
         return { value, problems: [] };
     }
-    return { problems: (validate.errors ?? []).map(describe) };
+    // An `if` only says which branch failed, and that branch's own errors say why.
+    const errors = (validate.errors ?? []).filter((error) => error.keyword !== 'if');
+    return { problems: [...new Set(errors.map(describe))] };
 }
 
 function describe(error: NonNullable<ValidateFunction['errors']>[number]): string {
     const at = error.instancePath.slice(1).replaceAll('/', '.') || 'the file';
     const { additionalProperty, allowedValues, allowedValue } = error.params as Record<string, unknown>;
+    const { description } = (error.parentSchema ?? {}) as { description?: string };
+    if (error.keyword === 'not' && description) {
+        return `${at}: ${description.charAt(0).toLowerCase()}${description.slice(1).replace(/\.$/, '')}`;
+    }
     if (typeof additionalProperty === 'string') {
         return `${at} has an unknown key, \`${additionalProperty}\``;
     }

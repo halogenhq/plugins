@@ -31,16 +31,32 @@ async function moduleProblem(
     if (!slug) {
         return `\`${name}\` isn't served from a GitHub repository, which is where its owner is read`;
     }
+    return repositoryProblem(registries, slug, origin.Subdir ?? '', login, 'the module');
+}
+
+// A kit's starter is a repository, whose owner is read as a module's.
+export async function starterProblem(registries: Registries, url: string, login: string): Promise<string | undefined> {
+    const slug = githubSlug(url);
+    return slug ? repositoryProblem(registries, slug, '', login, 'the repository') : `${url} isn't a GitHub repository`;
+}
+
+async function repositoryProblem(
+    registries: Registries,
+    slug: string,
+    directory: string,
+    login: string,
+    what: string,
+): Promise<string | undefined> {
     if (same((await registries.repository(slug))?.owner.login, login)) {
         return undefined;
     }
     // GitHub shows a repository's permissions only to who can push to it, but only they can write its code owners.
-    for (const directory of ['.github/', '', 'docs/']) {
-        const file = await registries.repositoryFile(slug, `${directory}CODEOWNERS`);
+    for (const folder of ['.github/', '', 'docs/']) {
+        const file = await registries.repositoryFile(slug, `${folder}CODEOWNERS`);
         if (file !== undefined) {
-            return codeOwners(file, origin.Subdir).some((owner) => same(owner, `@${login}`))
+            return codeOwners(file, directory).some((owner) => same(owner, `@${login}`))
                 ? undefined
-                : `@${login} doesn't own ${slug}, and its ${directory}CODEOWNERS doesn't name them for the module`;
+                : `@${login} doesn't own ${slug}, and its ${folder}CODEOWNERS doesn't name them for ${what}`;
         }
     }
     return `@${login} doesn't own ${slug}, and it has no CODEOWNERS that names them`;

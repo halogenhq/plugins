@@ -30,8 +30,8 @@ export async function planBuilds(
             continue;
         }
         const report = (message: string) => problems.push({ file: `listings/${id}.toml`, message });
-        if (listing.kind === 'theme') {
-            report("a theme has no build check yet, so it can't be listed yet");
+        if (listing.type !== 'plugin') {
+            report(`a listing of type \`${listing.type}\` has no build check yet, so it can't be listed yet`);
             continue;
         }
         for (const { edition, name } of packagesOf(listing)) {

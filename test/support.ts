@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { Http } from '../src/http.ts';
+import { MEDIA, type Media } from '../src/image.ts';
 import { Registries } from '../src/registries.ts';
 import type { Listing } from '../src/toml.ts';
 
@@ -15,9 +16,34 @@ export const recorded = JSON.parse(
 ) as Record<string, Answer>;
 
 // CONTRIBUTING.md's examples are the tests' data, so they stay valid.
-export const [exampleListing = '', exampleAdvisory = ''] = [
+export const [exampleListing = '', exampleAuthor = '', exampleAdvisory = ''] = [
     ...readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8').matchAll(/```toml\n([^]*?)```/g),
 ].map(([, block]) => block ?? '');
+
+// A WebP image of the size that the spec asks of the kind.
+export function mediaFile(media: Media): Buffer {
+    return webp(MEDIA[media].width, MEDIA[media].height);
+}
+
+// The example listing's folder and its author's, as a pull request adds them.
+export function listingFolder(id = 'link-checker', listing = exampleListing): Record<string, string | Buffer> {
+    const folder = `listings/${id}`;
+    return {
+        [`${folder}/listing.toml`]: listing,
+        ...Object.fromEntries(
+            ['light', 'dark'].flatMap((variant) => [
+                [`${folder}/cover-${variant}.webp`, mediaFile('cover')],
+                [`${folder}/screenshots/report-${variant}.webp`, mediaFile('desktop')],
+                [`${folder}/screenshots/report-phone-${variant}.webp`, mediaFile('phone')],
+            ]),
+        ),
+    };
+}
+
+export const authorFolder: Record<string, string | Buffer> = {
+    'authors/ada/author.toml': exampleAuthor,
+    'authors/ada/avatar.webp': mediaFile('avatar'),
+};
 
 export function ok(body: unknown): Answer {
     return { status: 200, body: typeof body === 'string' ? body : JSON.stringify(body) };
@@ -31,27 +57,41 @@ export function registriesOf(answers: Record<string, Answer> = {}): Registries {
         if (!answer) {
             throw new Error(`no recorded answer for ${String(input)}`);
         }
-        return Promise.resolve(new Response(answer.body, { status: answer.status }));
+        // A 204 has no body at all.
+        const body = answer.status === 204 ? null : answer.body;
+        return Promise.resolve(new Response(body, { status: answer.status }));
     };
     return new Registries(new Http({ fetch, sleep: () => Promise.resolve() }));
 }
 
+export const noContent: Answer = { status: 204, body: '' };
+
 export function listingOf(changes: Partial<Listing> = {}): Listing {
     return {
         id: 'link-checker',
+        type: 'plugin',
         name: 'Link Checker',
-        kind: 'plugin',
         categories: ['operations'],
         description: 'Finds broken links in your records.',
         repository: 'https://github.com/acme/halogen-link-checker',
         docs: 'https://acme.example.com/link-checker',
         authors: ['ada'],
-        pricing: { type: 'free' },
+        price: { model: 'free' },
         editions: { rust: { crate: 'halogen-link-checker' }, go: { module: GO } },
         disclosures: { network: true, external_services: [], telemetry: false },
+        cover: { alt: 'The broken links report' },
+        screenshots: [{ name: 'report', viewport: 'desktop', alt: 'The broken links report' }],
         ...changes,
     };
 }
+
+export const PAID = {
+    model: 'paid',
+    amount: 29,
+    currency: 'USD',
+    period: 'once',
+    url: 'https://acme.example.com/buy',
+} as const;
 
 export const GO = 'github.com/acme/halogen-link-checker/go';
 

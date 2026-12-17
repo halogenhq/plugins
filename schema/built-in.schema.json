@@ -34,9 +34,9 @@
                     "minItems": 1,
                     "maxItems": 3,
                     "uniqueItems": true,
-                    "items": { "$ref": "listing.schema.json#/properties/categories/items" }
+                    "items": { "$ref": "listing.schema.json#/$defs/Category" }
                 },
-                "description": { "$ref": "listing.schema.json#/properties/description" },
+                "description": { "$ref": "listing.schema.json#/$defs/Description" },
                 "docs": {
                     "description": "The page in each edition's docs, such as `resources/activity-log`.",
                     "type": "string",

@@ -2,23 +2,41 @@
 
 ## List a plugin
 
-Open a pull request with two files and nothing else:
+The directory opens to outside authors with Halogen 0.5.0. Until then it holds Halogen's own listings, and a pull request from anyone else waits for that release.
 
-- `listings/<id>.toml`, in the format below
-- `listings/<id>.png` or `listings/<id>.webp`: 16:9, at least 1600×900, at most 2 MB
+A listing is a plugin, a theme, an icon set or a kit, which is a starter application. Any of them is free or paid. Open a pull request that adds its folder, and your author's folder if the directory doesn't have it yet:
+
+```
+listings/link-checker/
+  listing.toml
+  cover-light.webp
+  cover-dark.webp
+  screenshots/
+    report-light.webp
+    report-dark.webp
+    report-phone-light.webp
+    report-phone-dark.webp
+authors/ada/
+  author.toml
+  avatar.webp
+```
+
+The pull request changes nothing outside `listings/` and `authors/`.
+
+### The listing
 
 ```toml
 id = "link-checker"
+type = "plugin"
 name = "Link Checker"
-kind = "plugin"
-categories = ["operations", "content-and-media"]
 description = "Finds broken links in your records and lists them by resource."
+categories = ["operations", "content-and-media"]
 repository = "https://github.com/acme/halogen-link-checker"
 docs = "https://acme.example.com/link-checker"
 authors = ["ada"]
 
-[pricing]
-type = "free"
+[price]
+model = "free"
 
 [editions.rust]
 crate = "halogen-link-checker"
@@ -32,36 +50,121 @@ notes = "No scheduled checks yet."
 network = true
 external_services = []
 telemetry = false
+
+[cover]
+alt = "The broken links report: three links of a post, each with its status and the record that holds it"
+
+[[screenshots]]
+name = "report"
+viewport = "desktop"
+alt = "The broken links report, grouped by resource, with Check again"
+caption = "The report"
+
+[[screenshots]]
+name = "report-phone"
+viewport = "phone"
+alt = "The broken links report on a phone"
+caption = "On a phone"
 ```
 
 | Key | Value |
 |---|---|
-| `id` | The package's name without a leading `halogen-`, which is also the plugin's ID in a panel |
-| `kind` | `plugin` or `theme` |
-| `categories` | One to three of `fields`, `columns-and-entries`, `filters`, `actions`, `widgets-and-charts`, `pages-and-views`, `auth-and-access`, `content-and-media`, `localization`, `operations`, `integrations`, `developer-tools`, `kits`, `themes`, `icon-sets` |
+| `id` | The package's name without a leading `halogen-`, which is also the plugin's ID in a panel and the folder's name |
+| `type` | `plugin`, `theme`, `icon-set` or `kit` |
+| `name` | At most 50 characters |
 | `description` | At most 120 characters of plain text |
-| `docs` | A page that anyone can read, for a paid plugin too |
-| `authors` | GitHub logins |
-| `pricing` | `type = "free"`, or `type = "paid"` with the `url` that sells it |
-| `editions` | The package of each edition. `level = "partial"` and `notes` say what one lacks |
-| `disclosures` | Whether the plugin calls anything outside the application, the services that it needs, and whether it reports its own use |
+| `categories` | A plugin's one to three of `fields`, `columns-and-entries`, `filters`, `actions`, `widgets-and-charts`, `pages-and-views`, `auth-and-access`, `content-and-media`, `localization`, `operations`, `integrations` and `developer-tools`. Other types have none |
+| `repository` | Where the source lives, public for a free listing |
+| `docs` | A page that anyone can read, for a paid listing too |
+| `authors` | GitHub logins in lowercase, each with a folder in `authors/` |
+| `price` | `model = "free"`, or `model = "paid"` with `amount`, `currency` (its ISO 4217 code, such as `"USD"`), `period` (`"once"`, `"year"` or `"month"`) and the `url` that sells it |
+| `editions` | The package of each edition, as the type below says. `level = "partial"` and `notes` say what one lacks |
+| `disclosures` | Whether it calls anything outside the application, the services that it needs, and whether it reports its own use |
+| `cover` | The cover's `alt` text, at most 160 characters |
+| `screenshots` | One to eight, at least one of them `desktop`: each a `name`, a `viewport` (`desktop` or `phone`), an `alt` of at most 160 characters and an optional `caption` of at most 80 |
+| `theme` | A theme's `contract`, the version of the theme contract that it targets |
 | `abandoned`, `successor` | `abandoned = true` once nobody maintains it, and the ID of the listing that replaces it |
 
-Versions, licenses, owners and what each release requires of Halogen come from the registries, so a release needs no pull request.
+Versions, licenses, owners, what each release requires of Halogen, stars and downloads come from the registries and GitHub, so a release needs no pull request.
+
+### Types
+
+| Type | `[editions.rust]` | `[editions.go]` | Also |
+|---|---|---|---|
+| `plugin` | `crate` | `module` | `categories` |
+| `theme` | `crate` | `module` | `[theme] contract`, and the screenshots `dashboard`, `list` and `form` |
+| `icon-set` | `crate` | `module` | |
+| `kit` | `starter`, the GitHub repository of its application | `starter` | |
+
+A theme's three screenshots show The Forge's or your own application's dashboard, a list and a form in the theme, so that themes compare side by side.
+
+The Laravel CLI starts an application from Laravel's own starter kit alone, so a kit's README says how to start from its repository.
+
+### The author
+
+```toml
+login = "ada"
+name = "Ada Okafor"
+bio = "Builds tools for newsrooms. Maintains Link Checker and a few Laravel packages."
+
+[[links]]
+label = "acme.example.com"
+url = "https://acme.example.com"
+```
+
+| Key | Value |
+|---|---|
+| `login` | The GitHub login in lowercase, which is also the folder's name. An organization is an author too |
+| `name` | At most 50 characters |
+| `bio` | At most 160 characters of plain text |
+| `links` | Up to four, each a `label` and a `url`. The directory links GitHub by itself |
+
+Only that login, or a public member of that organization, opens a pull request that adds or changes an author's folder. Without `avatar.webp`, the directory shows the login's GitHub avatar.
+
+### The images
+
+Every listing has a cover and its screenshots, each in a light and a dark variant, Halogen's own listings too.
+
+| File | Pixels | Format | At most |
+|---|---|---|---|
+| `cover-light.webp`, `cover-dark.webp` | Exactly 1600 × 1000 | WebP | 200,000 bytes |
+| `screenshots/<name>-light.webp`, `-dark.webp` of a `desktop` screenshot | Exactly 2880 × 1800, a 1440 × 900 window at 2x | WebP | 600,000 bytes |
+| `screenshots/<name>-light.webp`, `-dark.webp` of a `phone` screenshot | Exactly 1170 × 2532, a 390 × 844 screen at 3x | WebP | 400,000 bytes |
+| `authors/<login>/avatar.webp` | Exactly 512 × 512 | WebP | 100,000 bytes |
+
+The check reads the format from the file's bytes and the size from its header, and refuses a missing variant or any other file in the folder.
+
+What the maintainer looks at before merging:
+
+- **The cover shows the listing's own screen,** cropped to what it adds and readable at 400 pixels wide.
+- **No logo, slogan or text** that the card already shows, such as the name.
+- **No other application,** and no personal data: seed your screens with made-up people.
+- **Both variants show the same thing,** in the panel's light and dark modes.
+
+`tools/cover` holds the template that Halogen's own covers use: the telling part of the screen in a frame, on the site's ground, running off the right and bottom edges. Take a 640 × 400 crop of your screen at 3x in each mode, then render both variants into the listing's folder:
+
+```shell
+npx playwright install chromium
+node tools/cover/render.ts crop-light.png crop-dark.png listings/link-checker
+```
+
+The template is a choice, not a rule: any cover that meets the spec and the guidelines is fine.
 
 ### What the checks ask
 
-- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. Both editions share it, and nothing in it suggests an official plugin. The ID isn't one of the site's own pages: `advisories`, `built-in`, `compatibility` or `pagefind`.
+- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. Both editions share it, and nothing in it suggests an official listing. The ID isn't `authors`, which is a page of the directory.
 - **Package:** it's on crates.io or pkg.go.dev, its latest release depends on Halogen, and that release isn't yanked, retracted or deprecated.
 - **Owner of a crate:** you're one of its owners on crates.io by your own account, whose username is your GitHub login. A team doesn't count.
-- **Owner of a module:** the repository is yours, or its `CODEOWNERS` on the default branch names you, not a team, for `*` or for the module's directory.
+- **Owner of a module or a kit's repository:** the repository is yours, or its `CODEOWNERS` on the default branch names you, not a team, for `*` or for the module's directory.
 - **Editions:** the latest releases of both have the same major and minor version.
-- **License:** a free plugin has a public repository and a license that the OSI approves.
+- **License:** a free listing has a public repository and a license that the OSI approves.
+- **Authors:** each login of `authors` has its folder, which its own login or organization added.
+- **Images:** each is there, in its two variants, to the spec above.
 - **Build:** the repository's `.github/workflows/compatibility.yml` calls the [directory's check](README.md#check-a-plugin-in-its-own-ci), and the plugin passes it on its latest release.
 
-A paid package that isn't public skips the registry's checks and the build.
+A paid package that isn't public skips the registry's checks and the build, and the directory shows it as not checked.
 
-A theme can't be listed yet: `build` refuses it until themes have a check of their own.
+A theme, an icon set and a kit can't be listed until their checks land: `build` refuses them until then.
 
 `listing` needs no approval. `build` waits for a maintainer's on your first pull request.
 
@@ -147,7 +250,7 @@ These types read no table but the plugin's, since the check's database has no ot
 
 ### The review
 
-A maintainer reads each pull request that passes and merges it by hand. The listing describes the plugin truthfully, it isn't spam or an impersonation, and its image and docs are in order. Nobody reviews the plugin's code.
+A maintainer reads each pull request that passes and merges it by hand. The listing describes what it lists truthfully, it isn't spam or an impersonation, its images follow the guidelines above, and its docs are in order. Nobody reviews the code.
 
 An owner changes or removes a listing the same way.
 
@@ -161,7 +264,7 @@ An owner changes or removes a listing the same way.
 - Have a test that boots it in a panel, and tests of its routes.
 - Ship a README, a changelog, a table of the Halogen versions that it supports, and screenshots in both modes.
 
-A reported plugin that breaks these is labeled, and removed when it's malicious.
+A reported listing that breaks these is labeled, and removed when it's malicious.
 
 ## Publish an advisory
 
@@ -195,4 +298,4 @@ Open an issue with the [takedown](https://github.com/halogenhq/plugins/issues/ne
 
 ## Change the checks
 
-A pull request that changes the code touches no listing and no advisory. [README.md](README.md#work-on-the-checks) has the commands.
+A pull request that changes the code touches no listing, no author and no advisory. [README.md](README.md#work-on-the-checks) has the commands.

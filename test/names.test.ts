@@ -45,9 +45,16 @@ test("an ID of Halogen's own files is refused", () => {
     assert.match(nameProblems(listing).join(), /taken by Halogen's own files/);
 });
 
-test("an ID of a page of the directory's site is refused", () => {
-    const listing = listingOf({ id: 'advisories', editions: { rust: { crate: 'halogen-advisories' } } });
+test('an ID of a page of the directory is refused', () => {
+    const listing = listingOf({ id: 'authors', editions: { rust: { crate: 'halogen-authors' } } });
     assert.deepEqual(nameProblems(listing), [
-        "the ID `advisories` is taken by a page of the directory's site, /plugins/advisories/",
+        'the ID `authors` is taken by a page of the directory, halogenhq.dev/plugins/authors',
     ]);
+});
+
+test("a kit's ID names no package, and suggests no official listing either", () => {
+    const starter = { starter: 'https://github.com/acme/newsroom-starter' };
+    const kit = listingOf({ id: 'newsroom-starter', type: 'kit', editions: { rust: starter } });
+    assert.deepEqual(nameProblems(kit), []);
+    assert.match(nameProblems({ ...kit, id: 'official-starter' }).join(), /the ID `official-starter` suggests/);
 });

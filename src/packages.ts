@@ -1,9 +1,9 @@
 import semver from 'semver';
 
 import { isOpenSource } from './license.ts';
-import { packagesOf, type Edition } from './names.ts';
-import { ownershipProblem } from './ownership.ts';
-import { latest, type Registries } from './registries.ts';
+import { packagesOf, startersOf, type Edition } from './names.ts';
+import { ownershipProblem, starterProblem } from './ownership.ts';
+import { githubSlug, latest, type Registries } from './registries.ts';
 import type { Listing } from './toml.ts';
 
 export const HALOGEN = { rust: 'halogen', go: 'halogenhq.dev/halogen' } as const;
@@ -24,25 +24,39 @@ export async function checkListing(registries: Registries, listing: Listing, log
     const notices: string[] = [];
     const versions: string[] = [];
 
+    const free = listing.price.model === 'free';
+
     problems.push(...(await ownerProblems(registries, listing, login)));
     for (const { edition, name } of packagesOf(listing)) {
         const { release, problem } = await releaseOf(registries, edition, name);
         if (release) {
             versions.push(release.version);
-            if (listing.pricing.type === 'free' && !licensed(release)) {
+            if (free && !licensed(release.licenses)) {
                 const found = release.licenses.join(', ') || 'none that the registry knows';
                 problems.push(`\`${name}\` needs a license that the OSI approves for a free listing, and has ${found}`);
             }
-        } else if (listing.pricing.type === 'paid' && problem === undefined) {
+        } else if (!free && problem === undefined) {
             notices.push(`\`${name}\` isn't public: its owner, its versions and its conformance aren't checked`);
         } else {
             problems.push(problem ?? `${REGISTRY[edition]} has no \`${name}\``);
         }
     }
+    for (const { repository: url } of startersOf(listing)) {
+        const slug = githubSlug(url);
+        const repository = slug ? await registries.repository(slug) : undefined;
+        if (repository && free && !licensed(repository.license ? [repository.license.spdx_id] : [])) {
+            const found = repository.license?.spdx_id ?? 'none that GitHub knows';
+            problems.push(`${url} needs a license that the OSI approves for a free listing, and has ${found}`);
+        } else if (!repository && free) {
+            problems.push(`its starter, ${url}, isn't a public repository`);
+        } else if (!repository) {
+            notices.push(`${url} isn't public: its owner and its build aren't checked`);
+        }
+    }
     if (new Set(versions.map((version) => `${semver.major(version)}.${semver.minor(version)}`)).size > 1) {
         problems.push(`its editions' latest releases are ${versions.join(' and ')}: their major and minor must agree`);
     }
-    if (listing.pricing.type === 'free' && !(await registries.isPublic(listing.repository))) {
+    if (free && !(await registries.isPublic(listing.repository))) {
         problems.push(`its repository, ${listing.repository}, isn't public`);
     }
     if (!(await registries.isPublic(listing.docs))) {
@@ -53,15 +67,27 @@ export async function checkListing(registries: Registries, listing: Listing, log
 
 export async function ownerProblems(registries: Registries, listing: Listing, login: string): Promise<string[]> {
     const problems: string[] = [];
+    // No registry says who owns a package or a repository that isn't public, so the listing's own authors do.
+    const isAuthor = listing.authors.includes(login.toLowerCase());
     for (const { edition, name } of packagesOf(listing)) {
         const { release } = await releaseOf(registries, edition, name);
         const problem = release && (await ownershipProblem(registries, edition, name, release.version, login));
         if (problem) {
             problems.push(problem);
         }
-        // No registry says who owns a package that isn't public, so the listing's own authors do.
-        if (!release && !listing.authors.some((author) => author.toLowerCase() === login.toLowerCase())) {
+        if (!release && !isAuthor) {
             problems.push(`@${login} isn't among the authors of \`${listing.id}\`, and no registry has \`${name}\``);
+        }
+    }
+    for (const { repository: url } of startersOf(listing)) {
+        const slug = githubSlug(url);
+        if (slug && (await registries.repository(slug))) {
+            const problem = await starterProblem(registries, url, login);
+            if (problem) {
+                problems.push(problem);
+            }
+        } else if (!isAuthor) {
+            problems.push(`@${login} isn't among the authors of \`${listing.id}\`, and ${url} isn't public`);
         }
     }
     return problems;
@@ -129,6 +155,6 @@ export function goRequirement(goMod: string, module: string): string | undefined
     return undefined;
 }
 
-function licensed(release: Release): boolean {
-    return release.licenses.length > 0 && release.licenses.every(isOpenSource);
+function licensed(licenses: string[]): boolean {
+    return licenses.length > 0 && licenses.every(isOpenSource);
 }
