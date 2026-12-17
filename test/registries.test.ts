@@ -21,11 +21,11 @@ test("crates.io's index gives a crate's versions and what they require", async (
     assert.equal(await registries.crateVersions('halogen-no-such-crate'), undefined);
 });
 
-test("crates.io's API gives a release, its downloads and its crate's owners", async () => {
+test("crates.io's API gives a release, its downloads in 90 days and its crate's owners", async () => {
     const release = await registries.crateRelease('halogen-react', '0.3.0');
     assert.equal(release?.license, 'MIT');
     assert.ok(release.trustpub_data);
-    assert.equal(await registries.crateDownloads('halogen-react'), 129);
+    assert.equal(await registries.crateRecentDownloads('halogen-react'), 235);
     const [owner] = await registries.crateOwners('halogen-react');
     assert.equal(owner?.kind, 'user');
     assert.equal(owner.github_username_matches, true);
@@ -49,6 +49,10 @@ test('pkg.go.dev gives a module, its licenses and its tagged versions', async ()
 test('a module without a tag or an importer has none', async () => {
     assert.deepEqual(await registries.goVersions('halogenhq.dev/halogen'), []);
     assert.deepEqual(await registries.goDependents('halogenhq.dev/halogen', 'halogenhq.dev/'), []);
+});
+
+test("pkg.go.dev counts a module's importers without listing them", async () => {
+    assert.equal(await registries.goImporters('github.com/BurntSushi/toml'), 38240);
 });
 
 test("the module proxy's paths write a capital as it asks", async () => {

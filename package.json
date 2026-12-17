@@ -18,7 +18,9 @@
     "dependencies": {
         "@actions/core": "^3.0.1",
         "ajv": "^8.20.0",
+        "fflate": "^0.8.4",
         "image-size": "^2.3.0",
+        "nanotar": "^0.3.0",
         "semver": "^7.8.6",
         "smol-toml": "^1.9.1",
         "spdx-expression-parse": "^5.0.0",

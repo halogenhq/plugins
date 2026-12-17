@@ -1,6 +1,6 @@
 node_modules/
 site/dist/
 site/.astro/
-# The facts branch's files, which site.yml puts here to build the site.
-/facts.json
-/checks.json
+# The publisher's output and the last bundle, as publish.yml names them.
+/bundle/
+/previous/

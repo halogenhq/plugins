@@ -36,9 +36,17 @@ export class Http {
     }
 
     text(url: string, accept?: string): Promise<string | undefined> {
-        const answer = this.answers.get(url) ?? this.get(url, accept);
+        const answer = this.answers.get(url) ?? this.get(url, accept, (response) => response.text());
         this.answers.set(url, answer);
         return answer;
+    }
+
+    // An archive or an image, which nothing asks for twice.
+    async bytes(url: string): Promise<{ body: Buffer; type: string } | undefined> {
+        return this.get(url, undefined, async (response) => ({
+            body: Buffer.from(await response.arrayBuffer()),
+            type: response.headers.get('content-type') ?? '',
+        }));
     }
 
     async isPublic(url: string): Promise<boolean> {
@@ -51,13 +59,18 @@ export class Http {
         }
     }
 
-    private async get(url: string, accept?: string): Promise<string | undefined> {
+    // The body is read inside the attempt, so that an answer cut short is asked for again.
+    private async get<T>(
+        url: string,
+        accept: string | undefined,
+        read: (response: Response) => Promise<T>,
+    ): Promise<T | undefined> {
         for (let attempt = 1; ; attempt++) {
             let failure: string;
             try {
                 const response = await this.send(url, accept);
                 if (response.ok) {
-                    return await response.text();
+                    return await read(response);
                 }
                 await response.body?.cancel();
                 if (response.status === 404 || response.status === 410) {

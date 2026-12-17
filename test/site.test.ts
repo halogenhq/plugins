@@ -3,7 +3,8 @@ import { test } from 'node:test';
 
 import listingSchema from '../schema/listing.schema.json' with { type: 'json' };
 import type { Facts } from '../src/facts.ts';
-import { CATEGORY_NAMES, declaredReleases, facetsOf, listingView, type HalogenReleases } from '../src/site.ts';
+import { declaredReleases, type HalogenReleases } from '../src/compatibility.ts';
+import { CATEGORY_NAMES, facetsOf, listingView } from '../src/site.ts';
 import type { Advisory } from '../src/toml.ts';
 import { GO, listingOf } from './support.ts';
 
@@ -22,7 +23,7 @@ const facts = (published: string, changes: Partial<NonNullable<Facts['rust']>> =
         crate: 'halogen-link-checker',
         latest: '0.2.0',
         license: 'MIT',
-        downloads: 10,
+        repository: 'https://github.com/acme/halogen-link-checker',
         trusted_publishing: true,
         owners: ['ada'],
         versions: [

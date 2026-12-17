@@ -1,0 +1,683 @@
+// The bundle that halogenhq.dev builds the directory from, published on the `directory` branch. A source that fails
+// keeps what the last bundle had of it, so that an outage never empties a page.
+import { gunzipSync } from 'node:zlib';
+
+import { unzipSync } from 'fflate';
+import { parseTar } from 'nanotar';
+import semver from 'semver';
+import { parse } from 'smol-toml';
+
+import { affects } from './advisories.ts';
+import type { HalogenReleases } from './compatibility.ts';
+import { mediaOf, type Directory } from './directory.ts';
+import { crateFacts, moduleFacts, type CrateFacts, type ModuleFacts } from './facts.ts';
+import type { Files } from './files.ts';
+import { MEDIA } from './image.ts';
+import type { Edition } from './names.ts';
+import { githubSlug, type Registries } from './registries.ts';
+import { directorySchema, problemsOf, schemas } from './schemas.ts';
+import type { Advisory, Author, BuiltIn, Crate, Listing, Module, Starter } from './toml.ts';
+
+export interface Count {
+    value: number | null;
+    as_of: string | null;
+}
+
+export interface Image {
+    light: string;
+    dark: string;
+    width: number;
+    height: number;
+    alt: string;
+    caption?: string;
+    name?: string;
+    viewport?: 'desktop' | 'phone';
+}
+
+export interface Release {
+    version: string;
+    published: string | null;
+    halogen: string | null;
+    withdrawn: boolean;
+}
+
+export interface Check {
+    version: string;
+    halogen: string;
+    laravel: string;
+    renderers: string[];
+    results: Record<string, 'passed' | 'failed'>;
+    run: string;
+    checked_at: string;
+}
+
+// `checks.json`: every run of the directory's check, by listing and edition.
+export type Checks = Record<string, Partial<Record<Edition, Check[]>>>;
+
+export interface Readme {
+    path: string;
+    links: string | null;
+    images: string | null;
+}
+
+export interface IndexEdition {
+    kind: 'crate' | 'module' | 'starter';
+    package: string;
+    install: string | null;
+    registry: { name: string; url: string } | null;
+    api_docs: { name: string; url: string } | null;
+    level?: 'partial';
+    notes?: string;
+    public: boolean;
+    latest: string | null;
+    releases: Release[];
+    usage: Count;
+    licence: string | null;
+    readme: Readme | null;
+    checks: Check[];
+}
+
+export type Label = 'abandoned' | 'archived' | 'yanked' | 'advisory' | 'unmaintained';
+
+export interface IndexListing {
+    id: string;
+    type: Listing['type'];
+    name: string;
+    description: string;
+    categories: string[];
+    authors: string[];
+    official: boolean;
+    repository: string;
+    docs: string;
+    licence: string | null;
+    price: Listing['price'];
+    stars: Count;
+    listed: string;
+    cover: Image;
+    screenshots: Image[];
+    editions: Partial<Record<Edition, IndexEdition>>;
+    changelog: string | null;
+    disclosures: Listing['disclosures'];
+    theme?: { contract: number };
+    labels: Label[];
+    abandoned?: true;
+    successor?: string;
+}
+
+export interface IndexAuthor {
+    login: string;
+    name: string;
+    bio: string;
+    links: { label: string; url: string }[];
+    avatar: string | null;
+}
+
+export interface Index {
+    version: 1;
+    generated_at: string;
+    listings: IndexListing[];
+    authors: IndexAuthor[];
+    built_in: BuiltIn[];
+    advisories: Advisory[];
+}
+
+export interface Sources {
+    directory: Directory;
+    files: Files;
+    advisories: Advisory[];
+    builtIns: BuiltIn[];
+    checks: Checks;
+    halogen: HalogenReleases;
+    // The day that a listing reached `main`.
+    listed(id: string): string | undefined;
+    // The last bundle, by path.
+    previous: Map<string, Buffer>;
+    now: Date;
+}
+
+export interface Bundle {
+    files: Map<string, Buffer>;
+    warnings: string[];
+}
+
+export async function publish(sources: Sources, registries: Registries): Promise<Bundle> {
+    return new Publisher(sources, registries).publish();
+}
+
+// A release's state, from a registry or from the last bundle.
+type Releases = Pick<IndexEdition, 'latest' | 'releases'>;
+
+class Publisher {
+    private readonly sources: Sources;
+    private readonly registries: Registries;
+    private readonly files = new Map<string, Buffer>();
+    private readonly warnings: string[] = [];
+    private readonly before: Index | undefined;
+    private readonly today: string;
+
+    constructor(sources: Sources, registries: Registries) {
+        this.sources = sources;
+        this.registries = registries;
+        const previous = sources.previous.get('index.json');
+        this.before = previous && (JSON.parse(previous.toString('utf8')) as Index);
+        this.today = sources.now.toISOString().slice(0, 10);
+    }
+
+    async publish(): Promise<Bundle> {
+        const { directory, advisories, builtIns } = this.sources;
+        const listings: IndexListing[] = [];
+        for (const listing of [...directory.listings.values()].sort((one, other) => one.id.localeCompare(other.id))) {
+            listings.push(await this.listing(listing));
+        }
+        const authors: IndexAuthor[] = [];
+        for (const author of [...directory.authors.values()].sort((one, other) =>
+            one.login.localeCompare(other.login),
+        )) {
+            authors.push(await this.author(author));
+        }
+        const ids = new Set(listings.map(({ id }) => id));
+        const checks = Object.fromEntries(Object.entries(this.sources.checks).filter(([id]) => ids.has(id)));
+        this.json('checks.json', checks);
+        this.json('index.schema.json', directorySchema);
+
+        const index: Index = {
+            version: 1,
+            generated_at: this.sources.now.toISOString().replace(/\.\d+Z$/, 'Z'),
+            listings,
+            authors,
+            built_in: builtIns,
+            advisories,
+        };
+        const problems = problemsOf(schemas.directory, index);
+        if (problems.length > 0) {
+            throw new Error(`index.json doesn't match its schema: ${problems.join('; ')}`);
+        }
+        // Without any change, the bundle keeps its date, so that the branch gets no commit.
+        if (this.before && this.unchanged({ ...index, generated_at: this.before.generated_at })) {
+            index.generated_at = this.before.generated_at;
+        }
+        this.json('index.json', index);
+        return { files: this.files, warnings: this.warnings };
+    }
+
+    private unchanged(index: Index): boolean {
+        const files = new Map(this.files).set('index.json', serialize(index));
+        const { previous } = this.sources;
+        return files.size === previous.size && [...files].every(([path, body]) => previous.get(path)?.equals(body));
+    }
+
+    private async listing(listing: Listing): Promise<IndexListing> {
+        const before = this.before?.listings.find(({ id }) => id === listing.id);
+        const slug = githubSlug(listing.repository);
+        const repository = slug
+            ? await this.attempt(`${slug}'s stars`, () => this.registries.repository(slug))
+            : { ok: true as const, value: undefined };
+        const editions: Partial<Record<Edition, IndexEdition>> = {};
+        const refs: string[] = [];
+        const owners: string[] = [];
+        let kept = false;
+        for (const edition of ['rust', 'go'] as const) {
+            const own = listing.editions[edition];
+            if (own) {
+                const built = await this.edition(listing, edition, own, before?.editions[edition]);
+                editions[edition] = built.edition;
+                refs.push(...(built.ref ? [built.ref] : []));
+                owners.push(...(built.owners ?? []));
+                kept ||= built.kept === true;
+            }
+        }
+        const states = Object.entries(editions) as [Edition, Releases][];
+        const archived = repository.ok ? repository.value?.archived === true : before?.labels.includes('archived');
+        return {
+            id: listing.id,
+            type: listing.type,
+            name: listing.name,
+            description: listing.description,
+            categories: listing.categories ?? [],
+            authors: listing.authors,
+            // A crate's owners that the registry didn't give leave the badge as it was.
+            official: kept ? (before?.official ?? false) : isOfficial(listing, owners),
+            repository: listing.repository,
+            docs: listing.docs,
+            licence: Object.values(editions).find(({ licence }) => licence)?.licence ?? null,
+            price: listing.price,
+            stars: repository.ok
+                ? { value: repository.value?.stargazers_count ?? null, as_of: this.today }
+                : (before?.stars ?? { value: null, as_of: null }),
+            listed: this.sources.listed(listing.id) ?? before?.listed ?? this.today,
+            ...this.media(listing),
+            editions,
+            changelog: await this.changelog(listing, slug, refs[0], before),
+            disclosures: listing.disclosures,
+            ...(listing.theme && { theme: listing.theme }),
+            labels: labelsOf(listing, archived ?? false, states, this.sources.halogen, this.sources.advisories),
+            ...(listing.abandoned && { abandoned: true as const }),
+            ...(listing.successor && { successor: listing.successor }),
+        };
+    }
+
+    // Copies the cover and the screenshots, which the website shows by these paths.
+    private media(listing: Listing): Pick<IndexListing, 'cover' | 'screenshots'> {
+        for (const path of mediaOf(listing).keys()) {
+            const file = this.sources.files.get(`listings/${listing.id}/${path}`);
+            if (file) {
+                this.files.set(`media/${listing.id}/${path}`, file.read());
+            }
+        }
+        const image = (path: string, kind: 'cover' | 'desktop' | 'phone') => ({
+            light: `media/${listing.id}/${path}-light.webp`,
+            dark: `media/${listing.id}/${path}-dark.webp`,
+            width: MEDIA[kind].width,
+            height: MEDIA[kind].height,
+        });
+        return {
+            cover: { ...image('cover', 'cover'), alt: listing.cover.alt },
+            screenshots: listing.screenshots.map(({ name, viewport, alt, caption }) => ({
+                ...image(`screenshots/${name}`, viewport),
+                alt,
+                ...(caption && { caption }),
+                name,
+                viewport,
+            })),
+        };
+    }
+
+    private async edition(
+        listing: Listing,
+        edition: Edition,
+        own: Crate | Module | Starter,
+        before: IndexEdition | undefined,
+    ): Promise<{ edition: IndexEdition; ref?: string; owners?: string[]; kept?: true }> {
+        const shared = {
+            ...(own.level && { level: own.level }),
+            ...(own.notes && { notes: own.notes }),
+        };
+        if ('starter' in own) {
+            return { edition: { ...(await this.starter(listing, edition, own.starter, before)), ...shared } };
+        }
+        const crate = 'crate' in own;
+        const name = crate ? own.crate : own.module;
+        const facts = await this.attempt<CrateFacts | ModuleFacts | null>(`${name}'s releases`, () =>
+            crate ? crateFacts(this.registries, name) : moduleFacts(this.registries, name),
+        );
+        const base: IndexEdition = {
+            kind: crate ? 'crate' : 'module',
+            package: name,
+            install: crate ? `cargo add ${name}` : `go get ${name}`,
+            registry: crate
+                ? { name: 'crates.io', url: `https://crates.io/crates/${name}` }
+                : { name: 'pkg.go.dev', url: `https://pkg.go.dev/${name}` },
+            api_docs: crate ? { name: 'docs.rs', url: `https://docs.rs/${name}` } : null,
+            ...shared,
+            public: false,
+            latest: null,
+            releases: [],
+            usage: { value: null, as_of: null },
+            licence: null,
+            readme: null,
+            checks: [],
+        };
+        if (!facts.ok) {
+            // The release and its README stay what the last bundle had, and the checks are today's.
+            this.keep(before?.readme?.path);
+            const checks = checksOf(this.sources.checks[listing.id]?.[edition] ?? [], before?.latest ?? null);
+            return { edition: { ...base, ...before, ...shared, checks }, kept: true };
+        }
+        if (!facts.value) {
+            return { edition: base };
+        }
+        const found = facts.value;
+        const versions: Release[] =
+            'crate' in found
+                ? found.versions.map(({ version, published, halogen, yanked }) => ({
+                      version,
+                      published,
+                      halogen,
+                      withdrawn: yanked,
+                  }))
+                : found.versions.map(({ version, published, halogen, retracted }) => ({
+                      version,
+                      published,
+                      halogen,
+                      withdrawn: retracted,
+                  }));
+        const latest = found.latest;
+        const usage = await this.count(
+            `${name}'s ${crate ? 'downloads' : 'importers'}`,
+            () => (crate ? this.registries.crateRecentDownloads(name) : this.registries.goImporters(name)),
+            before?.usage,
+        );
+        const readme = latest ? await this.readme(listing.id, edition, name, latest, before) : undefined;
+        return {
+            edition: {
+                ...base,
+                public: true,
+                latest,
+                releases: versions.sort((one, other) => compareVersions(other.version, one.version)),
+                usage,
+                licence: 'crate' in found ? found.license : found.licenses.join(' AND ') || null,
+                readme: readme?.readme ?? null,
+                checks: checksOf(this.sources.checks[listing.id]?.[edition] ?? [], latest),
+            },
+            ...(readme?.ref && { ref: readme.ref }),
+            owners: 'crate' in found ? found.owners : [],
+        };
+    }
+
+    // A kit's application: its repository on GitHub, with no registry and no release.
+    private async starter(
+        listing: Listing,
+        edition: Edition,
+        url: string,
+        before: IndexEdition | undefined,
+    ): Promise<IndexEdition> {
+        const slug = githubSlug(url);
+        const repository = slug ? await this.attempt(url, () => this.registries.repository(slug)) : undefined;
+        const base: IndexEdition = {
+            kind: 'starter',
+            package: url,
+            install: null,
+            registry: null,
+            api_docs: null,
+            public: false,
+            latest: null,
+            releases: [],
+            usage: { value: null, as_of: null },
+            licence: null,
+            readme: null,
+            checks: checksOf(this.sources.checks[listing.id]?.[edition] ?? [], null),
+        };
+        if (!slug || !repository?.ok) {
+            this.keep(before?.readme?.path);
+            return { ...base, ...before, checks: base.checks };
+        }
+        if (!repository.value) {
+            return base;
+        }
+        const path = `readmes/${listing.id}/${edition}.md`;
+        const markdown = await this.attempt(`${url}'s README`, () => this.registries.repositoryReadme(slug));
+        if (markdown.ok && markdown.value !== undefined) {
+            this.files.set(path, Buffer.from(markdown.value));
+        } else if (!markdown.ok) {
+            this.keep(before?.readme?.path);
+        }
+        const kept = markdown.ok ? markdown.value !== undefined : this.files.has(path);
+        return {
+            ...base,
+            public: true,
+            licence: repository.value.license?.spdx_id ?? null,
+            readme: kept ? { path, ...bases(url, 'HEAD', '') } : null,
+        };
+    }
+
+    // The README that the released package carries, and the commit it was released from.
+    private async readme(
+        id: string,
+        edition: Edition,
+        name: string,
+        version: string,
+        before: IndexEdition | undefined,
+    ): Promise<{ readme?: Readme; ref?: string } | undefined> {
+        const path = `readmes/${id}/${edition}.md`;
+        const found = await this.attempt(`${name} ${version}'s README`, async () => {
+            if (edition === 'rust') {
+                const archive = await this.registries.crateArchive(name, version);
+                const release = await this.registries.crateRelease(name, version);
+                const read = archive && crateReadme(archive, name, version);
+                return read && { ...read, repository: release?.repository ?? null };
+            }
+            const archive = await this.registries.goArchive(name, version);
+            const origin = await this.registries.goOrigin(name, version);
+            const markdown = archive && moduleReadme(archive, name, version);
+            return { markdown, ref: origin?.Hash, directory: origin?.Subdir ?? '', repository: origin?.URL ?? null };
+        });
+        if (!found.ok) {
+            this.keep(before?.readme?.path);
+            return before?.readme ? { readme: before.readme } : undefined;
+        }
+        const { markdown, ref, directory, repository } = found.value ?? {};
+        if (markdown === undefined) {
+            return { ...(ref && { ref }) };
+        }
+        this.files.set(path, Buffer.from(markdown));
+        return { readme: { path, ...bases(repository ?? null, ref, directory ?? '') }, ...(ref && { ref }) };
+    }
+
+    // The repository's CHANGELOG.md at the commit of the latest release, or at its default branch.
+    private async changelog(
+        listing: Listing,
+        slug: string | undefined,
+        ref: string | undefined,
+        before: IndexListing | undefined,
+    ): Promise<string | null> {
+        const path = `changelogs/${listing.id}.md`;
+        const found = slug
+            ? await this.attempt(`${slug}'s changelog`, () => this.registries.repositoryFile(slug, 'CHANGELOG.md', ref))
+            : { ok: true as const, value: undefined };
+        if (!found.ok) {
+            this.keep(before?.changelog ?? undefined);
+            return before?.changelog ?? null;
+        }
+        if (found.value === undefined) {
+            return null;
+        }
+        this.files.set(path, Buffer.from(found.value));
+        return path;
+    }
+
+    private async author(author: Author): Promise<IndexAuthor> {
+        const own = this.sources.files.get(`authors/${author.login}/avatar.webp`);
+        const before = this.before?.authors.find(({ login }) => login === author.login);
+        let avatar: string | null = null;
+        if (own) {
+            avatar = `authors/${author.login}/avatar.webp`;
+            this.files.set(avatar, own.read());
+        } else {
+            const found = await this.attempt(`@${author.login}'s avatar`, () => this.registries.avatar(author.login));
+            if (found.ok && found.value) {
+                avatar = `authors/${author.login}/avatar.${found.value.type.includes('jpeg') ? 'jpg' : 'png'}`;
+                this.files.set(avatar, found.value.body);
+            } else if (!found.ok && before?.avatar) {
+                avatar = before.avatar;
+                this.keep(avatar);
+            }
+        }
+        return { login: author.login, name: author.name, bio: author.bio, links: author.links ?? [], avatar };
+    }
+
+    private async count(what: string, read: () => Promise<number | undefined>, before: Count | undefined) {
+        const found = await this.attempt(what, read);
+        return found.ok ? { value: found.value ?? null, as_of: this.today } : (before ?? { value: null, as_of: null });
+    }
+
+    private async attempt<T>(what: string, run: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false }> {
+        try {
+            return { ok: true, value: await run() };
+        } catch (error) {
+            this.warnings.push(
+                `${what}: ${error instanceof Error ? error.message : String(error)}, so it keeps its last value`,
+            );
+            return { ok: false };
+        }
+    }
+
+    // Carries a file of the last bundle over, for a source that failed.
+    private keep(path: string | undefined): void {
+        const file = path && this.sources.previous.get(path);
+        if (path && file) {
+            this.files.set(path, file);
+        }
+    }
+
+    private json(path: string, value: unknown): void {
+        this.files.set(path, serialize(value));
+    }
+}
+
+function serialize(value: unknown): Buffer {
+    return Buffer.from(`${JSON.stringify(value, undefined, 4)}\n`);
+}
+
+// What a relative link and image of a README resolve against, on GitHub at the commit it came from.
+function bases(repository: string | null, ref: string | undefined, directory: string) {
+    const slug = repository && githubSlug(repository);
+    if (!slug || !ref) {
+        return { links: null, images: null };
+    }
+    const path = directory ? `${directory.replace(/^\/|\/$/g, '')}/` : '';
+    return {
+        links: `https://github.com/${slug}/blob/${ref}/${path}`,
+        images: `https://raw.githubusercontent.com/${slug}/${ref}/${path}`,
+    };
+}
+
+// The README that Cargo packed, which `readme` names in the packed manifest, and the commit of
+// `.cargo_vcs_info.json`.
+export function crateReadme(
+    archive: Buffer,
+    name: string,
+    version: string,
+): { markdown?: string; ref?: string; directory: string } {
+    const root = `${name}-${version}/`;
+    // A copy, since nanotar reads the whole of the `ArrayBuffer` under a view, and Node pools small buffers.
+    const tar = new Uint8Array(gunzipSync(archive));
+    const files = new Map(
+        parseTar(tar, { filter: ({ name: path }) => path.startsWith(root) }).map((file) => [
+            file.name.slice(root.length),
+            file,
+        ]),
+    );
+    const manifest = files.get('Cargo.toml');
+    const declared = manifest && (parse(manifest.text) as { package?: { readme?: string | boolean } }).package?.readme;
+    const vcs = files.get('.cargo_vcs_info.json');
+    const info = vcs ? (JSON.parse(vcs.text) as { git?: { sha1?: string }; path_in_vcs?: string }) : {};
+    const path = typeof declared === 'string' ? declared : declared === false ? undefined : 'README.md';
+    const readme = path ? files.get(path.replace(/^\.\//, '')) : undefined;
+    return {
+        ...(readme && { markdown: readme.text }),
+        ...(info.git?.sha1 && { ref: info.git.sha1 }),
+        directory: info.path_in_vcs ?? '',
+    };
+}
+
+// The README at the root of the module's zip, as the proxy serves it.
+export function moduleReadme(archive: Buffer, module: string, version: string): string | undefined {
+    const path = `${module}@${version}/README.md`;
+    const found = unzipSync(archive, { filter: ({ name }) => name === path })[path];
+    return found && new TextDecoder().decode(found);
+}
+
+// The runs of the release, or of the newest one that was checked when the edition has no release, newest Halogen
+// first.
+function checksOf(runs: Check[], latest: string | null): Check[] {
+    const newest = runs.toSorted((one, other) => other.checked_at.localeCompare(one.checked_at))[0];
+    const version = latest ?? newest?.version;
+    return runs
+        .filter((run) => run.version === version)
+        .sort(
+            (one, other) => compareVersions(other.halogen, one.halogen) || compareVersions(other.laravel, one.laravel),
+        );
+}
+
+// A version of a registry, with or without its `v`, before anything else that isn't one.
+function compareVersions(one: string, other: string): number {
+    const [first, second] = [semver.valid(one), semver.valid(other)];
+    if (first && second) {
+        return semver.compare(first, second);
+    }
+    return first ? 1 : second ? -1 : one.localeCompare(other);
+}
+
+// Every crate has the `halogenhq` organization's team among its owners on crates.io, and every module and starter is
+// under the organization's paths.
+export function isOfficial(listing: Listing, owners: string[]): boolean {
+    const { rust, go } = listing.editions;
+    const ours = (path: string) => /^(https:\/\/)?(github\.com\/halogenhq|halogenhq\.dev)\//.test(path);
+    const sources = [rust, go].flatMap((own) => (own ? [own] : []));
+    return (
+        sources.length > 0 &&
+        sources.every((own) =>
+            'crate' in own
+                ? owners.some((owner) => owner.startsWith('github:halogenhq:'))
+                : ours('module' in own ? own.module : own.starter),
+        )
+    );
+}
+
+export function labelsOf(
+    listing: Listing,
+    archived: boolean,
+    editions: [Edition, Releases][],
+    halogen: HalogenReleases,
+    advisories: Advisory[],
+): Label[] {
+    const open = advisories.some(
+        (advisory) =>
+            advisory.plugin === listing.id &&
+            editions.some(
+                ([edition, { latest }]) =>
+                    latest !== null && (advisory.editions ?? [edition]).includes(edition) && affects(advisory, latest),
+            ),
+    );
+    const labels: Label[] = [];
+    if (listing.abandoned) {
+        labels.push('abandoned');
+    }
+    if (archived) {
+        labels.push('archived');
+    }
+    if (editions.some(([, { releases }]) => newestOf(releases)?.withdrawn)) {
+        labels.push('yanked');
+    }
+    if (open) {
+        labels.push('advisory');
+    }
+    if (
+        isUnmaintained(
+            editions.map(([, releases]) => releases),
+            halogen,
+        )
+    ) {
+        labels.push('unmaintained');
+    }
+    return labels;
+}
+
+function newestOf(releases: Release[]): Release | undefined {
+    return releases.toSorted((one, other) => compareVersions(other.version, one.version))[0];
+}
+
+export function minorOf(version: string): string {
+    return `${semver.major(version)}.${semver.minor(version)}`;
+}
+
+// The first release of each of Halogen's minors, newest first.
+export function minorsByDate(halogen: HalogenReleases): { minor: string; published: number }[] {
+    const first = new Map<string, number>();
+    for (const { version, published } of [...halogen.rust, ...halogen.go]) {
+        const at = published ? Date.parse(published) : Number.NaN;
+        const minor = minorOf(version);
+        if (!Number.isNaN(at) && at < (first.get(minor) ?? Infinity)) {
+            first.set(minor, at);
+        }
+    }
+    return [...first]
+        .map(([minor, published]) => ({ minor, published }))
+        .sort((one, other) => other.published - one.published);
+}
+
+// When the newest of the editions' latest releases came out.
+export function lastRelease(editions: Releases[]): number | undefined {
+    const dates = editions.flatMap(({ latest, releases }) => {
+        const published = releases.find(({ version }) => version === latest)?.published;
+        return published ? [Date.parse(published)] : [];
+    });
+    return dates.length > 0 ? Math.max(...dates) : undefined;
+}
+
+// No release across two of Halogen's minors.
+function isUnmaintained(editions: Releases[], halogen: HalogenReleases): boolean {
+    const last = lastRelease(editions);
+    const minors = minorsByDate(halogen);
+    return last !== undefined && minors.length >= 2 && last < minors[1]!.published;
+}

@@ -1,0 +1,98 @@
+# Publishes the directory's bundle to the `directory` branch, which halogenhq.dev reads as it builds: on each change of
+# the index on main, each day for the registries' numbers, after each nightly check, and by hand.
+name: publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - listings/**
+      - authors/**
+      - advisories.toml
+      - built-in.toml
+      - schema/**
+      - src/**
+      - package-lock.json
+      - .github/workflows/publish.yml
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_run: # zizmor: ignore[dangerous-triggers] it runs main's code alone and reads nothing of the run that started it
+    workflows: [checks]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # The day that each listing reached main comes from the history.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the last bundle
+        run: |
+          if git fetch --depth 1 origin directory; then
+            git worktree add --detach previous FETCH_HEAD
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --omit=dev
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREVIOUS: previous
+          OUTPUT: bundle
+        run: node src/bin/publish.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: directory
+          path: bundle
+          retention-days: 7
+
+  # The token that writes is in a job that runs none of the repository's code or dependencies.
+  commit:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # commits to the directory branch
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: directory
+          path: bundle
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          git init --quiet --initial-branch=directory branch
+          cd branch
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "$auth"
+          git remote add origin "https://github.com/$REPOSITORY.git"
+          if git fetch --quiet --depth 1 origin directory; then
+            git reset --quiet --soft FETCH_HEAD
+          fi
+          cp -R ../bundle/. .
+          git add --all
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit --quiet --message "chore: publish the directory"
+          git push --quiet origin HEAD:directory
