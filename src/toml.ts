@@ -1,16 +1,16 @@
-import { readFileSync } from 'node:fs';
-
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { parse } from 'smol-toml';
 
-const ajv = new Ajv2020({ allErrors: true });
+import advisorySchema from '../schema/advisory.schema.json' with { type: 'json' };
+import builtInSchema from '../schema/built-in.schema.json' with { type: 'json' };
+import listingSchema from '../schema/listing.schema.json' with { type: 'json' };
 
-function compile<T>(file: string): ValidateFunction<T> {
-    return ajv.compile<T>(JSON.parse(readFileSync(new URL(`../schema/${file}`, import.meta.url), 'utf8')));
-}
+// The built-in features' schema takes the listings' categories and description.
+const ajv = new Ajv2020({ allErrors: true }).addSchema(listingSchema, 'listing.schema.json');
 
-const listing = compile<Listing>('listing.schema.json');
-const advisories = compile<Advisories>('advisory.schema.json');
+const listing = ajv.getSchema<Listing>('listing.schema.json')!;
+const advisories = ajv.compile<Advisories>(advisorySchema);
+const builtIns = ajv.compile<BuiltIns>(builtInSchema);
 
 export interface Package {
     level?: 'partial';
@@ -52,6 +52,19 @@ export interface Advisories {
     advisory?: Advisory[];
 }
 
+export interface BuiltIn {
+    id: string;
+    name: string;
+    categories: string[];
+    description: string;
+    docs: string;
+    editions: ('rust' | 'go')[];
+}
+
+export interface BuiltIns {
+    feature: BuiltIn[];
+}
+
 export type Read<T> = { value: T; problems: [] } | { value?: undefined; problems: string[] };
 
 export function readListing(file: Uint8Array): Read<Listing> {
@@ -60,6 +73,16 @@ export function readListing(file: Uint8Array): Read<Listing> {
 
 export function readAdvisories(file: Uint8Array): Read<Advisories> {
     return read(file, advisories);
+}
+
+export function readBuiltIns(file: Uint8Array): Read<BuiltIns> {
+    const found = read(file, builtIns);
+    if (!found.value) {
+        return found;
+    }
+    const ids = found.value.feature.map((feature) => feature.id);
+    const repeated = ids.filter((id, index) => ids.indexOf(id) !== index);
+    return repeated.length === 0 ? found : { problems: repeated.map((id) => `feature \`${id}\` is there twice`) };
 }
 
 function read<T>(file: Uint8Array, validate: ValidateFunction<T>): Read<T> {

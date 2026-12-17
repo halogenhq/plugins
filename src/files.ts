@@ -3,6 +3,8 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const ADVISORIES = 'advisories.toml';
+// What core ships, which the maintainers keep and no listing's pull request touches.
+export const BUILT_IN = 'built-in.toml';
 const LISTINGS = 'listings';
 const PLACEHOLDER = `${LISTINGS}/.gitkeep`;
 
