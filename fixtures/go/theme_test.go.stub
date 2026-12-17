@@ -1,0 +1,16 @@
+// Package theme_test is the theme against the version of the theme contract that it targets, over one renderer's
+// stylesheet.
+package theme_test
+
+import (
+	"testing"
+
+	"halogenhq.dev/halogen/halogentest"
+	"{{ renderer_import }}"
+
+	checked "{{ package }}"
+)
+
+func TestTheThemeConforms(t *testing.T) {
+	halogentest.AssertThemeConforms(t, checked.{{ constructor }}(), {{ renderer }})
+}

@@ -9,8 +9,8 @@ The index of the plugins, themes, icon sets and kits for [Halogen](https://halog
 | `advisories.toml` | Security advisories, which `halogen:doctor --advisories` reads from `main` |
 | `built-in.toml` | What Halogen's core ships, which the directory lists beside the plugins so that nobody rebuilds it |
 | `schema/` | The JSON Schemas of these files, of the bundle's `index.json` and of `checks.json` |
-| `src/`, `test/` | The checks and the publisher |
-| `fixtures/` | The application that each plugin is checked in |
+| `src/`, `test/` | The checks, the directory's own runs of them and the publisher |
+| `fixtures/` | The applications that a plugin, a theme and an icon set are checked in |
 | `tools/cover/` | The template of the covers, and the script that draws Halogen's own from The Forge |
 | `site/`, `wrangler.jsonc` | The first site of the directory, which the website's pages replace |
 
@@ -36,6 +36,24 @@ A listing in `index.json` carries what its registries say of each edition: its r
 - **Official** means that every crate has the `halogenhq` organization's team among its owners on crates.io, and every module is under `github.com/halogenhq/` or `halogenhq.dev/`.
 - **Labels** say Abandoned, Archived, Yanked, Advisory (on the latest release), or Possibly unmaintained (no release across two of Halogen's minors).
 - **The day it was listed** is when its `listing.toml` reached `main`.
+
+## The checks
+
+`checks.yml` runs each night. It plans every combination that `checks.json` lacks, or that ran more than a week ago:
+
+- each listing's latest release, in each edition;
+- each Halogen release that the release's requirement allows, from 0.4.0;
+- the Laravel that the Halogen release requires, and the newest patch of that minor;
+- each engine, in one job that builds once: SQLite, PostgreSQL 19, MySQL 9.7 and MariaDB 12.3, whose services start as the plugin template's CI starts them.
+
+It runs each with `compatibility.yml` and records each result, with the job's page and its time, in `checks.json`, which `publish.yml` then publishes. A package or a starter that isn't public, as a paid listing's may be, isn't checked, and the directory says so. A matrix holds 256 combinations, so the oldest go first and the rest wait a night.
+
+| Type | What passes |
+|---|---|
+| Plugin | It boots in a panel, runs its migrations, passes the test kit's conformance check on each renderer and serves the panel's first page, on each engine |
+| Theme | `assert_theme_conforms`, or Go's `AssertThemeConforms`, against the version of the theme contract that it targets, on each renderer |
+| Icon set | It boots as a plugin does, on SQLite, and the panel's first page names an icon for every alias of the release's contract (`contract/v1/icons.schema.json`'s `IconAlias`) |
+| Kit | Its starter's application builds, migrates and serves its first page on each engine, on the Halogen and the Laravel that it locks |
 
 ## Check a plugin in its own CI
 
@@ -70,14 +88,18 @@ jobs:
 | Input | Value |
 |---|---|
 | `edition` | `rust` or `go` |
-| `package` | The crate, or the module's path |
-| `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument. `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` and `linkchecker.New[linkchecker.CheckUser]` check it over a user type of the package's own |
+| `package` | The crate, the module's path, or a kit's repository as `owner/name` |
+| `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument. `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` and `linkchecker.New[linkchecker.CheckUser]` check it over a user type of the package's own. A theme's type or constructor. None for a kit |
 | `renderers` | The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it |
 | `version` | A published version to check instead of the repository |
+| `mode` | `plugin`, the default, `theme`, `icon-set` or `kit` |
+| `engines` | The engines of a plugin or a kit, separated by commas: `sqlite,postgres,mysql,mariadb` without it |
+| `halogen`, `laravel` | One Halogen release, and one Laravel release, to check on instead of every one |
+| `record` | The name that `checks.yml` uploads each result under. Nothing is uploaded without it |
 
 - A crate is checked on every Halogen release from 0.4.0 that its requirement allows and that isn't yanked.
 - A module is checked on the Halogen version that its `go.mod` requires, and on each later release that is compatible with it.
-- On each one, an application of its own boots the plugin in a panel, runs the test kit's conformance check on each renderer and asks for the panel's first page.
+- Each runs on the Laravel that the Halogen release requires, and on the newest patch of that minor.
 - The check fails when no Halogen release fits, since nothing was checked.
 - The application has a user of its own, the plugin's tables and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
 
@@ -100,8 +122,9 @@ npm run format
 | Workflow | Runs on | Does |
 |---|---|---|
 | `listing` | A pull request, with `main`'s code | Checks the files, the images, the names, the registries and the owners |
-| `build` | A pull request | Runs `compatibility` on the latest release of each package that the pull request lists |
-| `compatibility` | A call | Checks one package on each Halogen release that it allows |
+| `build` | A pull request | Runs `compatibility` on the latest release of each package that the pull request lists, or on its kit's starter |
+| `compatibility` | A call | Checks one package on each Halogen release that it allows, or a kit's starter |
+| `checks` | Each night, and by hand | Runs `compatibility` on each combination that is due, and records the results |
 | `publish` | `main`, each day, after `checks`, and by hand | Writes the bundle to the `directory` branch |
 | `ci` | A pull request and `main` | Tests the checks and the publisher, builds the first site and audits the workflows |
 | `site` | `main`, and each day | Builds the first site, and deploys it when the repository has Cloudflare's secrets |

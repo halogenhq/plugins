@@ -3,6 +3,9 @@ paths:
     .github/workflows/build.yml:
         ignore:
             - 'reusable workflow call "\$/'
+    .github/workflows/checks.yml:
+        ignore:
+            - 'reusable workflow call "\$/'
     .github/workflows/compatibility.yml:
         ignore:
             - 'property "workflow_(repository|sha)" is not defined'

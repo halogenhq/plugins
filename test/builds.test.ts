@@ -42,8 +42,9 @@ test("each package's latest release is built as its own workflow asks", async ()
             plugin: 'halogen_link_checker::LinkChecker',
             renderers: '',
             version: '0.2.0',
+            mode: 'plugin',
         },
-        { edition: 'go', package: GO, plugin: 'linkchecker.New', renderers: '', version: 'v0.2.1' },
+        { edition: 'go', package: GO, plugin: 'linkchecker.New', renderers: '', version: 'v0.2.1', mode: 'plugin' },
     ]);
 });
 
@@ -61,11 +62,25 @@ test('a package without the workflow, or with an input that is more than a name,
     assert.match(problems.map(({ message }) => message).join(), /`plugin` is a path such as/);
 });
 
-test('an abandoned listing is left alone, and only a plugin has a check yet', async () => {
+test('an abandoned listing is left alone, and each type is checked in its mode', async () => {
     assert.deepEqual(await plan(listingOf({ abandoned: true }), {}), { builds: [], problems: [] });
-    for (const type of ['theme', 'icon-set', 'kit'] as const) {
-        assert.match((await plan(listingOf({ type }), {})).problems[0]?.message ?? '', /no build check yet/);
-    }
+    const theme = await plan(listingOf({ type: 'theme' }), { [WORKFLOW]: ok(called) });
+    assert.deepEqual(
+        theme.builds.map(({ mode }) => mode),
+        ['theme', 'theme'],
+    );
+    const starter = 'https://github.com/acme/newsroom-starter';
+    const kit = listingOf({ type: 'kit', editions: { rust: { starter }, go: { starter: `${starter}-go` } } });
+    const { builds } = await plan(kit, {
+        'https://api.github.com/repos/acme/newsroom-starter': ok({
+            full_name: 'acme/newsroom-starter',
+            private: false,
+        }),
+        'https://api.github.com/repos/acme/newsroom-starter-go': missing,
+    });
+    assert.deepEqual(builds, [
+        { edition: 'rust', package: 'acme/newsroom-starter', plugin: '', renderers: '', version: '', mode: 'kit' },
+    ]);
 });
 
 test("a Go constructor over the plugin's own user type is read from the workflow", () => {

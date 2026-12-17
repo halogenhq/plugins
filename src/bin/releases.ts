@@ -1,5 +1,10 @@
-// Lists the Halogen releases that the plugin allows, for compatibility.yml.
-import { allowedReleases, targetOfRun, type Target } from '../compatibility.ts';
+// Lists the Halogen releases and the Laravel of each that the check runs on, for compatibility.yml.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { parse } from 'smol-toml';
+
+import { checkMatrix, LARAVEL, targetOfRun, type Target } from '../compatibility.ts';
 import { Http } from '../http.ts';
 import { goRequirement, HALOGEN } from '../packages.ts';
 import { Registries } from '../registries.ts';
@@ -10,17 +15,27 @@ const registries = new Registries(new Http());
 
 try {
     const target = targetOfRun();
-    const requirement = target.version
-        ? await publishedRequirement(target, target.version)
-        : findSource(variable('PLUGIN_ROOT'), target.edition, target.name).halogen;
-    const releases = await allowedReleases(registries, target.edition, requirement);
-    console.log(`${target.name} requires Halogen ${requirement}, checked on ${releases.join(', ')}.`);
-    output('halogen', releases);
+    const only = {
+        halogen: process.env.HALOGEN_RELEASE || undefined,
+        laravel: process.env.LARAVEL_RELEASE || undefined,
+    };
+    const matrix =
+        target.mode === 'kit'
+            ? [starterVersions(target, variable('PLUGIN_ROOT'))]
+            : await checkMatrix(registries, target.edition, await requirementOf(target), only);
+    console.log(
+        `${target.name} is checked on ${matrix.map(({ halogen, laravel }) => `Halogen ${halogen} and Laravel ${laravel}`).join(', ')}.`,
+    );
+    output('matrix', matrix);
 } catch (error) {
     fail(error);
 }
 
-async function publishedRequirement({ edition, name }: Target, version: string): Promise<string> {
+async function requirementOf(target: Target): Promise<string> {
+    if (!target.version) {
+        return findSource(variable('PLUGIN_ROOT'), target.edition, target.name).halogen;
+    }
+    const { edition, name, version } = target;
     const requirement =
         edition === 'rust'
             ? (await registries.crateVersions(name))?.find((found) => found.version === version)?.requires.halogen
@@ -29,4 +44,25 @@ async function publishedRequirement({ edition, name }: Target, version: string):
         throw new Error(`${name} ${version} isn't published, or doesn't depend on ${HALOGEN[edition]}`);
     }
     return requirement;
+}
+
+// A kit runs on the Halogen and the Laravel that its application locks.
+function starterVersions(target: Target, root: string): { halogen: string; laravel: string } {
+    if (target.edition === 'rust') {
+        const { package: locked = [] } = parse(readFileSync(join(root, 'Cargo.lock'), 'utf8')) as {
+            package?: { name: string; version: string }[];
+        };
+        const version = (name: string) => locked.find((found) => found.name === name)?.version;
+        const [halogen, laravel] = [version(HALOGEN.rust), version(LARAVEL.rust)];
+        if (!halogen || !laravel) {
+            throw new Error(`${target.name}'s Cargo.lock has no ${HALOGEN.rust} or no ${LARAVEL.rust}`);
+        }
+        return { halogen, laravel };
+    }
+    const goMod = readFileSync(join(root, 'go.mod'), 'utf8');
+    const [halogen, laravel] = [goRequirement(goMod, HALOGEN.go), goRequirement(goMod, LARAVEL.go)];
+    if (!halogen || !laravel) {
+        throw new Error(`${target.name}'s go.mod doesn't require ${HALOGEN.go} and ${LARAVEL.go}`);
+    }
+    return { halogen, laravel };
 }

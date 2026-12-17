@@ -160,11 +160,11 @@ The template is a choice, not a rule: any cover that meets the spec and the guid
 - **License:** a free listing has a public repository and a license that the OSI approves.
 - **Authors:** each login of `authors` has its folder, which its own login or organization added.
 - **Images:** each is there, in its two variants, to the spec above.
-- **Build:** the repository's `.github/workflows/compatibility.yml` calls the [directory's check](README.md#check-a-plugin-in-its-own-ci), and the plugin passes it on its latest release.
+- **Build:** the repository's `.github/workflows/compatibility.yml` calls the [directory's check](README.md#check-a-plugin-in-its-own-ci), and the package passes it on its latest release, in the mode of its type: `plugin`, `theme` or `icon-set`. A kit's starter is checked from its repository, with no workflow of yours.
 
 A paid package that isn't public skips the registry's checks and the build, and the directory shows it as not checked.
 
-A theme, an icon set and a kit can't be listed until their checks land: `build` refuses them until then.
+After the listing is merged, the directory runs the same check each night on every Halogen release that your latest release allows and each engine, and shows the results on its page.
 
 `listing` needs no approval. `build` waits for a maintainer's on your first pull request.
 
