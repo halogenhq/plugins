@@ -135,6 +135,47 @@ async function moduleReleases(registries: Registries, least: string): Promise<st
     return [least, ...tagged.sort(semver.compare)];
 }
 
+// A release of Halogen in one edition.
+export interface HalogenRelease {
+    version: string;
+    published: string | undefined;
+}
+
+export type HalogenReleases = Record<Edition, HalogenRelease[]>;
+
+// Halogen's releases that are out, without a prerelease or a withdrawn one, from crates.io's index and the module
+// proxy.
+export async function halogenReleases(registries: Registries): Promise<HalogenReleases> {
+    const crates = (await registries.crateVersions(HALOGEN.rust)) ?? [];
+    const modules = await registries.goVersions(HALOGEN.go);
+    const released = <T>(versions: T[], read: (version: T) => [string, string | undefined, boolean]) =>
+        versions.flatMap((version) => {
+            const [name, published, withdrawn] = read(version);
+            const valid = semver.valid(name);
+            return valid && !withdrawn && !semver.prerelease(valid) ? [{ version: valid, published }] : [];
+        });
+    return {
+        rust: released(crates, ({ version, published, yanked }) => [version, published, yanked]),
+        go: released(modules, ({ version, commitTime, retracted }) => [version, commitTime, retracted]),
+    };
+}
+
+// A crate's requirement is Cargo's range, and a module names the least Halogen that it runs on, with the releases
+// that a caret allows above it.
+export function declaredReleases(edition: Edition, requirement: string, releases: HalogenRelease[]): string[] {
+    const versions = releases.flatMap(({ version }) => semver.valid(version) ?? []);
+    if (edition === 'rust') {
+        const range = cargoRange(requirement);
+        return versions.filter((version) => semver.satisfies(version, range));
+    }
+    const least = semver.valid(requirement);
+    if (!least) {
+        return [];
+    }
+    const above = versions.filter((version) => semver.gt(version, least) && semver.satisfies(version, `^${least}`));
+    return [least, ...above];
+}
+
 export function cargoRange(requirement: string): string {
     const range = requirement
         .split(',')

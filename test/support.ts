@@ -7,10 +7,10 @@ import type { Listing } from '../src/toml.ts';
 
 export interface Answer {
     status: number;
-    body: string;
+    body: string | Uint8Array;
 }
 
-// The registries' real answers on 2026-12-16.
+// The registries' real answers on 2026-12-16 and 17.
 export const recorded = JSON.parse(
     readFileSync(new URL('./fixtures/registries.json', import.meta.url), 'utf8'),
 ) as Record<string, Answer>;
@@ -46,7 +46,8 @@ export const authorFolder: Record<string, string | Buffer> = {
 };
 
 export function ok(body: unknown): Answer {
-    return { status: 200, body: typeof body === 'string' ? body : JSON.stringify(body) };
+    const raw = typeof body === 'string' || body instanceof Uint8Array;
+    return { status: 200, body: raw ? body : JSON.stringify(body) };
 }
 
 export const missing: Answer = { status: 404, body: '' };
@@ -58,7 +59,8 @@ export function registriesOf(answers: Record<string, Answer> = {}): Registries {
             throw new Error(`no recorded answer for ${String(input)}`);
         }
         // A 204 has no body at all.
-        const body = answer.status === 204 ? null : answer.body;
+        const body =
+            answer.status === 204 ? null : typeof answer.body === 'string' ? answer.body : new Uint8Array(answer.body);
         return Promise.resolve(new Response(body, { status: answer.status }));
     };
     return new Registries(new Http({ fetch, sleep: () => Promise.resolve() }));

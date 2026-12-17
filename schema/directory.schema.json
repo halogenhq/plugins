@@ -1,0 +1,298 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "index.json",
+    "description": "The directory as the `directory` branch publishes it, for halogenhq.dev. Paths are the bundle's own.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["version", "generated_at", "listings", "authors", "built_in", "advisories"],
+    "properties": {
+        "version": { "description": "This file's format, raised by a change that a reader notices.", "const": 1 },
+        "generated_at": { "description": "When the bundle last changed.", "$ref": "#/$defs/Time" },
+        "listings": { "type": "array", "items": { "$ref": "#/$defs/Listing" } },
+        "authors": { "type": "array", "items": { "$ref": "#/$defs/Author" } },
+        "built_in": { "type": "array", "items": { "$ref": "#/$defs/BuiltIn" } },
+        "advisories": { "type": "array", "items": { "$ref": "#/$defs/Advisory" } }
+    },
+    "$defs": {
+        "Id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "Date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "Time": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+        "Path": { "description": "A file of the bundle.", "type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]*$" },
+        "Link": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "url"],
+            "properties": { "name": { "type": "string" }, "url": { "type": "string" } }
+        },
+        "Count": {
+            "description": "A number as one source answered it on `as_of`, kept when the source later fails. Both are null before any answer.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "as_of"],
+            "properties": {
+                "value": { "type": ["integer", "null"], "minimum": 0 },
+                "as_of": { "anyOf": [{ "$ref": "#/$defs/Date" }, { "type": "null" }] }
+            }
+        },
+        "Image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["light", "dark", "width", "height", "alt"],
+            "properties": {
+                "light": { "$ref": "#/$defs/Path" },
+                "dark": { "$ref": "#/$defs/Path" },
+                "width": { "type": "integer" },
+                "height": { "type": "integer" },
+                "alt": { "type": "string" },
+                "caption": { "type": "string" },
+                "name": { "type": "string" },
+                "viewport": { "enum": ["desktop", "phone"] }
+            }
+        },
+        "Price": {
+            "anyOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["model"],
+                    "properties": { "model": { "const": "free" } }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["model", "amount", "currency", "period", "url"],
+                    "properties": {
+                        "model": { "const": "paid" },
+                        "amount": { "type": "number" },
+                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                        "period": { "enum": ["once", "year", "month"] },
+                        "url": { "type": "string" }
+                    }
+                }
+            ]
+        },
+        "Release": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "published", "halogen", "withdrawn"],
+            "properties": {
+                "version": { "type": "string" },
+                "published": { "type": ["string", "null"] },
+                "halogen": {
+                    "description": "The Halogen that the release requires, as it writes it.",
+                    "type": ["string", "null"]
+                },
+                "withdrawn": { "description": "Yanked or retracted.", "type": "boolean" }
+            }
+        },
+        "Check": {
+            "description": "One run of the directory's check: a release on one Halogen and Laravel, with a result for each engine, or for each check of a theme or an icon set.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "halogen", "laravel", "renderers", "results", "run", "checked_at"],
+            "properties": {
+                "version": { "type": "string" },
+                "halogen": { "type": "string" },
+                "laravel": { "type": "string" },
+                "renderers": { "type": "array", "items": { "type": "string" } },
+                "results": {
+                    "type": "object",
+                    "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+                    "additionalProperties": { "enum": ["passed", "failed"] }
+                },
+                "run": { "type": "string" },
+                "checked_at": { "$ref": "#/$defs/Time" }
+            }
+        },
+        "Readme": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "links", "images"],
+            "properties": {
+                "path": { "$ref": "#/$defs/Path" },
+                "links": { "description": "What a relative link resolves against.", "type": ["string", "null"] },
+                "images": { "description": "What a relative image resolves against.", "type": ["string", "null"] }
+            }
+        },
+        "Edition": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "package",
+                "install",
+                "registry",
+                "api_docs",
+                "public",
+                "latest",
+                "releases",
+                "usage",
+                "licence",
+                "readme",
+                "checks"
+            ],
+            "properties": {
+                "kind": {
+                    "description": "A crate, a module, or a kit's starter repository.",
+                    "enum": ["crate", "module", "starter"]
+                },
+                "package": { "type": "string" },
+                "install": { "type": ["string", "null"] },
+                "registry": { "anyOf": [{ "$ref": "#/$defs/Link" }, { "type": "null" }] },
+                "api_docs": { "anyOf": [{ "$ref": "#/$defs/Link" }, { "type": "null" }] },
+                "level": { "const": "partial" },
+                "notes": { "type": "string" },
+                "public": {
+                    "description": "Whether its registry, or GitHub for a starter, has it.",
+                    "type": "boolean"
+                },
+                "latest": { "type": ["string", "null"] },
+                "releases": { "description": "Newest first.", "type": "array", "items": { "$ref": "#/$defs/Release" } },
+                "usage": {
+                    "description": "Downloads in 90 days from crates.io, or importers from pkg.go.dev.",
+                    "$ref": "#/$defs/Count"
+                },
+                "licence": { "type": ["string", "null"] },
+                "readme": { "anyOf": [{ "$ref": "#/$defs/Readme" }, { "type": "null" }] },
+                "checks": {
+                    "description": "The checks of its latest release, newest Halogen first.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/Check" }
+                }
+            }
+        },
+        "Listing": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "type",
+                "name",
+                "description",
+                "categories",
+                "authors",
+                "official",
+                "repository",
+                "docs",
+                "licence",
+                "price",
+                "stars",
+                "listed",
+                "cover",
+                "screenshots",
+                "editions",
+                "changelog",
+                "disclosures",
+                "labels"
+            ],
+            "properties": {
+                "id": { "$ref": "#/$defs/Id" },
+                "type": { "enum": ["plugin", "theme", "icon-set", "kit"] },
+                "name": { "type": "string" },
+                "description": { "type": "string" },
+                "categories": { "type": "array", "items": { "type": "string" } },
+                "authors": { "type": "array", "items": { "type": "string" } },
+                "official": {
+                    "description": "Every crate has the `halogenhq` organization's team among its owners, and every module is under `github.com/halogenhq/` or `halogenhq.dev/`.",
+                    "type": "boolean"
+                },
+                "repository": { "type": "string" },
+                "docs": { "type": "string" },
+                "licence": { "type": ["string", "null"] },
+                "price": { "$ref": "#/$defs/Price" },
+                "stars": { "description": "GitHub's stars of its repository.", "$ref": "#/$defs/Count" },
+                "listed": { "description": "When its listing reached `main`.", "$ref": "#/$defs/Date" },
+                "cover": { "$ref": "#/$defs/Image" },
+                "screenshots": { "type": "array", "items": { "$ref": "#/$defs/Image" } },
+                "editions": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": { "rust": { "$ref": "#/$defs/Edition" }, "go": { "$ref": "#/$defs/Edition" } }
+                },
+                "changelog": {
+                    "description": "Its repository's CHANGELOG.md at the latest release.",
+                    "anyOf": [{ "$ref": "#/$defs/Path" }, { "type": "null" }]
+                },
+                "disclosures": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["network", "external_services", "telemetry"],
+                    "properties": {
+                        "network": { "type": "boolean" },
+                        "external_services": { "type": "array", "items": { "type": "string" } },
+                        "telemetry": { "type": "boolean" }
+                    }
+                },
+                "theme": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["contract"],
+                    "properties": { "contract": { "type": "integer" } }
+                },
+                "labels": {
+                    "type": "array",
+                    "items": { "enum": ["abandoned", "archived", "yanked", "advisory", "unmaintained"] }
+                },
+                "abandoned": { "const": true },
+                "successor": { "$ref": "#/$defs/Id" }
+            }
+        },
+        "Author": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["login", "name", "bio", "links", "avatar"],
+            "properties": {
+                "login": { "type": "string" },
+                "name": { "type": "string" },
+                "bio": { "type": "string" },
+                "links": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["label", "url"],
+                        "properties": { "label": { "type": "string" }, "url": { "type": "string" } }
+                    }
+                },
+                "avatar": {
+                    "description": "Theirs, or GitHub's when they gave none.",
+                    "anyOf": [{ "$ref": "#/$defs/Path" }, { "type": "null" }]
+                }
+            }
+        },
+        "BuiltIn": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "categories", "description", "docs", "editions"],
+            "properties": {
+                "id": { "$ref": "#/$defs/Id" },
+                "name": { "type": "string" },
+                "categories": { "type": "array", "items": { "type": "string" } },
+                "description": { "type": "string" },
+                "docs": { "description": "Its page in each edition's docs.", "type": "string" },
+                "editions": { "type": "array", "items": { "enum": ["rust", "go"] } }
+            }
+        },
+        "Advisory": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "plugin", "summary", "severity", "url", "affected"],
+            "properties": {
+                "id": { "type": "string" },
+                "plugin": { "type": "string" },
+                "summary": { "type": "string" },
+                "severity": { "enum": ["low", "medium", "high", "critical"] },
+                "url": { "type": "string" },
+                "editions": { "type": "array", "items": { "enum": ["rust", "go"] } },
+                "affected": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": { "introduced": { "type": "string" }, "fixed": { "type": "string" } }
+                    }
+                }
+            }
+        }
+    }
+}

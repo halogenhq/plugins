@@ -1,0 +1,18 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "checks.json",
+    "description": "Every run of the directory's check, by listing and edition, which `checks.yml` adds to and the `directory` branch keeps.",
+    "type": "object",
+    "propertyNames": { "$ref": "directory.schema.json#/$defs/Id" },
+    "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "rust": { "$ref": "#/$defs/Runs" },
+            "go": { "$ref": "#/$defs/Runs" }
+        }
+    },
+    "$defs": {
+        "Runs": { "type": "array", "items": { "$ref": "directory.schema.json#/$defs/Check" } }
+    }
+}

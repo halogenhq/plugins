@@ -1,5 +1,5 @@
-# Builds the directory's site from the index, the registries' facts and the nightly check's results, and deploys it to
-# halogenhq.dev/plugins, on each change of them on main and each day.
+# Builds the directory's first site from the index, and deploys it to halogenhq.dev/plugins, on each change of it on
+# main and each day.
 name: site
 
 on:
@@ -15,7 +15,6 @@ on:
       - package-lock.json
       - wrangler.jsonc
       - .github/workflows/site.yml
-  # After facts.yml, which starts at 03:17 and ends within the hour.
   schedule:
     - cron: '27 5 * * *'
   workflow_dispatch:
@@ -41,13 +40,6 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: npm ci
-      # The facts branch holds `facts.json` once facts.yml has run, and `checks.json` once the nightly check has.
-      - run: |
-          if git fetch --depth 1 origin facts; then
-            for file in facts.json checks.json; do
-              git show "FETCH_HEAD:$file" > "$file" 2> /dev/null || rm -f "$file"
-            done
-          fi
       - run: npm run site:build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

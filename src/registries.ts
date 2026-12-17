@@ -40,6 +40,7 @@ export interface GoVersion {
 export interface Origin {
     URL: string;
     Subdir?: string;
+    Hash?: string;
 }
 
 export interface Repository {
@@ -48,6 +49,7 @@ export interface Repository {
     archived: boolean;
     owner: { login: string };
     license?: { spdx_id: string } | null;
+    stargazers_count?: number;
 }
 
 interface IndexLine {
@@ -88,9 +90,18 @@ export class Registries {
         return (await this.http.json<{ version: CrateRelease }>(url))?.version;
     }
 
-    async crateDownloads(name: string): Promise<number | undefined> {
-        const url = `https://crates.io/api/v1/crates/${name}?include=`;
-        return (await this.http.json<{ crate: { downloads: number } }>(url))?.crate.downloads;
+    // The downloads of the last 90 days, which crates.io counts only when it is asked to include them.
+    async crateRecentDownloads(name: string): Promise<number | undefined> {
+        const url = `https://crates.io/api/v1/crates/${name}?include=downloads`;
+        return (
+            (await this.http.json<{ crate: { recent_downloads: number | null } }>(url))?.crate.recent_downloads ??
+            undefined
+        );
+    }
+
+    // The `.crate` as Cargo downloads it, from the index's `dl`.
+    async crateArchive(name: string, version: string): Promise<Buffer | undefined> {
+        return (await this.http.bytes(`https://static.crates.io/crates/${name}/${name}-${version}.crate`))?.body;
     }
 
     async crateOwners(name: string): Promise<CrateOwner[]> {
@@ -143,6 +154,16 @@ export class Registries {
         return this.http.text(`https://proxy.golang.org/${escaped(path)}/@v/${escaped(version)}.mod`);
     }
 
+    // The packages that import the module's root package, as pkg.go.dev counts them.
+    async goImporters(path: string): Promise<number | undefined> {
+        const url = `https://pkg.go.dev/v1/imported-by/${path}?limit=1`;
+        return (await this.http.json<{ importedBy: { total: number } }>(url))?.importedBy.total;
+    }
+
+    async goArchive(path: string, version: string): Promise<Buffer | undefined> {
+        return (await this.http.bytes(`https://proxy.golang.org/${escaped(path)}/@v/${escaped(version)}.zip`))?.body;
+    }
+
     async goOrigin(path: string, version: string): Promise<Origin | undefined> {
         const url = `https://proxy.golang.org/${escaped(path)}/@v/${escaped(version)}.info`;
         return (await this.http.json<{ Origin?: Origin }>(url))?.Origin;
@@ -152,11 +173,23 @@ export class Registries {
         return this.http.json(`https://api.github.com/repos/${slug}`);
     }
 
-    async repositoryFile(slug: string, path: string): Promise<string | undefined> {
+    // At the default branch, or at `ref`.
+    async repositoryFile(slug: string, path: string, ref?: string): Promise<string | undefined> {
         return this.http.text(
-            `https://api.github.com/repos/${slug}/contents/${path}`,
+            `https://api.github.com/repos/${slug}/contents/${path}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`,
             'application/vnd.github.raw+json',
         );
+    }
+
+    // The README that GitHub shows on the repository's page, at its default branch.
+    async repositoryReadme(slug: string): Promise<string | undefined> {
+        return this.http.text(`https://api.github.com/repos/${slug}/readme`, 'application/vnd.github.raw+json');
+    }
+
+    // The account's picture at 256 pixels, a PNG or a JPEG, from its profile's URL.
+    async avatar(login: string): Promise<{ body: Buffer; type: string } | undefined> {
+        const user = await this.http.json<{ avatar_url: string }>(`https://api.github.com/users/${login}`);
+        return user && this.http.bytes(`${user.avatar_url}${user.avatar_url.includes('?') ? '&' : '?'}s=256`);
     }
 
     // GitHub answers 204 for a public member and 404 for anyone else, or for a login that isn't an organization.

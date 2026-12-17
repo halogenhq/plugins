@@ -69,6 +69,12 @@ export function mergeTree(root: string, base: string, head: string): string | un
     }
 }
 
+// The day that a file reached the checkout's branch, by the merge that brought it, from a history that isn't shallow.
+export function firstAdded(root: string, path: string): string | undefined {
+    const days = git(root, 'log', '--first-parent', '--diff-filter=A', '--format=%cs', '--', path).trim().split('\n');
+    return days.at(-1) || undefined;
+}
+
 export function changedPaths(root: string, base: string, tree: string): string[] {
     return git(root, 'diff', '--name-only', '--no-renames', '--no-ext-diff', '-z', base, tree)
         .split('\0')

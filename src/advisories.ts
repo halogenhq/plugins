@@ -13,6 +13,13 @@ export function advisoryProblems(file: Uint8Array): string[] {
     return [...entries.flatMap((entry) => rangeProblems(entry)), ...idProblems(entries)];
 }
 
+export function affects(advisory: Advisory, version: string): boolean {
+    return advisory.affected.some(
+        ({ introduced, fixed }) =>
+            (!introduced || semver.gte(version, introduced)) && (!fixed || semver.lt(version, fixed)),
+    );
+}
+
 // The editions' patch releases differ, so one advisory may take an entry for each.
 function idProblems(entries: Advisory[]): string[] {
     const problems: string[] = [];

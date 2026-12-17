@@ -1,6 +1,6 @@
 # Halogen plugins
 
-The index of the plugins, themes, icon sets and kits for [Halogen](https://halogenhq.dev), in its Rust and Go editions, and the checks that every listing passes. The directory opens to outside authors with Halogen 0.5.0.
+The index of the plugins, themes, icon sets and kits for [Halogen](https://halogenhq.dev), in its Rust and Go editions, the checks that every listing passes, and the bundle that the directory on [halogenhq.dev/plugins](https://halogenhq.dev/plugins) is built from. The directory opens to outside authors with Halogen 0.5.0.
 
 | Path | Contents |
 |---|---|
@@ -8,13 +8,34 @@ The index of the plugins, themes, icon sets and kits for [Halogen](https://halog
 | `authors/<login>/` | Each author's `author.toml`, and their avatar if they have one |
 | `advisories.toml` | Security advisories, which `halogen:doctor --advisories` reads from `main` |
 | `built-in.toml` | What Halogen's core ships, which the directory lists beside the plugins so that nobody rebuilds it |
-| `schema/` | The JSON Schemas of these files |
-| `src/`, `test/` | The checks, and what the site shows of each listing |
+| `schema/` | The JSON Schemas of these files, of the bundle's `index.json` and of `checks.json` |
+| `src/`, `test/` | The checks and the publisher |
 | `fixtures/` | The application that each plugin is checked in |
 | `tools/cover/` | The template of the covers, and the script that draws Halogen's own from The Forge |
 | `site/`, `wrangler.jsonc` | The first site of the directory, which the website's pages replace |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to list a plugin, what the images are, what a plugin should do and how to publish an advisory.
+
+## The bundle
+
+`publish.yml` writes the bundle to the `directory` branch, which the website checks out as a submodule and builds its pages from. It runs on each change of the index on `main`, each day, after each run of `checks.yml`, and by hand, and commits only when something changed.
+
+| Path | Contents |
+|---|---|
+| `index.json` | The listings, their authors, core's features and the advisories, with `generated_at`. `index.schema.json` beside it describes it |
+| `media/<id>/` | Each listing's cover and screenshots, as its folder has them |
+| `authors/<login>/avatar.*` | Each author's avatar: theirs, or GitHub's when they gave none |
+| `readmes/<id>/<edition>.md` | The README of each edition's latest release: from the crate's `.crate`, the module's zip on proxy.golang.org, or a kit's repository |
+| `changelogs/<id>.md` | The repository's `CHANGELOG.md` at the commit of the latest release |
+| `checks.json` | Every run of the directory's check, by listing and edition, which `schema/checks.schema.json` describes |
+
+A listing in `index.json` carries what its registries say of each edition: its releases and what each requires of Halogen, its license, and the runs of the directory's check on its latest release.
+
+- **Numbers** are GitHub's stars, crates.io's downloads in the last 90 days and pkg.go.dev's importers. Each carries the day it was read, `as_of`.
+- **A source that fails** keeps its last value from the branch, and the run warns about it, so an outage never empties a page.
+- **Official** means that every crate has the `halogenhq` organization's team among its owners on crates.io, and every module is under `github.com/halogenhq/` or `halogenhq.dev/`.
+- **Labels** say Abandoned, Archived, Yanked, Advisory (on the latest release), or Possibly unmaintained (no release across two of Halogen's minors).
+- **The day it was listed** is when its `listing.toml` reached `main`.
 
 ## Check a plugin in its own CI
 
@@ -62,7 +83,7 @@ jobs:
 
 ## Work on the checks
 
-The checks are TypeScript that Node runs as it is, with no build. Halogen's frontend uses the same toolchain.
+The checks and the publisher are TypeScript that Node runs as it is, with no build. Halogen's frontend uses the same toolchain.
 
 ```shell
 npm ci
@@ -72,6 +93,8 @@ npm run types:check
 npm run format
 ```
 
+`PREVIOUS=previous OUTPUT=bundle node src/bin/publish.ts` writes the bundle into `bundle/`, from a checkout of the `directory` branch in `previous/` if there is one. `GITHUB_TOKEN` raises GitHub's limits.
+
 `tools/cover` needs Playwright's Chromium, which `npx playwright install chromium` downloads. `node tools/cover/forge.ts` writes the covers of Halogen's own listings from their pages on the public demo, and `node tools/cover/render.ts` an author's from their crops.
 
 | Workflow | Runs on | Does |
@@ -79,13 +102,13 @@ npm run format
 | `listing` | A pull request, with `main`'s code | Checks the files, the images, the names, the registries and the owners |
 | `build` | A pull request | Runs `compatibility` on the latest release of each package that the pull request lists |
 | `compatibility` | A call | Checks one package on each Halogen release that it allows |
-| `ci` | A pull request and `main` | Tests the checks, builds the first site and audits the workflows |
-| `facts` | Each day | Commits `facts.json`, the registries' answers for each listing, to the `facts` branch |
-| `site` | `main`, and each day after `facts` | Builds the first site, and deploys it when the repository has Cloudflare's secrets |
+| `publish` | `main`, each day, after `checks`, and by hand | Writes the bundle to the `directory` branch |
+| `ci` | A pull request and `main` | Tests the checks and the publisher, builds the first site and audits the workflows |
+| `site` | `main`, and each day | Builds the first site, and deploys it when the repository has Cloudflare's secrets |
 | `unlisted` | Each Monday | Keeps an issue with the packages that depend on Halogen and have no listing |
 
 `v1` is the tag that plugins call. It moves with each change that a caller doesn't notice.
 
 ## License
 
-The code and the data are under the [MIT license](LICENSE). A listing's images belong to its author.
+The code and the data are under the [MIT license](LICENSE). A listing's images and README belong to its author.
