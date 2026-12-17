@@ -1,0 +1,9 @@
+
+// An icon set draws each place where the panel shows an icon of its own, every alias of the release's contract.
+#[laravel::test(app = create)]
+async fn the_set_draws_every_icon_of_the_panel(app: Application) {
+    app.get("/admin")
+        .acting_as(&user())
+        .await
+        .assert_inertia(){{ aliases }};
+}

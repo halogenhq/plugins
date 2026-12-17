@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { allowedReleases, cargoRange, targetOf, type Inputs } from '../src/compatibility.ts';
+import {
+    allowedReleases,
+    cargoRange,
+    checkMatrix,
+    laravelReleases,
+    targetOf,
+    type Inputs,
+} from '../src/compatibility.ts';
 import { goFixture, rustFixture } from '../src/fixture.ts';
 import { ok, registriesOf } from './support.ts';
 
@@ -36,6 +43,8 @@ test("the stubs' inputs are read, and no renderer means every one", () => {
         plugin: 'halogen_link_checker::LinkChecker',
         renderers: ['react'],
         version: undefined,
+        mode: 'plugin',
+        engines: ['sqlite', 'postgres', 'mysql', 'mariadb'],
     });
     assert.deepEqual(targetOf(go).renderers, ['react']);
     assert.equal(targetOf(go).id, 'link-checker');
@@ -104,33 +113,42 @@ test('a module is checked on the version that it requires and the tagged ones af
     assert.deepEqual(await allowedReleases(tagged, 'go', 'v0.4.0'), ['v0.4.0', 'v0.4.1']);
 });
 
-test("a crate's fixture pins Halogen and takes the plugin from its checkout or its version", () => {
-    const local = rustFixture(targetOf(rust), '0.4.0', '^0.4.0', '../plugin/rust');
+test("a crate's fixture pins Halogen and Laravel, with each engine's driver, and takes the plugin from its checkout or its version", () => {
+    const local = rustFixture(targetOf(rust), '0.4.0', '0.4.3', '../plugin/rust');
     const manifest = local.get('Cargo.toml') ?? '';
     assert.match(manifest, /^halogen = \{ version = "=0\.4\.0"/m);
-    assert.match(manifest, /^laravel-rust = \{ version = "\^0\.4\.0"/m);
+    assert.match(
+        manifest,
+        /^laravel-rust = \{ version = "=0\.4\.3", .* features = \["database-sqlite", "database-postgres", "database-mysql"\] \}$/m,
+    );
+    assert.match(local.get('tests/react.rs') ?? '', /app\.with_env\("DATABASE_URL", url\)/);
     assert.match(manifest, /^halogen-react = "=0\.4\.0"$/m);
     assert.match(manifest, /^halogen-link-checker = \{ path = "\.\.\/plugin\/rust" \}$/m);
     assert.match(local.get('tests/react.rs') ?? '', /^type Checked = halogen_link_checker::LinkChecker;$/m);
-    const listed = rustFixture(targetOf({ ...rust, version: '0.2.0' }), '0.4.0', '^0.4.0', undefined);
+    const listed = rustFixture(targetOf({ ...rust, version: '0.2.0' }), '0.4.0', '0.4.0', undefined);
     assert.match(listed.get('Cargo.toml') ?? '', /^halogen-link-checker = "=0\.2\.0"$/m);
 });
 
 test("a module's fixture does the same", () => {
-    const local = goFixture(targetOf(go), 'v0.4.0', '../plugin/go');
+    const local = goFixture(targetOf(go), 'v0.4.0', 'v0.4.2', '../plugin/go');
     const manifest = local.get('go.mod') ?? '';
     assert.match(manifest, /^\thalogenhq\.dev\/halogen v0\.4\.0$/m);
+    assert.match(manifest, /^\tgo\.laravel\.com v0\.4\.2$/m);
     assert.match(manifest, /^\tgithub\.com\/acme\/halogen-link-checker\/go v0\.0\.0$/m);
+    assert.match(
+        local.get('react/conformance_test.go') ?? '',
+        /Drivers: +\[\]db\.Driver\{sqlite\.Driver, postgres\.Driver, mysql\.Driver\}/,
+    );
     assert.match(manifest, /^replace github\.com\/acme\/halogen-link-checker\/go => \.\.\/plugin\/go$/m);
     assert.match(local.get('react/conformance_test.go') ?? '', /Plugins\(checked\.New\[user\]\(\)\)/);
     const major = targetOf({ ...go, package: `${go.package}/v2`, version: 'v2.1.0' });
-    assert.doesNotMatch(goFixture(major, 'v0.4.0', undefined).get('go.mod') ?? '', /replace/);
-    assert.match(goFixture(major, 'v0.4.0', '../plugin').get('go.mod') ?? '', /\/go\/v2 v2\.0\.0$/m);
+    assert.doesNotMatch(goFixture(major, 'v0.4.0', 'v0.4.0', undefined).get('go.mod') ?? '', /replace/);
+    assert.match(goFixture(major, 'v0.4.0', 'v0.4.0', '../plugin').get('go.mod') ?? '', /\/go\/v2 v2\.0\.0$/m);
 });
 
 test("a plugin that needs the host's types is checked over its own", () => {
     const fixture = (plugin: string) =>
-        rustFixture(targetOf({ ...rust, plugin }), '0.5.0', '^0.5.0', '../plugin').get('tests/react.rs') ?? '';
+        rustFixture(targetOf({ ...rust, plugin }), '0.5.0', '0.5.0', '../plugin').get('tests/react.rs') ?? '';
     const kit = fixture('halogen_redirects::check::Checked');
     assert.match(kit, /^type Checked = halogen_redirects::check::Checked;$/m);
     assert.match(kit, /^type User = halogen::testing::FixtureUser;$/m);
@@ -141,10 +159,11 @@ test("a plugin that needs the host's types is checked over its own", () => {
     assert.match(crate, /^ {4}<halogen_redirects::check::CheckUser as Default>::default\(\)$/m);
     assert.match(crate, /assert_plugin_conforms::<User, Renderer>\(Checked::default\(\)\);/);
 
-    const own = goFixture(targetOf(go), 'v0.4.0', '../plugin/go').get('react/conformance_test.go') ?? '';
+    const own = goFixture(targetOf(go), 'v0.4.0', 'v0.4.2', '../plugin/go').get('react/conformance_test.go') ?? '';
     assert.match(own, /^type user struct\{ ID int64 \}$/m);
     const over = goFixture(
         targetOf({ ...go, plugin: 'redirects.NewCheck[redirects.CheckUser]' }),
+        'v0.4.0',
         'v0.4.0',
         '../plugin/go',
     );
@@ -152,4 +171,95 @@ test("a plugin that needs the host's types is checked over its own", () => {
     assert.match(module, /^type user = checked\.CheckUser$/m);
     assert.doesNotMatch(module, /func \(user\)/);
     assert.match(module, /Plugins\(checked\.NewCheck\[user\]\(\)\)/);
+});
+
+test('a plugin and a kit run on the engines asked for, and a theme or an icon set on none', () => {
+    assert.deepEqual(targetOf({ ...rust, engines: 'postgres, mariadb' }).engines, ['postgres', 'mariadb']);
+    assert.deepEqual(targetOf({ ...rust, mode: 'theme', engines: 'postgres' }).engines, []);
+    assert.deepEqual(targetOf({ ...go, mode: 'icon-set' }).engines, []);
+    const kit = {
+        edition: 'go',
+        package: 'acme/newsroom-starter',
+        plugin: '',
+        renderers: '',
+        version: '',
+        mode: 'kit',
+    };
+    assert.deepEqual(targetOf(kit).engines.length, 4);
+    assert.throws(() => targetOf({ ...rust, engines: 'oracle' }), /`engines` names "oracle"/);
+    assert.throws(() => targetOf({ ...rust, mode: 'widget' }), /`mode` is one of plugin, theme, icon-set, kit/);
+    assert.throws(() => targetOf({ ...kit, package: 'https://github.com/acme/x' }), /a kit's repository/);
+});
+
+test("a theme's fixture checks it against its contract, on each renderer", () => {
+    const theme = { ...rust, package: 'harbor-halogen-theme', plugin: 'harbor_halogen_theme::Harbor', mode: 'theme' };
+    const rustTheme = rustFixture(targetOf(theme), '0.5.0', '0.5.0', '../plugin');
+    assert.match(rustTheme.get('tests/react.rs') ?? '', /assert_theme_conforms::<Checked, Renderer>\(\);/);
+    assert.match(rustTheme.get('Cargo.toml') ?? '', /features = \["database-sqlite"\] \}$/m);
+    const goTheme = goFixture(
+        targetOf({ ...go, plugin: 'harbor.New', mode: 'theme' }),
+        'v0.5.0',
+        'v0.5.0',
+        '../plugin',
+    );
+    assert.match(
+        goTheme.get('react/theme_test.go') ?? '',
+        /AssertThemeConforms\(t, checked\.New\(\), react\.New\(\)\)/,
+    );
+    assert.equal(goTheme.has('react/conformance_test.go'), false);
+});
+
+test("an icon set's fixture asks the first page for every icon alias", () => {
+    const aliases = ['dashboardNavigationItem', 'createAction'];
+    const rustSet = rustFixture(targetOf({ ...rust, mode: 'icon-set' }), '0.5.0', '0.5.0', '../plugin', aliases);
+    assert.match(
+        rustSet.get('tests/react.rs') ?? '',
+        /\.assert_inertia\(\)\n {8}\.has\("panel\.icons\.dashboardNavigationItem"\)\n {8}\.has\("panel\.icons\.createAction"\);/,
+    );
+    const goSet = goFixture(targetOf({ ...go, mode: 'icon-set' }), 'v0.5.0', 'v0.5.0', '../plugin', aliases);
+    const test = goSet.get('react/conformance_test.go') ?? '';
+    assert.match(test, /^\t"go\.laravel\.com\/webtest"$/m);
+    assert.match(test, /^\t\tprops\.Has\("panel\.icons\.createAction"\)$/m);
+    assert.doesNotMatch(
+        goFixture(targetOf(go), 'v0.5.0', 'v0.5.0', '../plugin').get('react/conformance_test.go') ?? '',
+        /webtest/,
+    );
+});
+
+test("each Halogen release runs on the Laravel it requires and that minor's newest patch", async () => {
+    const line = (vers: string, deps: { name: string; req: string }[] = [], yanked = false) =>
+        JSON.stringify({ vers, yanked, deps: deps.map((dep) => ({ ...dep, kind: 'normal' })) });
+    const crates = registriesOf({
+        [HALOGEN]: ok(
+            [
+                line('0.4.0', [{ name: 'laravel-rust', req: '^0.4.0' }]),
+                line('0.4.1', [{ name: 'laravel-rust', req: '^0.4.1' }]),
+            ].join('\n'),
+        ),
+        'https://index.crates.io/la/ra/laravel-rust': ok(
+            [line('0.4.0'), line('0.4.1'), line('0.4.2'), line('0.4.3', [], true), line('0.5.0')].join('\n'),
+        ),
+    });
+    assert.deepEqual(await checkMatrix(crates, 'rust', '^0.4.0'), [
+        { halogen: '0.4.0', laravel: '0.4.0' },
+        { halogen: '0.4.0', laravel: '0.4.2' },
+        { halogen: '0.4.1', laravel: '0.4.1' },
+        { halogen: '0.4.1', laravel: '0.4.2' },
+    ]);
+    assert.deepEqual(await checkMatrix(crates, 'rust', '^0.4.0', { halogen: '0.4.1', laravel: '0.4.1' }), [
+        { halogen: '0.4.1', laravel: '0.4.1' },
+    ]);
+
+    const items = ['v0.4.0', 'v0.4.1', 'v0.5.0'].map((version) => ({
+        modulePath: 'go.laravel.com',
+        version,
+        retracted: false,
+    }));
+    const modules = registriesOf({
+        'https://proxy.golang.org/halogenhq.dev/halogen/@v/v0.4.0.mod': ok(
+            'module halogenhq.dev/halogen\n\nrequire go.laravel.com v0.4.0\n',
+        ),
+        'https://pkg.go.dev/v1/versions/go.laravel.com': ok({ items, total: items.length }),
+    });
+    assert.deepEqual(await laravelReleases(modules, 'go', 'v0.4.0'), ['v0.4.0', 'v0.4.1']);
 });

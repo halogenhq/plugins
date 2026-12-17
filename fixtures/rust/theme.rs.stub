@@ -1,0 +1,11 @@
+//! The theme against the version of the theme contract that it targets, over one renderer's stylesheet.
+
+use halogen::testing::assert_theme_conforms;
+
+type Checked = {{ plugin }};
+type Renderer = {{ renderer }};
+
+#[test]
+fn the_theme_conforms() {
+    assert_theme_conforms::<Checked, Renderer>();
+}

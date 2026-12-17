@@ -181,6 +181,11 @@ export class Registries {
         );
     }
 
+    // The commit at the tip of the default branch.
+    async headCommit(slug: string): Promise<string | undefined> {
+        return this.http.text(`https://api.github.com/repos/${slug}/commits/HEAD`, 'application/vnd.github.sha');
+    }
+
     // The README that GitHub shows on the repository's page, at its default branch.
     async repositoryReadme(slug: string): Promise<string | undefined> {
         return this.http.text(`https://api.github.com/repos/${slug}/readme`, 'application/vnd.github.raw+json');

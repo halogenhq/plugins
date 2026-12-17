@@ -1,5 +1,6 @@
 // Writes the directory's bundle into OUTPUT, from the index on the disk, the last bundle in PREVIOUS when there is one,
-// and what the registries and GitHub answer, for publish.yml.
+// the night's checks in CHECKS when checks.yml started the run, and what the registries and GitHub answer, for
+// publish.yml.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -31,7 +32,10 @@ try {
     }
 
     const previous = treeOf(variable('PREVIOUS'));
-    const checks = JSON.parse(previous.get('checks.json')?.toString('utf8') ?? '{}') as unknown;
+    // The night's runs, which checks.yml recorded, or those of the last bundle.
+    const night = process.env.CHECKS;
+    const recorded = night && existsSync(night) ? readFileSync(night) : previous.get('checks.json');
+    const checks = JSON.parse(recorded?.toString('utf8') ?? '{}') as unknown;
     const checkProblems = problemsOf(schemas.checks, checks);
     if (checkProblems.length > 0) {
         throw new Error(`checks.json: ${checkProblems.join('; ')}`);

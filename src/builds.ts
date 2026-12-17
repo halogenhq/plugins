@@ -1,8 +1,8 @@
 import { parse } from 'yaml';
 
-import { targetOf } from './compatibility.ts';
+import { targetOf, type Mode } from './compatibility.ts';
 import type { Problem } from './directory.ts';
-import { packagesOf, type Edition } from './names.ts';
+import { packagesOf, startersOf, type Edition } from './names.ts';
 import { releaseOf } from './packages.ts';
 import type { Change } from './pull-request.ts';
 import { githubSlug, type Registries } from './registries.ts';
@@ -16,6 +16,7 @@ export interface Build {
     plugin: string;
     renderers: string;
     version: string;
+    mode: Mode;
 }
 
 export async function planBuilds(
@@ -29,10 +30,14 @@ export async function planBuilds(
         if (!listing || listing.abandoned) {
             continue;
         }
-        const report = (message: string) => problems.push({ file: `listings/${id}.toml`, message });
-        if (listing.type !== 'plugin') {
-            report(`a listing of type \`${listing.type}\` has no build check yet, so it can't be listed yet`);
-            continue;
+        const report = (message: string) => problems.push({ file: `listings/${id}/listing.toml`, message });
+        const mode: Mode = listing.type;
+        // A kit's application is checked from its repository, which listing.yml found public or not.
+        for (const { edition, repository } of startersOf(listing)) {
+            const slug = githubSlug(repository);
+            if (slug && (await registries.repository(slug))) {
+                builds.push({ edition, package: slug, plugin: '', renderers: '', version: '', mode });
+            }
         }
         for (const { edition, name } of packagesOf(listing)) {
             const { release } = await releaseOf(registries, edition, name);
@@ -47,7 +52,7 @@ export async function planBuilds(
                 report(`the repository of \`${name}\` has no ${WORKFLOW} that calls the directory's check for it`);
                 continue;
             }
-            const build = { edition, package: name, ...call, version: release.version };
+            const build = { edition, package: name, ...call, version: release.version, mode };
             try {
                 targetOf(build);
                 builds.push(build);
@@ -81,7 +86,7 @@ export function callOf(
     return undefined;
 }
 
-async function repositoryOf(
+export async function repositoryOf(
     registries: Registries,
     edition: Edition,
     name: string,

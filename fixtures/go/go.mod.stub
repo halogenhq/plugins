@@ -3,6 +3,7 @@ module plugincheck
 go 1.27
 
 require (
+	go.laravel.com {{ laravel }}
 	halogenhq.dev/halogen {{ halogen }}
 	{{ package }} {{ version }}
 )

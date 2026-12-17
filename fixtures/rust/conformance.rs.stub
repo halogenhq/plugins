@@ -1,4 +1,4 @@
-//! The plugin in an application of its own, on one renderer.
+//! The plugin in an application of its own, on one renderer, on SQLite or on the database that `DATABASE_URL` names.
 
 use halogen::testing::{assert_plugin_conforms, plugin_app};
 use halogen::{Panel, Plugin, any_user};
@@ -17,7 +17,12 @@ fn create() -> Application {
     let panel = Panel::new(any_user::<User>)
         .renderer::<Renderer>()
         .plugin::<Checked>();
-    plugin_app(env!("CARGO_MANIFEST_DIR"), panel).create()
+    let app = plugin_app(env!("CARGO_MANIFEST_DIR"), panel);
+    match std::env::var("DATABASE_URL") {
+        Ok(url) => app.with_env("DATABASE_URL", url),
+        Err(_) => app,
+    }
+    .create()
 }
 
 #[test]
@@ -39,3 +44,4 @@ async fn the_application_boots_and_answers(app: Application) {
         response.status()
     );
 }
+{{ icons }}

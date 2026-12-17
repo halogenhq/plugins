@@ -51,6 +51,7 @@ jobs:
       plugin: ${{ matrix.plugin }}
       renderers: ${{ matrix.renderers }}
       version: ${{ matrix.version }}
+      mode: ${{ matrix.mode }}
 
   # The check that main requires, whatever the matrix holds.
   builds:

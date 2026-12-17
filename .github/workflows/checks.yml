@@ -1,0 +1,103 @@
+# The directory's own checks: each night, each listing's latest release on each Halogen release that it allows and each
+# Laravel of it, on each engine, unless that combination ran in the last week. publish.yml takes the results to the
+# `directory` branch's checks.json once this run ends.
+name: checks
+
+on:
+  schedule:
+    - cron: '41 0 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: checks
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the runs so far
+        run: |
+          if git fetch --depth 1 origin directory; then
+            git show FETCH_HEAD:checks.json > previous-checks.json 2> /dev/null || true
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --omit=dev
+      - id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECKS: previous-checks.json
+        run: node src/bin/plan-checks.ts
+
+  check:
+    name: ${{ matrix.record }} on Halogen ${{ matrix.halogen }}
+    needs: plan
+    if: ${{ needs.plan.outputs.checks != '[]' }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.checks) }}
+    uses: $/.github/workflows/compatibility.yml
+    with:
+      edition: ${{ matrix.edition }}
+      package: ${{ matrix.package }}
+      plugin: ${{ matrix.plugin }}
+      renderers: ${{ matrix.renderers }}
+      version: ${{ matrix.version }}
+      mode: ${{ matrix.mode }}
+      halogen: ${{ matrix.halogen }}
+      laravel: ${{ matrix.laravel }}
+      record: ${{ matrix.record }}
+
+  # Every result joins checks.json, a failed run's too, since a failure is a result.
+  record:
+    needs: [plan, check]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the runs so far
+        run: |
+          if git fetch --depth 1 origin directory; then
+            git show FETCH_HEAD:checks.json > previous-checks.json 2> /dev/null || true
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --omit=dev
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: check-*
+          path: results
+      - env:
+          CHECKS: previous-checks.json
+          RESULTS: results
+          OUTPUT: checks.json
+        run: node src/bin/record-checks.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks
+          path: checks.json
+          retention-days: 7

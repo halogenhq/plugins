@@ -9,13 +9,13 @@ on:
         type: string
         required: true
       package:
-        description: The crate, or the module's path.
+        description: The crate, the module's path, or a kit's repository as `owner/name`.
         type: string
         required: true
       plugin:
-        description: The plugin's type, such as `halogen_link_checker::LinkChecker` or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]`, or its constructor, such as `linkchecker.New` or `linkchecker.New[linkchecker.CheckUser]`.
+        description: The plugin's type, such as `halogen_link_checker::LinkChecker` or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]`, or its constructor, such as `linkchecker.New` or `linkchecker.New[linkchecker.CheckUser]`. A theme's type or constructor. None for a kit.
         type: string
-        required: true
+        default: ''
       renderers:
         description: The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it.
         type: string
@@ -24,13 +24,33 @@ on:
         description: A published version to check instead of the caller's repository.
         type: string
         default: ''
+      mode:
+        description: '`plugin`, `theme`, `icon-set` or `kit`.'
+        type: string
+        default: plugin
+      engines:
+        description: The database engines that a plugin or a kit runs on, separated by commas.
+        type: string
+        default: sqlite,postgres,mysql,mariadb
+      halogen:
+        description: One Halogen release to check on. Every one that the package allows without it.
+        type: string
+        default: ''
+      laravel:
+        description: One Laravel release to check on. The Halogen release's own and that minor's newest patch without it.
+        type: string
+        default: ''
+      record:
+        description: The name that checks.yml uploads each result under, `<id>.<edition>`. Nothing is uploaded without it.
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 # A called workflow sees its caller's name and ref, so a group of those would cancel the caller itself.
 concurrency:
-  group: compatibility-${{ github.run_id }}-${{ inputs.edition }}-${{ inputs.package }}-${{ inputs.version }}
+  group: compatibility-${{ github.run_id }}-${{ inputs.edition }}-${{ inputs.package }}-${{ inputs.version }}-${{ inputs.halogen }}-${{ inputs.laravel }}
   cancel-in-progress: false
 
 env:
@@ -39,6 +59,10 @@ env:
   PLUGIN: ${{ inputs.plugin }}
   RENDERERS: ${{ inputs.renderers }}
   VERSION: ${{ inputs.version }}
+  MODE: ${{ inputs.mode }}
+  ENGINES: ${{ inputs.engines }}
+  HALOGEN_RELEASE: ${{ inputs.halogen }}
+  LARAVEL_RELEASE: ${{ inputs.laravel }}
   PLUGIN_ROOT: plugin
 
 jobs:
@@ -47,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      halogen: ${{ steps.releases.outputs.halogen }}
+      matrix: ${{ steps.releases.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,6 +82,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ !inputs.version }}
         with:
+          # A kit's application, or the caller's own repository.
+          repository: ${{ inputs.mode == 'kit' && inputs.package || github.repository }}
           path: plugin
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -70,17 +96,58 @@ jobs:
         run: node directory/src/bin/releases.ts
 
   check:
-    name: Halogen ${{ matrix.halogen }}
+    name: Halogen ${{ matrix.halogen }}, Laravel ${{ matrix.laravel }}
     needs: releases
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        halogen: ${{ fromJSON(needs.releases.outputs.halogen) }}
+        include: ${{ fromJSON(needs.releases.outputs.matrix) }}
+    # Each engine that the run asks for, as the plugin template's CI starts them. A service whose image is empty
+    # doesn't start, and a theme or an icon set needs none.
+    services:
+      postgres:
+        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'postgres') && 'postgres:19' || '' }}
+        env:
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: plugin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'mysql') && 'mysql:9.7' || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: plugin
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ppassword"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mariadb:
+        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'mariadb') && 'mariadb:12.3' || '' }}
+        env:
+          MARIADB_ROOT_PASSWORD: password
+          MARIADB_DATABASE: plugin
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       HALOGEN: ${{ matrix.halogen }}
+      LARAVEL: ${{ matrix.laravel }}
       FIXTURE_ROOT: fixture
+      RECORD: ${{ inputs.record }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,6 +158,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ !inputs.version }}
         with:
+          repository: ${{ inputs.mode == 'kit' && inputs.package || github.repository }}
           path: plugin
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -100,29 +168,28 @@ jobs:
       - run: npm ci --omit=dev
         working-directory: directory
       - name: Write the application
+        if: ${{ inputs.mode != 'kit' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node directory/src/bin/fixture.ts
 
       - if: ${{ inputs.edition == 'rust' }}
         run: rustup toolchain install stable --profile minimal && rustup default stable
-      - if: ${{ inputs.edition == 'rust' }}
-        run: cargo test --no-fail-fast
-        working-directory: fixture
-
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: ${{ inputs.edition == 'go' }}
         with:
           go-version: stable
           cache: false
-      - if: ${{ inputs.edition == 'go' }}
-        run: |
-          go mod tidy
-          # Another module of the plugin's can raise the version that Go selects.
-          selected=$(go list -m -f '{{.Version}}' halogenhq.dev/halogen)
-          if [ "$selected" != "$HALOGEN" ]; then
-            echo "::error::$PACKAGE needs Halogen $selected, so it can't be checked on $HALOGEN"
-            exit 1
-          fi
-          PLUGIN_DIR=$(go list -m -f '{{.Dir}}' "$PACKAGE")
-          export PLUGIN_DIR
-          go test ./...
-        working-directory: fixture
+
+      - name: Check on each engine
+        env:
+          # The job's page, which each result links to.
+          JOB_ID: ${{ job.check_run_id }}
+        run: node directory/src/bin/run.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && inputs.record != '' }}
+        with:
+          name: check-${{ inputs.record }}-${{ matrix.halogen }}-${{ matrix.laravel }}
+          path: result/result.json
+          if-no-files-found: ignore
+          retention-days: 7
