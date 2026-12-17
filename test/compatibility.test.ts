@@ -9,7 +9,7 @@ import {
     targetOf,
     type Inputs,
 } from '../src/compatibility.ts';
-import { goFixture, rustFixture } from '../src/fixture.ts';
+import { goFixture, iconAliasesOf, rustFixture } from '../src/fixture.ts';
 import { ok, registriesOf } from './support.ts';
 
 const HALOGEN = 'https://index.crates.io/ha/lo/halogen';
@@ -262,4 +262,20 @@ test("each Halogen release runs on the Laravel it requires and that minor's newe
         'https://pkg.go.dev/v1/versions/go.laravel.com': ok({ items, total: items.length }),
     });
     assert.deepEqual(await laravelReleases(modules, 'go', 'v0.4.0'), ['v0.4.0', 'v0.4.1']);
+});
+
+test("the icon aliases are the consts of the contract's `IconAlias`", () => {
+    const schema = JSON.stringify({
+        $defs: {
+            IconAlias: {
+                description: 'A place where the panel shows an icon of its own.',
+                oneOf: [
+                    { const: 'dashboardNavigationItem', description: "The dashboard's item in the sidebar." },
+                    { const: 'createAction', description: 'The create action.' },
+                ],
+            },
+        },
+    });
+    assert.deepEqual(iconAliasesOf(schema), ['dashboardNavigationItem', 'createAction']);
+    assert.deepEqual(iconAliasesOf(JSON.stringify({ $defs: {} })), []);
 });
