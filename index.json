@@ -1,0 +1,375 @@
+{
+    "version": 1,
+    "generated_at": "2026-12-17T13:39:58Z",
+    "listings": [],
+    "authors": [],
+    "built_in": [
+        {
+            "id": "activity-log",
+            "name": "Activity log",
+            "categories": [
+                "pages-and-views",
+                "operations"
+            ],
+            "description": "Writes, action runs and security events, in each record's timeline and on a searchable Activity page.",
+            "docs": "resources/activity-log",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "discussions",
+            "name": "Discussions",
+            "categories": [
+                "pages-and-views"
+            ],
+            "description": "Threads on a record or a page, with replies and mentions that reach only those who may read it.",
+            "docs": "realtime/discussions",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "collaborative-editing",
+            "name": "Collaborative editing",
+            "categories": [
+                "fields",
+                "content-and-media"
+            ],
+            "description": "A rich text draft shared live between editors, with their carets, saved through the record's validation.",
+            "docs": "realtime/collaborative-editing",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "presence",
+            "name": "Presence",
+            "categories": [
+                "pages-and-views"
+            ],
+            "description": "Who is editing a record and in which field, and their saves merged without losing your unsaved input.",
+            "docs": "realtime/presence",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "saved-views",
+            "name": "Saved views",
+            "categories": [
+                "filters",
+                "pages-and-views"
+            ],
+            "description": "A list's query and columns kept by name, a default for each user, and views shared through a policy.",
+            "docs": "tables/saved-views",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "lenses",
+            "name": "Lenses",
+            "categories": [
+                "pages-and-views",
+                "filters"
+            ],
+            "description": "A second list of a resource, with its own table, query and URL, behind the resource's policy and scope.",
+            "docs": "resources/lenses",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "imports",
+            "name": "Imports",
+            "categories": [
+                "actions",
+                "operations"
+            ],
+            "description": "Spreadsheet columns mapped to a resource, validated as its forms are, and imported in a resumable queue.",
+            "docs": "resources/imports",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "exports",
+            "name": "Exports",
+            "categories": [
+                "actions",
+                "operations"
+            ],
+            "description": "Matching or selected records to CSV, a workbook or a format of your own, with queued downloads.",
+            "docs": "resources/exports",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "global-search",
+            "name": "Global search",
+            "categories": [
+                "pages-and-views"
+            ],
+            "description": "Every resource's records and your own sources, searched from the command palette within each one's scope.",
+            "docs": "resources/global-search",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "command-palette",
+            "name": "Command palette",
+            "categories": [
+                "pages-and-views",
+                "developer-tools"
+            ],
+            "description": "Records, pages and Create from the keyboard, with shortcuts that each user can see or turn off.",
+            "docs": "panels/command-palette",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "database-notifications",
+            "name": "Database notifications",
+            "categories": [
+                "operations"
+            ],
+            "description": "Messages kept behind a bell, delivered at once or through a queue, and the read ones pruned.",
+            "docs": "notifications/database",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "undo",
+            "name": "Undo",
+            "categories": [
+                "actions"
+            ],
+            "description": "An action taken back from its toast: its changed fields restored, or another action that reverses it.",
+            "docs": "actions/undo",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "editable-cells",
+            "name": "Editable cells",
+            "categories": [
+                "columns-and-entries"
+            ],
+            "description": "A record's values edited in its table's cells, under the form's rules, the policy and the version check.",
+            "docs": "tables/editable-cells",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "drafts-and-autosave",
+            "name": "Drafts and autosave",
+            "categories": [
+                "fields"
+            ],
+            "description": "Unsaved form values recovered, and an Edit page saved as the user types, with validation and its version.",
+            "docs": "forms/drafts-and-autosave",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "rich-editor",
+            "name": "Rich editor",
+            "categories": [
+                "fields",
+                "content-and-media"
+            ],
+            "description": "HTML or TipTap JSON, edited with a toolbar that you configure.",
+            "docs": "forms/rich-editor",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "markdown-editor",
+            "name": "Markdown editor",
+            "categories": [
+                "fields",
+                "content-and-media"
+            ],
+            "description": "Markdown edited with a toolbar and image uploads.",
+            "docs": "forms/markdown-editor",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "code-editor",
+            "name": "Code editor",
+            "categories": [
+                "fields",
+                "developer-tools"
+            ],
+            "description": "Source text or a JSON value, with line numbers and syntax highlighting.",
+            "docs": "forms/code-editor",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "charts",
+            "name": "Charts",
+            "categories": [
+                "widgets-and-charts"
+            ],
+            "description": "Trends, grouped totals and datasets of your own, with typed filters and an accessible table of the data.",
+            "docs": "widgets/charts",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "multi-factor-authentication",
+            "name": "Multi-factor authentication",
+            "categories": [
+                "auth-and-access"
+            ],
+            "description": "An authenticator code, an emailed code, a passkey or a factor of your own after the password.",
+            "docs": "users-and-access/mfa",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "social-login",
+            "name": "Social login",
+            "categories": [
+                "auth-and-access",
+                "integrations"
+            ],
+            "description": "Provider buttons on the login page, matched to existing staff accounts before the panel's access check.",
+            "docs": "users-and-access/social-login",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "impersonation",
+            "name": "Impersonation",
+            "categories": [
+                "auth-and-access"
+            ],
+            "description": "Staff acting as another user for support, with the acting identity shown until it ends.",
+            "docs": "users-and-access/impersonation",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "tenancy",
+            "name": "Tenancy",
+            "categories": [
+                "auth-and-access"
+            ],
+            "description": "Each request reads and writes within its tenant, by membership, ownership and policies, on a path or a domain.",
+            "docs": "tenancy/index",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "billing",
+            "name": "Billing",
+            "categories": [
+                "integrations",
+                "auth-and-access"
+            ],
+            "description": "A tenant's subscription checked before its pages and writes, through your billing provider.",
+            "docs": "tenancy/billing",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "http-api",
+            "name": "HTTP API",
+            "categories": [
+                "integrations",
+                "developer-tools"
+            ],
+            "description": "Chosen resource operations as JSON over HTTP, with personal access tokens and an OpenAPI document.",
+            "docs": "integrations/http-api",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "mcp-server",
+            "name": "MCP server",
+            "categories": [
+                "integrations",
+                "developer-tools"
+            ],
+            "description": "Chosen records and actions for MCP clients, with private fields kept and a confirmation before a destructive one.",
+            "docs": "integrations/mcp-server",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "oauth",
+            "name": "OAuth server",
+            "categories": [
+                "integrations",
+                "auth-and-access"
+            ],
+            "description": "AI clients connected through the panel's own OAuth server, with PKCE, scoped consent and revocation.",
+            "docs": "integrations/oauth",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        },
+        {
+            "id": "languages",
+            "name": "Languages",
+            "categories": [
+                "localization"
+            ],
+            "description": "Translated messages and typed labels, a choice of languages, and a locale picked for each request.",
+            "docs": "panels/languages",
+            "editions": [
+                "rust",
+                "go"
+            ]
+        }
+    ],
+    "advisories": []
+}
