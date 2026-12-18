@@ -1,0 +1,31 @@
+id = "backup"
+type = "plugin"
+name = "Backup"
+description = "The application's backups on a panel page: each destination's health, its archives to download, and Back up now."
+categories = ["operations"]
+repository = "https://github.com/halogenhq/halogen-backup"
+docs = "https://github.com/halogenhq/halogen-backup#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[editions.rust]
+crate = "halogen-backup"
+
+[editions.go]
+module = "github.com/halogenhq/halogen-backup/go"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The Backups page: the destination's card says Healthy with the newest archive's age and size, above the list of archives"
+
+[[screenshots]]
+name = "backups"
+viewport = "desktop"
+alt = "The Backups page in The Forge: a healthy destination's card, its two archives with their size and age, and Back up now"
+caption = "The Backups page"

@@ -1,0 +1,31 @@
+id = "health"
+type = "plugin"
+name = "Health"
+description = "The application's health checks on a panel page: each check's last result, the last runs, and Run checks."
+categories = ["operations"]
+repository = "https://github.com/halogenhq/halogen-health"
+docs = "https://github.com/halogenhq/halogen-health#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[editions.rust]
+crate = "halogen-health"
+
+[editions.go]
+module = "github.com/halogenhq/halogen-health/go"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The Health page: cards for the database, the cache and the disk space used, above the last runs of the checks"
+
+[[screenshots]]
+name = "health"
+viewport = "desktop"
+alt = "The Health page in The Forge: the database and the cache healthy, the disk 41% used, and three days of runs, one with a warning"
+caption = "The Health page"
