@@ -1,0 +1,39 @@
+id = "operations"
+type = "plugin"
+name = "Operations"
+description = "Queues, failed jobs, batches, workflow runs and the schedule, to watch, retry and cancel from a panel."
+categories = ["operations"]
+repository = "https://github.com/halogenhq/halogen-operations"
+docs = "https://github.com/halogenhq/halogen-operations#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[editions.rust]
+crate = "halogen-operations"
+level = "partial"
+notes = "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go retries them, until Laravel for Rust has a public retry."
+
+[editions.go]
+module = "github.com/halogenhq/halogen-operations/go"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The Batches page: a running export at 40% and a finished send, under the tabs Queues, Failed Jobs, Batches, Workflows and Schedule"
+
+[[screenshots]]
+name = "batches"
+viewport = "desktop"
+alt = "The Batches page in The Forge: a running export of the subscribers at 40% and a finished send of an issue"
+caption = "Batches"
+
+[[screenshots]]
+name = "failed-jobs"
+viewport = "desktop"
+alt = "The Failed Jobs page in The Forge: the job of a reader's email that failed, with its queue, its connection and Retry"
+caption = "Failed jobs"

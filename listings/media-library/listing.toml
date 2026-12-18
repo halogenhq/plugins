@@ -1,0 +1,31 @@
+id = "media-library"
+type = "plugin"
+name = "Media Library"
+description = "Spatie's media library in a panel: a media field, thumbnails in lists and on records, and a page of every file."
+categories = ["fields", "columns-and-entries", "content-and-media"]
+repository = "https://github.com/halogenhq/halogen-media-library"
+docs = "https://github.com/halogenhq/halogen-media-library#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[editions.rust]
+crate = "halogen-media-library"
+
+[editions.go]
+module = "github.com/halogenhq/halogen-media-library/go"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The Photos page: three meetup photos, each with its name, its thumbnail, its owner, its collection and its size"
+
+[[screenshots]]
+name = "photos"
+viewport = "desktop"
+alt = "The media page of The Forge, named Photos: three meetup photos with their thumbnails, owners, collections, sizes and conversions"
+caption = "The media page"
