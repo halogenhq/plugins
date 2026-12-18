@@ -100,7 +100,7 @@ jobs:
 - A module is checked on the Halogen version that its `go.mod` requires, and on each later release that is compatible with it.
 - Each runs on the Laravel that the Halogen release requires, and on the newest patch of that minor.
 - The check fails when no Halogen release fits, since nothing was checked.
-- The application has a user of its own, the plugin's tables and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
+- The application has a user of its own, the plugin's tables, the test kit's database notifications, which a queued action needs, and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
 
 ## Work on the checks
 

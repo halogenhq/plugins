@@ -30,7 +30,7 @@ func everyone() auth.Ability[user] {
 
 func panel() *halogen.Panel[user] {
 	return halogen.NewPanel("admin", everyone).
-		Renderer({{ renderer }}).
+		Renderer({{ renderer }}).{{ notifications }}
 		Plugins(checked.{{ constructor }}[user]())
 }
 
@@ -40,7 +40,7 @@ func client(t *testing.T) *laraveltest.Client {
 		url = "sqlite::memory:"
 	}
 	return laraveltest.New(t, laravel.Options{
-		Drivers:  []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
+		Drivers:  []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},{{ migrations }}
 		Packages: []laravel.Package{panel()},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": url}), laraveltest.RefreshDatabase)
 }

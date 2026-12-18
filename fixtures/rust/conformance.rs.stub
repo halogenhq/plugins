@@ -15,7 +15,7 @@ fn user() -> User {
 
 fn create() -> Application {
     let panel = Panel::new(any_user::<User>)
-        .renderer::<Renderer>()
+        .renderer::<Renderer>(){{ notifications }}
         .plugin::<Checked>();
     let app = plugin_app(env!("CARGO_MANIFEST_DIR"), panel);
     match std::env::var("DATABASE_URL") {

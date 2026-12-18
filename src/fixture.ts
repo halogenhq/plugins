@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import semver from 'semver';
 
 import { goParts, RENDERERS, rustParts, type Target } from './compatibility.ts';
+import type { Edition } from './names.ts';
 
 export type Fixture = Map<string, string>;
 
@@ -39,7 +40,13 @@ export function rustFixture(target: Target, halogen: string, laravel: string, di
         const signed = user
             ? { user, user_value: `<${user} as Default>::default()` }
             : { user: 'halogen::testing::FixtureUser', user_value: 'halogen::testing::FixtureUser::new(1, "Ada")' };
-        files.set(`tests/${id}.rs`, render('rust/conformance.rs', { plugin, renderer, ...signed, id: target.id }));
+        const notifications = hasFixtureNotifications('rust', halogen)
+            ? '\n        .database_notifications::<halogen::testing::FixtureNotification>()'
+            : '';
+        files.set(
+            `tests/${id}.rs`,
+            render('rust/conformance.rs', { plugin, renderer, ...signed, notifications, id: target.id }),
+        );
     }
     return files;
 }
@@ -60,6 +67,7 @@ export function goFixture(target: Target, halogen: string, laravel: string, dire
             }),
         ],
     ]);
+    const notifications = hasFixtureNotifications('go', halogen);
     for (const id of target.renderers) {
         const { path, value } = RENDERERS[id].go;
         const shared = { renderer_import: path, renderer: value, package: target.name, constructor };
@@ -77,11 +85,21 @@ export function goFixture(target: Target, halogen: string, laravel: string, dire
                 ...shared,
                 // The fixture imports the package under a name that none of its own has.
                 user: user ? `type user = checked.${user}` : USER,
+                notifications: notifications ? '\n\t\tDatabaseNotifications(halogentest.FixtureNotifications()).' : '',
+                migrations: notifications ? '\n\t\tMigrations: halogentest.FixtureMigrations,' : '',
                 id: target.id,
             }),
         );
     }
     return files;
+}
+
+// The Halogen whose test kit keeps the notifications that a panel with a queued action shows: crates from 0.5.0, and
+// in Go the commit of main that brought them, which semver orders a later pseudo-version and every tag after.
+const FIXTURE_NOTIFICATIONS = { rust: '0.5.0', go: '0.0.0-20261218000154-83e5ba9893c9' } as const;
+
+export function hasFixtureNotifications(edition: Edition, halogen: string): boolean {
+    return semver.gte(semver.parse(halogen, {}, true).version, FIXTURE_NOTIFICATIONS[edition]);
 }
 
 export function write(root: string, files: Fixture): void {
