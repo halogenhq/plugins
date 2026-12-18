@@ -170,7 +170,7 @@ After the listing is merged, the directory runs the same check each night on eve
 
 ### Check a plugin that needs the host's types
 
-The check's application has a user of its own, the plugin's tables and nothing else of a host. A plugin that asks the host for an ability of its user, or for a resource, exports types for the check that answer it. Its `compatibility.yml` names them.
+The check's application has a user of its own, the plugin's tables, the test kit's database notifications, which a queued action needs, and nothing else of a host. A plugin that asks the host for an ability of its user, or for a resource, exports types for the check that answer it. Its `compatibility.yml` names them.
 
 In Rust, the crate exports a user type that implements `Authenticatable` and the plugin's trait, and `plugin` names it in brackets. The check signs in its `Default`. An alias fills a type parameter with a resource of the crate's own, here `Posts`. A user type of the crate's own needs Halogen 0.5 or later, whose test kit takes any user.
 

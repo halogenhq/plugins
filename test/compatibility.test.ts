@@ -189,6 +189,23 @@ test("a plugin that needs the host's types is checked over its own", () => {
     assert.match(module, /Plugins\(checked\.NewCheck\[user\]\(\)\)/);
 });
 
+test("a fixture's panel shows the test kit's notifications on a Halogen that has them", () => {
+    const rustTest = (halogen: string) =>
+        rustFixture(targetOf(rust), halogen, halogen, '../plugin/rust').get('tests/react.rs') ?? '';
+    assert.match(rustTest('0.5.0'), /^ {8}\.database_notifications::<halogen::testing::FixtureNotification>\(\)$/m);
+    assert.doesNotMatch(rustTest('0.4.0'), /database_notifications/);
+
+    const goTest = (halogen: string) =>
+        goFixture(targetOf(go), halogen, 'v0.4.0', '../plugin/go').get('react/conformance_test.go') ?? '';
+    for (const halogen of ['v0.0.0-20261218000154-83e5ba9893c9', 'v0.0.0-20261219090000-abcdefabcdef', 'v0.5.0']) {
+        assert.match(goTest(halogen), /DatabaseNotifications\(halogentest\.FixtureNotifications\(\)\)\./);
+        assert.match(goTest(halogen), /Migrations: halogentest\.FixtureMigrations,/);
+    }
+    for (const halogen of ['v0.0.0-20261217221847-5f835263aea9', 'v0.4.0']) {
+        assert.doesNotMatch(goTest(halogen), /FixtureNotifications|FixtureMigrations/);
+    }
+});
+
 test('a plugin and a kit run on the engines asked for, and a theme or an icon set on none', () => {
     assert.deepEqual(targetOf({ ...rust, engines: 'postgres, mariadb' }).engines, ['postgres', 'mariadb']);
     assert.deepEqual(targetOf({ ...rust, mode: 'theme', engines: 'postgres' }).engines, []);
