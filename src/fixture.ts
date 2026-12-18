@@ -94,12 +94,14 @@ export function goFixture(target: Target, halogen: string, laravel: string, dire
     return files;
 }
 
-// The Halogen whose test kit keeps the notifications that a panel with a queued action shows: crates from 0.5.0, and
-// in Go the commit of main that brought them, which semver orders a later pseudo-version and every tag after.
-const FIXTURE_NOTIFICATIONS = { rust: '0.5.0', go: '0.0.0-20261218000154-83e5ba9893c9' } as const;
+// The Halogen whose test kit keeps the notifications that a panel with a queued action shows: releases from 0.5.0, and
+// before Go's first tag the commit of main that brought them, whose pseudo-version semver orders by its time.
+const FIXTURE_NOTIFICATIONS = { release: '0.5.0', commit: '0.0.0-20261218000154-83e5ba9893c9' } as const;
 
 export function hasFixtureNotifications(edition: Edition, halogen: string): boolean {
-    return semver.gte(semver.parse(halogen, {}, true).version, FIXTURE_NOTIFICATIONS[edition]);
+    const version = semver.parse(halogen, {}, true);
+    const untagged = edition === 'go' && version.major === 0 && version.minor === 0 && version.patch === 0;
+    return semver.gte(version.version, untagged ? FIXTURE_NOTIFICATIONS.commit : FIXTURE_NOTIFICATIONS.release);
 }
 
 export function write(root: string, files: Fixture): void {
