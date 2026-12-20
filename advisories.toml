@@ -1,4 +1,4 @@
 #:schema ./schema/advisory.schema.json
 
-# The advisories of Halogen plugins, which `halogen:doctor --advisories` reads from this branch in every language.
+# The advisories of Halogen plugins, which `halogen:doctor --advisories` reads from this branch in both editions.
 # CONTRIBUTING.md has the format.
