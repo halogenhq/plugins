@@ -15,7 +15,7 @@
     "properties": {
         "version": {
             "description": "This file's format, raised by a change that a reader notices.",
-            "const": 1
+            "const": 2
         },
         "generated_at": {
             "description": "When the bundle last changed.",
@@ -306,7 +306,7 @@
                 }
             }
         },
-        "Edition": {
+        "Language": {
             "type": "object",
             "additionalProperties": false,
             "required": [
@@ -432,7 +432,7 @@
                 "listed",
                 "cover",
                 "screenshots",
-                "editions",
+                "languages",
                 "changelog",
                 "disclosures",
                 "labels"
@@ -503,15 +503,15 @@
                         "$ref": "#/$defs/Image"
                     }
                 },
-                "editions": {
+                "languages": {
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
                         "rust": {
-                            "$ref": "#/$defs/Edition"
+                            "$ref": "#/$defs/Language"
                         },
                         "go": {
-                            "$ref": "#/$defs/Edition"
+                            "$ref": "#/$defs/Language"
                         }
                     }
                 },
@@ -642,7 +642,7 @@
                 "categories",
                 "description",
                 "docs",
-                "editions"
+                "languages"
             ],
             "properties": {
                 "id": {
@@ -661,10 +661,10 @@
                     "type": "string"
                 },
                 "docs": {
-                    "description": "Its page in each edition's docs.",
+                    "description": "Its page in each language's docs.",
                     "type": "string"
                 },
-                "editions": {
+                "languages": {
                     "type": "array",
                     "items": {
                         "enum": [
@@ -707,7 +707,7 @@
                 "url": {
                     "type": "string"
                 },
-                "editions": {
+                "languages": {
                     "type": "array",
                     "items": {
                         "enum": [

@@ -1,6 +1,6 @@
 {
-    "version": 1,
-    "generated_at": "2026-12-17T13:39:58Z",
+    "version": 2,
+    "generated_at": "2026-12-20T21:12:30Z",
     "listings": [],
     "authors": [],
     "built_in": [
@@ -13,7 +13,7 @@
             ],
             "description": "Writes, action runs and security events, in each record's timeline and on a searchable Activity page.",
             "docs": "resources/activity-log",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -26,7 +26,7 @@
             ],
             "description": "Threads on a record or a page, with replies and mentions that reach only those who may read it.",
             "docs": "realtime/discussions",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -40,7 +40,7 @@
             ],
             "description": "A rich text draft shared live between editors, with their carets, saved through the record's validation.",
             "docs": "realtime/collaborative-editing",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -53,7 +53,7 @@
             ],
             "description": "Who is editing a record and in which field, and their saves merged without losing your unsaved input.",
             "docs": "realtime/presence",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -67,7 +67,7 @@
             ],
             "description": "A list's query and columns kept by name, a default for each user, and views shared through a policy.",
             "docs": "tables/saved-views",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -81,7 +81,7 @@
             ],
             "description": "A second list of a resource, with its own table, query and URL, behind the resource's policy and scope.",
             "docs": "resources/lenses",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -95,7 +95,7 @@
             ],
             "description": "Spreadsheet columns mapped to a resource, validated as its forms are, and imported in a resumable queue.",
             "docs": "resources/imports",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -109,7 +109,7 @@
             ],
             "description": "Matching or selected records to CSV, a workbook or a format of your own, with queued downloads.",
             "docs": "resources/exports",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -122,7 +122,7 @@
             ],
             "description": "Every resource's records and your own sources, searched from the command palette within each one's scope.",
             "docs": "resources/global-search",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -136,7 +136,7 @@
             ],
             "description": "Records, pages and Create from the keyboard, with shortcuts that each user can see or turn off.",
             "docs": "panels/command-palette",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -149,7 +149,7 @@
             ],
             "description": "Messages kept behind a bell, delivered at once or through a queue, and the read ones pruned.",
             "docs": "notifications/database",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -162,7 +162,7 @@
             ],
             "description": "An action taken back from its toast: its changed fields restored, or another action that reverses it.",
             "docs": "actions/undo",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -175,7 +175,7 @@
             ],
             "description": "A record's values edited in its table's cells, under the form's rules, the policy and the version check.",
             "docs": "tables/editable-cells",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -188,7 +188,7 @@
             ],
             "description": "Unsaved form values recovered, and an Edit page saved as the user types, with validation and its version.",
             "docs": "forms/drafts-and-autosave",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -202,7 +202,7 @@
             ],
             "description": "HTML or TipTap JSON, edited with a toolbar that you configure.",
             "docs": "forms/rich-editor",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -216,7 +216,7 @@
             ],
             "description": "Markdown edited with a toolbar and image uploads.",
             "docs": "forms/markdown-editor",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -230,7 +230,7 @@
             ],
             "description": "Source text or a JSON value, with line numbers and syntax highlighting.",
             "docs": "forms/code-editor",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -243,7 +243,7 @@
             ],
             "description": "Trends, grouped totals and datasets of your own, with typed filters and an accessible table of the data.",
             "docs": "widgets/charts",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -256,7 +256,7 @@
             ],
             "description": "An authenticator code, an emailed code, a passkey or a factor of your own after the password.",
             "docs": "users-and-access/mfa",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -270,7 +270,7 @@
             ],
             "description": "Provider buttons on the login page, matched to existing staff accounts before the panel's access check.",
             "docs": "users-and-access/social-login",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -283,7 +283,7 @@
             ],
             "description": "Staff acting as another user for support, with the acting identity shown until it ends.",
             "docs": "users-and-access/impersonation",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -296,7 +296,7 @@
             ],
             "description": "Each request reads and writes within its tenant, by membership, ownership and policies, on a path or a domain.",
             "docs": "tenancy/index",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -310,7 +310,7 @@
             ],
             "description": "A tenant's subscription checked before its pages and writes, through your billing provider.",
             "docs": "tenancy/billing",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -324,7 +324,7 @@
             ],
             "description": "Chosen resource operations as JSON over HTTP, with personal access tokens and an OpenAPI document.",
             "docs": "integrations/http-api",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -338,7 +338,7 @@
             ],
             "description": "Chosen records and actions for MCP clients, with private fields kept and a confirmation before a destructive one.",
             "docs": "integrations/mcp-server",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -352,7 +352,7 @@
             ],
             "description": "AI clients connected through the panel's own OAuth server, with PKCE, scoped consent and revocation.",
             "docs": "integrations/oauth",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
@@ -365,7 +365,7 @@
             ],
             "description": "Translated messages and typed labels, a choice of languages, and a locale picked for each request.",
             "docs": "panels/languages",
-            "editions": [
+            "languages": [
                 "rust",
                 "go"
             ]
