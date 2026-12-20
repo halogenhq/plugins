@@ -7,14 +7,14 @@ import type { Listing } from '../src/toml.ts';
 import { GO, listingOf, missing, ok, published, registriesOf, type Answer } from './support.ts';
 
 const WORKFLOW = 'https://api.github.com/repos/acme/halogen-link-checker/contents/.github/workflows/compatibility.yml';
-const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v1';
+const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v2';
 
 function workflow(...jobs: string[]): string {
     return `name: compatibility\non:\n  pull_request:\njobs:\n${jobs.join('')}`;
 }
 
-function job(name: string, language: string, path: string, plugin: string, input = 'language'): string {
-    return `  ${name}:\n    uses: ${CHECK}\n    with:\n      ${input}: ${language}\n      package: ${path}\n      plugin: ${plugin}\n`;
+function job(name: string, language: string, path: string, plugin: string): string {
+    return `  ${name}:\n    uses: ${CHECK}\n    with:\n      language: ${language}\n      package: ${path}\n      plugin: ${plugin}\n`;
 }
 
 const called = workflow(
@@ -86,13 +86,6 @@ test('an abandoned listing is left alone, and each type is checked in its mode',
 test("a Go constructor over the plugin's own user type is read from the workflow", () => {
     const plugin = 'linkchecker.New[linkchecker.CheckUser]';
     assert.equal(callOf(workflow(job('go', 'go', GO, plugin)), GO)?.plugin, plugin);
-});
-
-test('a workflow that Halogen 0.4 generated is read by its package', () => {
-    const generated = workflow(
-        job('rust', 'rust', 'halogen-link-checker', 'halogen_link_checker::LinkChecker', 'edition'),
-    );
-    assert.equal(callOf(generated, 'halogen-link-checker')?.plugin, 'halogen_link_checker::LinkChecker');
 });
 
 test("only a call of the directory's check for the package counts", () => {

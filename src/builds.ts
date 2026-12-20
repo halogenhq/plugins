@@ -64,7 +64,7 @@ export async function planBuilds(
     return { builds, problems };
 }
 
-// A crate's name is never a module's path, so the package alone finds the job, whichever name its language input has.
+// A crate's name is never a module's path, so the package alone finds the job.
 export function callOf(workflow: string, name: string): { plugin: string; renderers: string } | undefined {
     let jobs: unknown;
     try {

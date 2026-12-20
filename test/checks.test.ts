@@ -8,7 +8,7 @@ import { GO, listingOf, missing, ok, published, registriesOf, type Answer } from
 
 const REPOSITORY = 'https://api.github.com/repos/acme/halogen-link-checker';
 const WORKFLOW = `${REPOSITORY}/contents/.github/workflows/compatibility.yml`;
-const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v1';
+const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v2';
 const NOW = new Date('2026-12-17T03:00:00Z');
 
 function line(vers: string, deps: { name: string; req: string }[] = []): string {

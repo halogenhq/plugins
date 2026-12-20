@@ -1,4 +1,4 @@
-# The check that a plugin's own CI and this directory share. A caller names it at `@v1`.
+# The check that a plugin's own CI and this directory share. A caller names it at `@v2`.
 name: compatibility
 
 on:
@@ -7,11 +7,7 @@ on:
       language:
         description: '`rust` or `go`.'
         type: string
-        default: ''
-      edition:
-        description: What Halogen 0.4's generators pass for `language`.
-        type: string
-        default: ''
+        required: true
       package:
         description: The crate, the module's path, or a kit's repository as `owner/name`.
         type: string
@@ -54,11 +50,11 @@ permissions:
 
 # A called workflow sees its caller's name and ref, so a group of those would cancel the caller itself.
 concurrency:
-  group: compatibility-${{ github.run_id }}-${{ inputs.language || inputs.edition }}-${{ inputs.package }}-${{ inputs.version }}-${{ inputs.halogen }}-${{ inputs.laravel }}
+  group: compatibility-${{ github.run_id }}-${{ inputs.language }}-${{ inputs.package }}-${{ inputs.version }}-${{ inputs.halogen }}-${{ inputs.laravel }}
   cancel-in-progress: false
 
 env:
-  LANGUAGE: ${{ inputs.language || inputs.edition }}
+  LANGUAGE: ${{ inputs.language }}
   PACKAGE: ${{ inputs.package }}
   PLUGIN: ${{ inputs.plugin }}
   RENDERERS: ${{ inputs.renderers }}
@@ -175,10 +171,10 @@ jobs:
         if: ${{ inputs.mode != 'kit' }}
         run: node directory/src/bin/fixture.ts
 
-      - if: ${{ env.LANGUAGE == 'rust' }}
+      - if: ${{ inputs.language == 'rust' }}
         run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: ${{ env.LANGUAGE == 'go' }}
+        if: ${{ inputs.language == 'go' }}
         with:
           go-version: stable
           cache: false

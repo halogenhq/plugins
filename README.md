@@ -71,13 +71,13 @@ permissions:
 
 jobs:
   rust:
-    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v1
+    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v2
     with:
       language: rust
       package: halogen-link-checker
       plugin: halogen_link_checker::LinkChecker
   go:
-    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v1
+    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v2
     with:
       language: go
       package: github.com/acme/halogen-link-checker/go
@@ -87,7 +87,6 @@ jobs:
 | Input | Value |
 |---|---|
 | `language` | `rust` or `go` |
-| `edition` | What Halogen 0.4's generators pass for `language` |
 | `package` | The crate, the module's path, or a kit's repository as `owner/name` |
 | `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument. `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` and `linkchecker.New[linkchecker.CheckUser]` check it over a user type of the package's own. A theme's type or constructor. None for a kit |
 | `renderers` | The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it |
@@ -102,6 +101,8 @@ jobs:
 - Each runs on the Laravel that the Halogen release requires, and on the newest patch of that minor.
 - The check fails when no Halogen release fits, since nothing was checked.
 - The application has a user of its own, the plugin's tables, the test kit's database notifications, which a queued action needs, and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
+
+A workflow at `@v1`, as Halogen 0.4's `make:halogen-plugin` writes it, names the language with `edition:`. To move it to `@v2`, change the ref and rename `edition:` to `language:`.
 
 ## Work on the checks
 
