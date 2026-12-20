@@ -13,8 +13,8 @@ function workflow(...jobs: string[]): string {
     return `name: compatibility\non:\n  pull_request:\njobs:\n${jobs.join('')}`;
 }
 
-function job(name: string, edition: string, path: string, plugin: string): string {
-    return `  ${name}:\n    uses: ${CHECK}\n    with:\n      edition: ${edition}\n      package: ${path}\n      plugin: ${plugin}\n`;
+function job(name: string, language: string, path: string, plugin: string, input = 'language'): string {
+    return `  ${name}:\n    uses: ${CHECK}\n    with:\n      ${input}: ${language}\n      package: ${path}\n      plugin: ${plugin}\n`;
 }
 
 const called = workflow(
@@ -37,14 +37,14 @@ test("each package's latest release is built as its own workflow asks", async ()
     assert.deepEqual(problems, []);
     assert.deepEqual(builds, [
         {
-            edition: 'rust',
+            language: 'rust',
             package: 'halogen-link-checker',
             plugin: 'halogen_link_checker::LinkChecker',
             renderers: '',
             version: '0.2.0',
             mode: 'plugin',
         },
-        { edition: 'go', package: GO, plugin: 'linkchecker.New', renderers: '', version: 'v0.2.1', mode: 'plugin' },
+        { language: 'go', package: GO, plugin: 'linkchecker.New', renderers: '', version: 'v0.2.1', mode: 'plugin' },
     ]);
 });
 
@@ -56,7 +56,7 @@ test('a package without the workflow, or with an input that is more than a name,
         /has no \.github\/workflows\/compatibility\.yml/,
     );
     const injected = workflow(job('rust', 'rust', 'halogen-link-checker', '"a::B; fn x() {}"'));
-    const listing = listingOf({ editions: { rust: { crate: 'halogen-link-checker' } } });
+    const listing = listingOf({ languages: { rust: { crate: 'halogen-link-checker' } } });
     const { builds, problems } = await plan(listing, { [WORKFLOW]: ok(injected) });
     assert.equal(builds.length, 0);
     assert.match(problems.map(({ message }) => message).join(), /`plugin` is a path such as/);
@@ -70,7 +70,7 @@ test('an abandoned listing is left alone, and each type is checked in its mode',
         ['theme', 'theme'],
     );
     const starter = 'https://github.com/acme/newsroom-starter';
-    const kit = listingOf({ type: 'kit', editions: { rust: { starter }, go: { starter: `${starter}-go` } } });
+    const kit = listingOf({ type: 'kit', languages: { rust: { starter }, go: { starter: `${starter}-go` } } });
     const { builds } = await plan(kit, {
         'https://api.github.com/repos/acme/newsroom-starter': ok({
             full_name: 'acme/newsroom-starter',
@@ -79,19 +79,26 @@ test('an abandoned listing is left alone, and each type is checked in its mode',
         'https://api.github.com/repos/acme/newsroom-starter-go': missing,
     });
     assert.deepEqual(builds, [
-        { edition: 'rust', package: 'acme/newsroom-starter', plugin: '', renderers: '', version: '', mode: 'kit' },
+        { language: 'rust', package: 'acme/newsroom-starter', plugin: '', renderers: '', version: '', mode: 'kit' },
     ]);
 });
 
 test("a Go constructor over the plugin's own user type is read from the workflow", () => {
     const plugin = 'linkchecker.New[linkchecker.CheckUser]';
-    assert.equal(callOf(workflow(job('go', 'go', GO, plugin)), 'go', GO)?.plugin, plugin);
+    assert.equal(callOf(workflow(job('go', 'go', GO, plugin)), GO)?.plugin, plugin);
+});
+
+test('a workflow that Halogen 0.4 generated is read by its package', () => {
+    const generated = workflow(
+        job('rust', 'rust', 'halogen-link-checker', 'halogen_link_checker::LinkChecker', 'edition'),
+    );
+    assert.equal(callOf(generated, 'halogen-link-checker')?.plugin, 'halogen_link_checker::LinkChecker');
 });
 
 test("only a call of the directory's check for the package counts", () => {
-    assert.equal(callOf(called, 'rust', 'halogen-other'), undefined);
-    assert.equal(callOf(called.replaceAll('halogenhq/plugins', 'eve/plugins'), 'go', GO), undefined);
-    assert.equal(callOf('jobs: [', 'go', GO), undefined);
-    assert.equal(callOf('', 'go', GO), undefined);
-    assert.equal(callOf('jobs:\n  a:\n  b: 1\n', 'go', GO), undefined);
+    assert.equal(callOf(called, 'halogen-other'), undefined);
+    assert.equal(callOf(called.replaceAll('halogenhq/plugins', 'eve/plugins'), GO), undefined);
+    assert.equal(callOf('jobs: [', GO), undefined);
+    assert.equal(callOf('', GO), undefined);
+    assert.equal(callOf('jobs:\n  a:\n  b: 1\n', GO), undefined);
 });

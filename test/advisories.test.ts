@@ -29,22 +29,22 @@ test("the repository's own file and the guide's advisory are valid", () => {
     assert.deepEqual(problemsOf(exampleAdvisory), []);
 });
 
-test('one entry for each edition shares an ID', () => {
-    const rust = entry({ editions: '["rust"]' });
-    const go = entry({ editions: '["go"]', affected: '[{ fixed = "0.2.5" }]' });
+test('one entry for each language shares an ID', () => {
+    const rust = entry({ languages: '["rust"]' });
+    const go = entry({ languages: '["go"]', affected: '[{ fixed = "0.2.5" }]' });
     assert.deepEqual(problemsOf(rust, go), []);
-    assert.deepEqual(problemsOf(rust, rust), ['HALOGEN-2026-0001 has more than one entry for the rust edition']);
+    assert.deepEqual(problemsOf(rust, rust), ['HALOGEN-2026-0001 has more than one entry for `rust`']);
 });
 
-test('an entry without editions covers both', () => {
-    assert.deepEqual(problemsOf(entry(), entry({ editions: '["go"]' })), [
-        'HALOGEN-2026-0001 has more than one entry for the go edition',
+test('an entry without languages covers every one', () => {
+    assert.deepEqual(problemsOf(entry(), entry({ languages: '["go"]' })), [
+        'HALOGEN-2026-0001 has more than one entry for `go`',
     ]);
 });
 
 test('the entries of an ID name one plugin', () => {
-    const other = entry({ editions: '["go"]', plugin: '"other"' });
-    assert.deepEqual(problemsOf(entry({ editions: '["rust"]' }), other), [
+    const other = entry({ languages: '["go"]', plugin: '"other"' });
+    assert.deepEqual(problemsOf(entry({ languages: '["rust"]' }), other), [
         'HALOGEN-2026-0001 names more than one plugin',
     ]);
 });
@@ -78,7 +78,7 @@ test('an ID, a severity and an https URL are what the doctors show', () => {
     assert.notDeepEqual(problemsOf(entry({ id: '"HALOGEN-2026-1"' })), []);
     assert.notDeepEqual(problemsOf(entry({ severity: '"severe"' })), []);
     assert.notDeepEqual(problemsOf(entry({ url: '"http://acme.example.com"' })), []);
-    assert.notDeepEqual(problemsOf(entry({ editions: '[]' })), []);
+    assert.notDeepEqual(problemsOf(entry({ languages: '[]' })), []);
     assert.notDeepEqual(problemsOf(entry({ affected: '[]' })), []);
     assert.notDeepEqual(problemsOf(entry({ cvss: '9.8' })), []);
 });

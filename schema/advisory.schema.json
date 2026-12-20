@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "advisories.toml",
-    "description": "The advisories that `halogen:doctor --advisories` reads in both editions.",
+    "description": "The advisories that `halogen:doctor --advisories` reads in every language.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
@@ -17,7 +17,7 @@
             "required": ["id", "plugin", "summary", "severity", "url", "affected"],
             "properties": {
                 "id": {
-                    "description": "HALOGEN, the year and a number. Entries share an ID only when each is for another edition.",
+                    "description": "HALOGEN, the year and a number. Entries share an ID only when each is for another language.",
                     "type": "string",
                     "pattern": "^HALOGEN-20[0-9]{2}-[0-9]{4}$"
                 },
@@ -40,8 +40,8 @@
                     "maxLength": 500,
                     "pattern": "^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(/[^\\s\\p{Cc}<>\"`]*)?$"
                 },
-                "editions": {
-                    "description": "The editions whose packages it affects, both by default.",
+                "languages": {
+                    "description": "The languages whose packages it affects, every one by default.",
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,

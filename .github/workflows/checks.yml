@@ -55,7 +55,7 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.checks) }}
     uses: $/.github/workflows/compatibility.yml
     with:
-      edition: ${{ matrix.edition }}
+      language: ${{ matrix.language }}
       package: ${{ matrix.package }}
       plugin: ${{ matrix.plugin }}
       renderers: ${{ matrix.renderers }}

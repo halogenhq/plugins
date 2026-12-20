@@ -4,10 +4,14 @@ name: compatibility
 on:
   workflow_call:
     inputs:
-      edition:
+      language:
         description: '`rust` or `go`.'
         type: string
-        required: true
+        default: ''
+      edition:
+        description: What Halogen 0.4's generators pass for `language`.
+        type: string
+        default: ''
       package:
         description: The crate, the module's path, or a kit's repository as `owner/name`.
         type: string
@@ -41,7 +45,7 @@ on:
         type: string
         default: ''
       record:
-        description: The name that checks.yml uploads each result under, `<id>.<edition>`. Nothing is uploaded without it.
+        description: The name that checks.yml uploads each result under, `<id>.<language>`. Nothing is uploaded without it.
         type: string
         default: ''
 
@@ -50,11 +54,11 @@ permissions:
 
 # A called workflow sees its caller's name and ref, so a group of those would cancel the caller itself.
 concurrency:
-  group: compatibility-${{ github.run_id }}-${{ inputs.edition }}-${{ inputs.package }}-${{ inputs.version }}-${{ inputs.halogen }}-${{ inputs.laravel }}
+  group: compatibility-${{ github.run_id }}-${{ inputs.language || inputs.edition }}-${{ inputs.package }}-${{ inputs.version }}-${{ inputs.halogen }}-${{ inputs.laravel }}
   cancel-in-progress: false
 
 env:
-  EDITION: ${{ inputs.edition }}
+  LANGUAGE: ${{ inputs.language || inputs.edition }}
   PACKAGE: ${{ inputs.package }}
   PLUGIN: ${{ inputs.plugin }}
   RENDERERS: ${{ inputs.renderers }}
@@ -171,10 +175,10 @@ jobs:
         if: ${{ inputs.mode != 'kit' }}
         run: node directory/src/bin/fixture.ts
 
-      - if: ${{ inputs.edition == 'rust' }}
+      - if: ${{ env.LANGUAGE == 'rust' }}
         run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: ${{ inputs.edition == 'go' }}
+        if: ${{ env.LANGUAGE == 'go' }}
         with:
           go-version: stable
           cache: false

@@ -13,7 +13,7 @@ import { mediaOf, type Directory } from './directory.ts';
 import { crateFacts, moduleFacts, type CrateFacts, type ModuleFacts } from './facts.ts';
 import type { Files } from './files.ts';
 import { MEDIA } from './image.ts';
-import type { Edition } from './names.ts';
+import { LANGUAGES, type Language } from './names.ts';
 import { githubSlug, type Registries } from './registries.ts';
 import { directorySchema, problemsOf, schemas } from './schemas.ts';
 import type { Advisory, Author, BuiltIn, Crate, Listing, Module, Starter } from './toml.ts';
@@ -51,8 +51,8 @@ export interface Check {
     checked_at: string;
 }
 
-// `checks.json`: every run of the directory's check, by listing and edition.
-export type Checks = Record<string, Partial<Record<Edition, Check[]>>>;
+// `checks.json`: every run of the directory's check, by listing and language.
+export type Checks = Record<string, Partial<Record<Language, Check[]>>>;
 
 export interface Readme {
     path: string;
@@ -60,7 +60,7 @@ export interface Readme {
     images: string | null;
 }
 
-export interface IndexEdition {
+export interface IndexLanguage {
     kind: 'crate' | 'module' | 'starter';
     package: string;
     install: string | null;
@@ -95,7 +95,7 @@ export interface IndexListing {
     listed: string;
     cover: Image;
     screenshots: Image[];
-    editions: Partial<Record<Edition, IndexEdition>>;
+    languages: Partial<Record<Language, IndexLanguage>>;
     changelog: string | null;
     disclosures: Listing['disclosures'];
     theme?: { contract: number };
@@ -112,8 +112,10 @@ export interface IndexAuthor {
     avatar: string | null;
 }
 
+const VERSION = 2;
+
 export interface Index {
-    version: 1;
+    version: typeof VERSION;
     generated_at: string;
     listings: IndexListing[];
     authors: IndexAuthor[];
@@ -145,7 +147,7 @@ export async function publish(sources: Sources, registries: Registries): Promise
 }
 
 // A release's state, from a registry or from the last bundle.
-type Releases = Pick<IndexEdition, 'latest' | 'releases'>;
+type Releases = Pick<IndexLanguage, 'latest' | 'releases'>;
 
 class Publisher {
     private readonly sources: Sources;
@@ -159,7 +161,9 @@ class Publisher {
         this.sources = sources;
         this.registries = registries;
         const previous = sources.previous.get('index.json');
-        this.before = previous && (JSON.parse(previous.toString('utf8')) as Index);
+        const before = previous && (JSON.parse(previous.toString('utf8')) as Index);
+        // A bundle of another format has its values under other keys, so none of them is kept.
+        this.before = before?.version === VERSION ? before : undefined;
         this.today = sources.now.toISOString().slice(0, 10);
     }
 
@@ -181,7 +185,7 @@ class Publisher {
         this.json('index.schema.json', directorySchema);
 
         const index: Index = {
-            version: 1,
+            version: VERSION,
             generated_at: this.sources.now.toISOString().replace(/\.\d+Z$/, 'Z'),
             listings,
             authors,
@@ -212,21 +216,21 @@ class Publisher {
         const repository = slug
             ? await this.attempt(`${slug}'s stars`, () => this.registries.repository(slug))
             : { ok: true as const, value: undefined };
-        const editions: Partial<Record<Edition, IndexEdition>> = {};
+        const languages: Partial<Record<Language, IndexLanguage>> = {};
         const refs: string[] = [];
         const owners: string[] = [];
         let kept = false;
-        for (const edition of ['rust', 'go'] as const) {
-            const own = listing.editions[edition];
+        for (const language of LANGUAGES) {
+            const own = listing.languages[language];
             if (own) {
-                const built = await this.edition(listing, edition, own, before?.editions[edition]);
-                editions[edition] = built.edition;
+                const built = await this.inLanguage(listing, language, own, before?.languages[language]);
+                languages[language] = built.entry;
                 refs.push(...(built.ref ? [built.ref] : []));
                 owners.push(...(built.owners ?? []));
                 kept ||= built.kept === true;
             }
         }
-        const states = Object.entries(editions) as [Edition, Releases][];
+        const states = Object.entries(languages) as [Language, Releases][];
         const archived = repository.ok ? repository.value?.archived === true : before?.labels.includes('archived');
         return {
             id: listing.id,
@@ -239,14 +243,14 @@ class Publisher {
             official: kept ? (before?.official ?? false) : isOfficial(listing, owners),
             repository: listing.repository,
             docs: listing.docs,
-            licence: Object.values(editions).find(({ licence }) => licence)?.licence ?? null,
+            licence: Object.values(languages).find(({ licence }) => licence)?.licence ?? null,
             price: listing.price,
             stars: repository.ok
                 ? { value: repository.value?.stargazers_count ?? null, as_of: this.today }
                 : (before?.stars ?? { value: null, as_of: null }),
             listed: this.sources.listed(listing.id) ?? before?.listed ?? this.today,
             ...this.media(listing),
-            editions,
+            languages,
             changelog: await this.changelog(listing, slug, refs[0], before),
             disclosures: listing.disclosures,
             ...(listing.theme && { theme: listing.theme }),
@@ -282,25 +286,25 @@ class Publisher {
         };
     }
 
-    private async edition(
+    private async inLanguage(
         listing: Listing,
-        edition: Edition,
+        language: Language,
         own: Crate | Module | Starter,
-        before: IndexEdition | undefined,
-    ): Promise<{ edition: IndexEdition; ref?: string; owners?: string[]; kept?: true }> {
+        before: IndexLanguage | undefined,
+    ): Promise<{ entry: IndexLanguage; ref?: string; owners?: string[]; kept?: true }> {
         const shared = {
             ...(own.level && { level: own.level }),
             ...(own.notes && { notes: own.notes }),
         };
         if ('starter' in own) {
-            return { edition: { ...(await this.starter(listing, edition, own.starter, before)), ...shared } };
+            return { entry: { ...(await this.starter(listing, language, own.starter, before)), ...shared } };
         }
         const crate = 'crate' in own;
         const name = crate ? own.crate : own.module;
         const facts = await this.attempt<CrateFacts | ModuleFacts | null>(`${name}'s releases`, () =>
             crate ? crateFacts(this.registries, name) : moduleFacts(this.registries, name),
         );
-        const base: IndexEdition = {
+        const base: IndexLanguage = {
             kind: crate ? 'crate' : 'module',
             package: name,
             install: crate ? `cargo add ${name}` : `go get ${name}`,
@@ -320,11 +324,11 @@ class Publisher {
         if (!facts.ok) {
             // The release and its README stay what the last bundle had, and the checks are today's.
             this.keep(before?.readme?.path);
-            const checks = checksOf(this.sources.checks[listing.id]?.[edition] ?? [], before?.latest ?? null);
-            return { edition: { ...base, ...before, ...shared, checks }, kept: true };
+            const checks = checksOf(this.sources.checks[listing.id]?.[language] ?? [], before?.latest ?? null);
+            return { entry: { ...base, ...before, ...shared, checks }, kept: true };
         }
         if (!facts.value) {
-            return { edition: base };
+            return { entry: base };
         }
         const found = facts.value;
         const versions: Release[] =
@@ -347,9 +351,9 @@ class Publisher {
             () => (crate ? this.registries.crateRecentDownloads(name) : this.registries.goImporters(name)),
             before?.usage,
         );
-        const readme = latest ? await this.readme(listing.id, edition, name, latest, before) : undefined;
+        const readme = latest ? await this.readme(listing.id, language, name, latest, before) : undefined;
         return {
-            edition: {
+            entry: {
                 ...base,
                 public: true,
                 latest,
@@ -357,7 +361,7 @@ class Publisher {
                 usage,
                 licence: 'crate' in found ? found.license : found.licenses.join(' AND ') || null,
                 readme: readme?.readme ?? null,
-                checks: checksOf(this.sources.checks[listing.id]?.[edition] ?? [], latest),
+                checks: checksOf(this.sources.checks[listing.id]?.[language] ?? [], latest),
             },
             ...(readme?.ref && { ref: readme.ref }),
             owners: 'crate' in found ? found.owners : [],
@@ -367,13 +371,13 @@ class Publisher {
     // A kit's application: its repository on GitHub, with no registry and no release.
     private async starter(
         listing: Listing,
-        edition: Edition,
+        language: Language,
         url: string,
-        before: IndexEdition | undefined,
-    ): Promise<IndexEdition> {
+        before: IndexLanguage | undefined,
+    ): Promise<IndexLanguage> {
         const slug = githubSlug(url);
         const repository = slug ? await this.attempt(url, () => this.registries.repository(slug)) : undefined;
-        const base: IndexEdition = {
+        const base: IndexLanguage = {
             kind: 'starter',
             package: url,
             install: null,
@@ -385,7 +389,7 @@ class Publisher {
             usage: { value: null, as_of: null },
             licence: null,
             readme: null,
-            checks: checksOf(this.sources.checks[listing.id]?.[edition] ?? [], null),
+            checks: checksOf(this.sources.checks[listing.id]?.[language] ?? [], null),
         };
         if (!slug || !repository?.ok) {
             this.keep(before?.readme?.path);
@@ -394,7 +398,7 @@ class Publisher {
         if (!repository.value) {
             return base;
         }
-        const path = `readmes/${listing.id}/${edition}.md`;
+        const path = `readmes/${listing.id}/${language}.md`;
         const markdown = await this.attempt(`${url}'s README`, () => this.registries.repositoryReadme(slug));
         if (markdown.ok && markdown.value !== undefined) {
             this.files.set(path, Buffer.from(markdown.value));
@@ -413,14 +417,14 @@ class Publisher {
     // The README that the released package carries, and the commit it was released from.
     private async readme(
         id: string,
-        edition: Edition,
+        language: Language,
         name: string,
         version: string,
-        before: IndexEdition | undefined,
+        before: IndexLanguage | undefined,
     ): Promise<{ readme?: Readme; ref?: string } | undefined> {
-        const path = `readmes/${id}/${edition}.md`;
+        const path = `readmes/${id}/${language}.md`;
         const found = await this.attempt(`${name} ${version}'s README`, async () => {
-            if (edition === 'rust') {
+            if (language === 'rust') {
                 const archive = await this.registries.crateArchive(name, version);
                 const release = await this.registries.crateRelease(name, version);
                 const read = archive && crateReadme(archive, name, version);
@@ -567,7 +571,7 @@ export function moduleReadme(archive: Buffer, module: string, version: string): 
     return found && new TextDecoder().decode(found);
 }
 
-// The runs of the release, or of the newest one that was checked when the edition has no release, newest Halogen
+// The runs of the release, or of the newest one that was checked when the package has no release, newest Halogen
 // first.
 function checksOf(runs: Check[], latest: string | null): Check[] {
     const newest = runs.toSorted((one, other) => other.checked_at.localeCompare(one.checked_at))[0];
@@ -591,9 +595,8 @@ function compareVersions(one: string, other: string): number {
 // Every crate has the `halogenhq` organization's team among its owners on crates.io, and every module and starter is
 // under the organization's paths.
 export function isOfficial(listing: Listing, owners: string[]): boolean {
-    const { rust, go } = listing.editions;
     const ours = (path: string) => /^(https:\/\/)?(github\.com\/halogenhq|halogenhq\.dev)\//.test(path);
-    const sources = [rust, go].flatMap((own) => (own ? [own] : []));
+    const sources = LANGUAGES.flatMap((language) => listing.languages[language] ?? []);
     return (
         sources.length > 0 &&
         sources.every((own) =>
@@ -607,16 +610,18 @@ export function isOfficial(listing: Listing, owners: string[]): boolean {
 export function labelsOf(
     listing: Listing,
     archived: boolean,
-    editions: [Edition, Releases][],
+    languages: [Language, Releases][],
     halogen: HalogenReleases,
     advisories: Advisory[],
 ): Label[] {
     const open = advisories.some(
         (advisory) =>
             advisory.plugin === listing.id &&
-            editions.some(
-                ([edition, { latest }]) =>
-                    latest !== null && (advisory.editions ?? [edition]).includes(edition) && affects(advisory, latest),
+            languages.some(
+                ([language, { latest }]) =>
+                    latest !== null &&
+                    (advisory.languages ?? [language]).includes(language) &&
+                    affects(advisory, latest),
             ),
     );
     const labels: Label[] = [];
@@ -626,7 +631,7 @@ export function labelsOf(
     if (archived) {
         labels.push('archived');
     }
-    if (editions.some(([, { releases }]) => newestOf(releases)?.withdrawn)) {
+    if (languages.some(([, { releases }]) => newestOf(releases)?.withdrawn)) {
         labels.push('yanked');
     }
     if (open) {
@@ -634,7 +639,7 @@ export function labelsOf(
     }
     if (
         isUnmaintained(
-            editions.map(([, releases]) => releases),
+            languages.map(([, releases]) => releases),
             halogen,
         )
     ) {
@@ -654,7 +659,7 @@ function minorOf(version: string): string {
 // The first release of each of Halogen's minors, newest first.
 function minorsByDate(halogen: HalogenReleases): { minor: string; published: number }[] {
     const first = new Map<string, number>();
-    for (const { version, published } of [...halogen.rust, ...halogen.go]) {
+    for (const { version, published } of LANGUAGES.flatMap((language) => halogen[language])) {
         const at = published ? Date.parse(published) : Number.NaN;
         const minor = minorOf(version);
         if (!Number.isNaN(at) && at < (first.get(minor) ?? Infinity)) {
@@ -666,9 +671,9 @@ function minorsByDate(halogen: HalogenReleases): { minor: string; published: num
         .sort((one, other) => other.published - one.published);
 }
 
-// When the newest of the editions' latest releases came out.
-function lastRelease(editions: Releases[]): number | undefined {
-    const dates = editions.flatMap(({ latest, releases }) => {
+// When the newest of the packages' latest releases came out.
+function lastRelease(packages: Releases[]): number | undefined {
+    const dates = packages.flatMap(({ latest, releases }) => {
         const published = releases.find(({ version }) => version === latest)?.published;
         return published ? [Date.parse(published)] : [];
     });
@@ -676,8 +681,8 @@ function lastRelease(editions: Releases[]): number | undefined {
 }
 
 // No release across two of Halogen's minors.
-function isUnmaintained(editions: Releases[], halogen: HalogenReleases): boolean {
-    const last = lastRelease(editions);
+function isUnmaintained(packages: Releases[], halogen: HalogenReleases): boolean {
+    const last = lastRelease(packages);
     const minors = minorsByDate(halogen);
     return last !== undefined && minors.length >= 2 && last < minors[1]!.published;
 }

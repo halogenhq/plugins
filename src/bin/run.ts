@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { ENGINES, LARAVEL, targetOfRun, type EngineId, type Target } from '../compatibility.ts';
 import { resultOf } from '../checks.ts';
+import type { Language } from '../names.ts';
 import { HALOGEN } from '../packages.ts';
 import { fail, variable } from '../report.ts';
 
@@ -38,7 +39,7 @@ try {
 function fixture(target: Target, halogen: string, laravel: string): Results {
     const cwd = variable('FIXTURE_ROOT');
     const env: Record<string, string> = {};
-    if (target.edition === 'go') {
+    if (target.language === 'go') {
         must('go', ['mod', 'tidy'], cwd);
         // Another module of the plugin's can raise the version that Go selects.
         for (const [module, wanted] of [
@@ -55,7 +56,7 @@ function fixture(target: Target, halogen: string, laravel: string): Results {
         must('cargo', ['test', '--no-run'], cwd);
     }
     const test = (extra: Record<string, string>) =>
-        target.edition === 'go'
+        target.language === 'go'
             ? run('go', ['test', '-count=1', './...'], cwd, { ...env, ...extra })
             : run('cargo', ['test', '--no-fail-fast'], cwd, extra);
     if (target.mode === 'theme') {
@@ -74,8 +75,8 @@ async function kit(target: Target): Promise<Results> {
         must('npm', ['ci'], cwd);
         must('npm', ['run', 'build'], cwd);
     }
-    const binary = target.edition === 'go' ? ['./app'] : ['cargo', 'run', '--quiet', '--'];
-    if (target.edition === 'go') {
+    const binary = { rust: ['cargo', 'run', '--quiet', '--'], go: ['./app'] }[target.language];
+    if (target.language === 'go') {
         must('go', ['build', '-o', 'app', '.'], cwd);
     } else {
         must('cargo', ['build'], cwd);
@@ -92,11 +93,13 @@ async function kit(target: Target): Promise<Results> {
 }
 
 // A file, since the application migrates and serves in two processes.
+const KIT_SQLITE: Record<Language, string> = {
+    rust: 'sqlite://storage/app/check.sqlite?mode=rwc',
+    go: 'sqlite:storage/app/check.sqlite',
+};
+
 function kitDatabase(target: Target, engine: EngineId): string {
-    if (engine !== 'sqlite') {
-        return ENGINES[engine].url;
-    }
-    return target.edition === 'go' ? 'sqlite:storage/app/check.sqlite' : 'sqlite://storage/app/check.sqlite?mode=rwc';
+    return engine === 'sqlite' ? KIT_SQLITE[target.language] : ENGINES[engine].url;
 }
 
 async function serves(binary: string[], cwd: string, env: Record<string, string>): Promise<boolean> {

@@ -38,10 +38,10 @@ authors = ["ada"]
 [price]
 model = "free"
 
-[editions.rust]
+[languages.rust]
 crate = "halogen-link-checker"
 
-[editions.go]
+[languages.go]
 module = "github.com/acme/halogen-link-checker/go"
 level = "partial"
 notes = "No scheduled checks yet."
@@ -78,7 +78,7 @@ caption = "On a phone"
 | `docs` | A page that anyone can read, for a paid listing too |
 | `authors` | GitHub logins in lowercase, each with a folder in `authors/` |
 | `price` | `model = "free"`, or `model = "paid"` with `amount`, `currency` (its ISO 4217 code, such as `"USD"`), `period` (`"once"`, `"year"` or `"month"`) and the `url` that sells it |
-| `editions` | The package of each edition, as the type below says. `level = "partial"` and `notes` say what one lacks |
+| `languages` | The package in each language, as the type below says. `level = "partial"` and `notes` say what one lacks |
 | `disclosures` | Whether it calls anything outside the application, the services that it needs, and whether it reports its own use |
 | `cover` | The cover's `alt` text, at most 160 characters |
 | `screenshots` | One to eight, at least one of them `desktop`: each a `name`, a `viewport` (`desktop` or `phone`), an `alt` of at most 160 characters and an optional `caption` of at most 80 |
@@ -89,7 +89,7 @@ Versions, licenses, owners, what each release requires of Halogen, stars and dow
 
 ### Types
 
-| Type | `[editions.rust]` | `[editions.go]` | Also |
+| Type | `[languages.rust]` | `[languages.go]` | Also |
 |---|---|---|---|
 | `plugin` | `crate` | `module` | `categories` |
 | `theme` | `crate` | `module` | `[theme] contract`, and the screenshots `dashboard`, `list` and `form` |
@@ -152,11 +152,11 @@ The template is a choice, not a rule: any cover that meets the spec and the guid
 
 ### What the checks ask
 
-- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. Both editions share it, and nothing in it suggests an official listing. The ID isn't `authors`, which is a page of the directory.
+- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. The packages in every language share it, and nothing in it suggests an official listing. The ID isn't `authors`, which is a page of the directory.
 - **Package:** it's on crates.io or pkg.go.dev, its latest release depends on Halogen, and that release isn't yanked, retracted or deprecated.
 - **Owner of a crate:** you're one of its owners on crates.io by your own account, whose username is your GitHub login. A team doesn't count.
 - **Owner of a module or a kit's repository:** the repository is yours, or its `CODEOWNERS` on the default branch names you, not a team, for `*` or for the module's directory.
-- **Editions:** the latest releases of both have the same major and minor version.
+- **Versions:** the latest releases in every language have the same major and minor version.
 - **License:** a free listing has a public repository and a license that the OSI approves.
 - **Authors:** each login of `authors` has its folder, which its own login or organization added.
 - **Images:** each is there, in its two variants, to the spec above.
@@ -277,7 +277,7 @@ plugin = "link-checker"
 summary = "The report page shows the titles of records that the policy hides"
 severity = "high"
 url = "https://github.com/acme/halogen-link-checker/security/advisories/GHSA-xxxx-xxxx-xxxx"
-editions = ["rust"]
+languages = ["rust"]
 affected = [{ introduced = "0.2.0", fixed = "0.2.4" }]
 ```
 
@@ -287,7 +287,7 @@ affected = [{ introduced = "0.2.0", fixed = "0.2.4" }]
 | `plugin` | The plugin's ID, listed or not |
 | `summary` | One sentence without its full stop, at most 200 characters |
 | `severity` | `low`, `medium`, `high` or `critical` |
-| `editions` | `rust` or `go`. Both without it. Editions with different fixes take an entry each, under one ID |
+| `languages` | `rust` or `go`. Every language without it. Languages with different fixes take an entry each, under one ID |
 | `affected` | Ranges in order. No `introduced` means every earlier version, and no `fixed` means that no release has the fix |
 
 A version is `major.minor.patch` with an optional prerelease, and no leading `v` or build metadata.

@@ -1,7 +1,7 @@
 import semver from 'semver';
 
 import { isOpenSource } from './license.ts';
-import { packagesOf, startersOf, type Edition } from './names.ts';
+import { packagesOf, startersOf, type Language } from './names.ts';
 import { ownershipProblem, starterProblem } from './ownership.ts';
 import { githubSlug, latest, type Registries } from './registries.ts';
 import type { Listing } from './toml.ts';
@@ -27,8 +27,8 @@ export async function checkListing(registries: Registries, listing: Listing, log
     const free = listing.price.model === 'free';
 
     problems.push(...(await ownerProblems(registries, listing, login)));
-    for (const { edition, name } of packagesOf(listing)) {
-        const { release, problem } = await releaseOf(registries, edition, name);
+    for (const { language, name } of packagesOf(listing)) {
+        const { release, problem } = await releaseOf(registries, language, name);
         if (release) {
             versions.push(release.version);
             if (free && !licensed(release.licenses)) {
@@ -38,7 +38,7 @@ export async function checkListing(registries: Registries, listing: Listing, log
         } else if (!free && problem === undefined) {
             notices.push(`\`${name}\` isn't public: its owner, its versions and its conformance aren't checked`);
         } else {
-            problems.push(problem ?? `${REGISTRY[edition]} has no \`${name}\``);
+            problems.push(problem ?? `${REGISTRY[language]} has no \`${name}\``);
         }
     }
     for (const { repository: url } of startersOf(listing)) {
@@ -54,7 +54,7 @@ export async function checkListing(registries: Registries, listing: Listing, log
         }
     }
     if (new Set(versions.map((version) => `${semver.major(version)}.${semver.minor(version)}`)).size > 1) {
-        problems.push(`its editions' latest releases are ${versions.join(' and ')}: their major and minor must agree`);
+        problems.push(`its packages' latest releases are ${versions.join(' and ')}: their major and minor must agree`);
     }
     if (free && !(await registries.isPublic(listing.repository))) {
         problems.push(`its repository, ${listing.repository}, isn't public`);
@@ -69,9 +69,9 @@ export async function ownerProblems(registries: Registries, listing: Listing, lo
     const problems: string[] = [];
     // No registry says who owns a package or a repository that isn't public, so the listing's own authors do.
     const isAuthor = listing.authors.includes(login.toLowerCase());
-    for (const { edition, name } of packagesOf(listing)) {
-        const { release } = await releaseOf(registries, edition, name);
-        const problem = release && (await ownershipProblem(registries, edition, name, release.version, login));
+    for (const { language, name } of packagesOf(listing)) {
+        const { release } = await releaseOf(registries, language, name);
+        const problem = release && (await ownershipProblem(registries, language, name, release.version, login));
         if (problem) {
             problems.push(problem);
         }
@@ -93,15 +93,15 @@ export async function ownerProblems(registries: Registries, listing: Listing, lo
     return problems;
 }
 
-const REGISTRY = { rust: 'crates.io', go: 'pkg.go.dev' } as const;
+const REGISTRY: Record<Language, string> = { rust: 'crates.io', go: 'pkg.go.dev' };
 
 // Neither key is set when the registry has no such package.
 export async function releaseOf(
     registries: Registries,
-    edition: Edition,
+    language: Language,
     name: string,
 ): Promise<{ release?: Release; problem?: string }> {
-    return edition === 'rust' ? crateRelease(registries, name) : moduleRelease(registries, name);
+    return { rust: crateRelease, go: moduleRelease }[language](registries, name);
 }
 
 async function crateRelease(registries: Registries, name: string): Promise<{ release?: Release; problem?: string }> {

@@ -13,7 +13,7 @@
         "docs",
         "authors",
         "price",
-        "editions",
+        "languages",
         "disclosures",
         "cover",
         "screenshots"
@@ -92,8 +92,8 @@
                 }
             }
         },
-        "editions": {
-            "description": "The package of each edition, or a kit's starter application.",
+        "languages": {
+            "description": "The package in each language, or a kit's starter application.",
             "type": "object",
             "additionalProperties": false,
             "minProperties": 1,
@@ -175,7 +175,7 @@
             "if": { "properties": { "type": { "const": "kit" } } },
             "then": {
                 "properties": {
-                    "editions": {
+                    "languages": {
                         "type": "object",
                         "properties": { "rust": { "$ref": "#/$defs/Starter" }, "go": { "$ref": "#/$defs/Starter" } }
                     }
@@ -183,7 +183,7 @@
             },
             "else": {
                 "properties": {
-                    "editions": {
+                    "languages": {
                         "type": "object",
                         "properties": { "rust": { "$ref": "#/$defs/Crate" }, "go": { "$ref": "#/$defs/Module" } }
                     }
@@ -248,9 +248,12 @@
                 }
             }
         },
-        "Level": { "description": "Set when the edition lacks something the other has.", "const": "partial" },
+        "Level": {
+            "description": "Set when the package lacks something that another language's has.",
+            "const": "partial"
+        },
         "Notes": {
-            "description": "What the edition lacks or needs, in plain text.",
+            "description": "What the package lacks or needs, in plain text.",
             "type": "string",
             "maxLength": 200,
             "pattern": "^[^\\p{Cc}*`<>\\[\\]]+$"
@@ -285,7 +288,7 @@
             "required": ["starter"],
             "properties": {
                 "starter": {
-                    "description": "The GitHub repository of the kit's application in this edition.",
+                    "description": "The GitHub repository of the kit's application in this language.",
                     "type": "string",
                     "maxLength": 200,
                     "pattern": "^https://github\\.com/[A-Za-z0-9](-?[A-Za-z0-9]){0,38}/[A-Za-z0-9._-]{1,100}$"
