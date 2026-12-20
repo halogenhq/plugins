@@ -16,7 +16,7 @@
         "Feature": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "name", "categories", "description", "docs", "editions"],
+            "required": ["id", "name", "categories", "description", "docs", "languages"],
             "properties": {
                 "id": {
                     "description": "Its page's path under `built-in/`.",
@@ -38,13 +38,13 @@
                 },
                 "description": { "$ref": "listing.schema.json#/$defs/Description" },
                 "docs": {
-                    "description": "The page in each edition's docs, such as `resources/activity-log`.",
+                    "description": "The page in each language's docs, such as `resources/activity-log`.",
                     "type": "string",
                     "maxLength": 100,
                     "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)*$"
                 },
-                "editions": {
-                    "description": "The editions whose docs have the page.",
+                "languages": {
+                    "description": "The languages whose docs have the page.",
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,

@@ -8,7 +8,7 @@ import { GO, listingOf, missing, ok, published, registriesOf, type Answer } from
 
 const REPOSITORY = 'https://api.github.com/repos/acme/halogen-link-checker';
 const WORKFLOW = `${REPOSITORY}/contents/.github/workflows/compatibility.yml`;
-const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v1';
+const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v2';
 const NOW = new Date('2026-12-17T03:00:00Z');
 
 function line(vers: string, deps: { name: string; req: string }[] = []): string {
@@ -27,10 +27,10 @@ function answers(changes: Record<string, Answer> = {}): Record<string, Answer> {
                 'jobs:',
                 '  rust:',
                 `    uses: ${CHECK}`,
-                '    with: { edition: rust, package: halogen-link-checker, plugin: "halogen_link_checker::LinkChecker" }',
+                '    with: { language: rust, package: halogen-link-checker, plugin: "halogen_link_checker::LinkChecker" }',
                 '  go:',
                 `    uses: ${CHECK}`,
-                `    with: { edition: go, package: ${GO}, plugin: linkchecker.New, renderers: react }`,
+                `    with: { language: go, package: ${GO}, plugin: linkchecker.New, renderers: react }`,
             ].join('\n'),
         ),
         'https://index.crates.io/ha/lo/halogen': ok(
@@ -59,7 +59,7 @@ function run(changes: Partial<Check> = {}): Check {
 test("each listing's latest release is due on each Halogen it allows and each Laravel of it", async () => {
     const { planned } = await planChecks([listingOf()], {}, registriesOf(answers()), NOW);
     assert.deepEqual(
-        planned.map(({ edition, version, halogen, laravel }) => [edition, version, halogen, laravel]),
+        planned.map(({ language, version, halogen, laravel }) => [language, version, halogen, laravel]),
         [
             ['rust', '0.2.0', '0.4.0', '0.4.0'],
             ['rust', '0.2.0', '0.4.0', '0.4.2'],
@@ -68,7 +68,7 @@ test("each listing's latest release is due on each Halogen it allows and each La
         ],
     );
     assert.deepEqual(planned[0], {
-        edition: 'rust',
+        language: 'rust',
         package: 'halogen-link-checker',
         plugin: 'halogen_link_checker::LinkChecker',
         renderers: '',
@@ -87,7 +87,7 @@ test('a combination checked within the week waits, and the oldest go first', asy
         },
     };
     const { planned } = await planChecks(
-        [listingOf({ editions: { rust: { crate: 'halogen-link-checker' } } })],
+        [listingOf({ languages: { rust: { crate: 'halogen-link-checker' } } })],
         checks,
         registriesOf(answers()),
         NOW,
@@ -98,7 +98,7 @@ test('a combination checked within the week waits, and the oldest go first', asy
     );
     const older = { 'link-checker': { rust: [run({ version: '0.1.0' })] } };
     const again = await planChecks(
-        [listingOf({ editions: { rust: { crate: 'halogen-link-checker' } } })],
+        [listingOf({ languages: { rust: { crate: 'halogen-link-checker' } } })],
         older,
         registriesOf(answers()),
         NOW,
@@ -108,7 +108,7 @@ test('a combination checked within the week waits, and the oldest go first', asy
 
 test("a package that isn't public, an abandoned listing, or one without the workflow isn't checked", async () => {
     const hidden = await planChecks(
-        [listingOf({ editions: { rust: { crate: 'halogen-link-checker' } } })],
+        [listingOf({ languages: { rust: { crate: 'halogen-link-checker' } } })],
         {},
         registriesOf(answers({ 'https://index.crates.io/ha/lo/halogen-link-checker': missing })),
         NOW,
@@ -124,12 +124,12 @@ test("a package that isn't public, an abandoned listing, or one without the work
 });
 
 test('a kit is checked at the commit of its starter', async () => {
-    const kit = listingOf({ type: 'kit', editions: { go: { starter: 'https://github.com/acme/newsroom-starter' } } });
+    const kit = listingOf({ type: 'kit', languages: { go: { starter: 'https://github.com/acme/newsroom-starter' } } });
     const head = 'https://api.github.com/repos/acme/newsroom-starter/commits/HEAD';
     const { planned } = await planChecks([kit], {}, registriesOf(answers({ [head]: ok('abc123') })), NOW);
     assert.deepEqual(planned, [
         {
-            edition: 'go',
+            language: 'go',
             package: 'acme/newsroom-starter',
             plugin: '',
             renderers: '',
@@ -149,7 +149,7 @@ test('a kit is checked at the commit of its starter', async () => {
 
 test("a run's result replaces its combination's last, and a newer release's drop the older one's", () => {
     const target = targetOf({
-        edition: 'rust',
+        language: 'rust',
         package: 'halogen-link-checker',
         plugin: 'halogen_link_checker::LinkChecker',
         renderers: '',
@@ -164,7 +164,7 @@ test("a run's result replaces its combination's last, and a newer release's drop
     });
     assert.deepEqual(result, {
         id: 'link-checker',
-        edition: 'rust',
+        language: 'rust',
         check: {
             version: '0.3.0',
             halogen: '0.4.0',

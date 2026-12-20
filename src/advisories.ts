@@ -1,8 +1,7 @@
 import semver from 'semver';
 
+import { LANGUAGES } from './names.ts';
 import { readAdvisories, type Advisory, type Range } from './toml.ts';
-
-const EDITIONS = ['rust', 'go'] as const;
 
 export function advisoryProblems(file: Uint8Array): string[] {
     const { value, problems } = readAdvisories(file);
@@ -20,13 +19,13 @@ export function affects(advisory: Advisory, version: string): boolean {
     );
 }
 
-// The editions' patch releases differ, so one advisory may take an entry for each.
+// The languages' patch releases differ, so one advisory may take an entry for each.
 function idProblems(entries: Advisory[]): string[] {
     const problems: string[] = [];
     for (const [id, shared] of Map.groupBy(entries, (entry) => entry.id)) {
-        for (const edition of EDITIONS) {
-            if (shared.filter((entry) => (entry.editions ?? EDITIONS).includes(edition)).length > 1) {
-                problems.push(`${id} has more than one entry for the ${edition} edition`);
+        for (const language of LANGUAGES) {
+            if (shared.filter((entry) => (entry.languages ?? LANGUAGES).includes(language)).length > 1) {
+                problems.push(`${id} has more than one entry for \`${language}\``);
             }
         }
         if (new Set(shared.map((entry) => entry.plugin)).size > 1) {

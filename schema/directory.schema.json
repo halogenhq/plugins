@@ -6,7 +6,7 @@
     "additionalProperties": false,
     "required": ["version", "generated_at", "listings", "authors", "built_in", "advisories"],
     "properties": {
-        "version": { "description": "This file's format, raised by a change that a reader notices.", "const": 1 },
+        "version": { "description": "This file's format, raised by a change that a reader notices.", "const": 2 },
         "generated_at": { "description": "When the bundle last changed.", "$ref": "#/$defs/Time" },
         "listings": { "type": "array", "items": { "$ref": "#/$defs/Listing" } },
         "authors": { "type": "array", "items": { "$ref": "#/$defs/Author" } },
@@ -114,7 +114,7 @@
                 "images": { "description": "What a relative image resolves against.", "type": ["string", "null"] }
             }
         },
-        "Edition": {
+        "Language": {
             "type": "object",
             "additionalProperties": false,
             "required": [
@@ -180,7 +180,7 @@
                 "listed",
                 "cover",
                 "screenshots",
-                "editions",
+                "languages",
                 "changelog",
                 "disclosures",
                 "labels"
@@ -204,10 +204,10 @@
                 "listed": { "description": "When its listing reached `main`.", "$ref": "#/$defs/Date" },
                 "cover": { "$ref": "#/$defs/Image" },
                 "screenshots": { "type": "array", "items": { "$ref": "#/$defs/Image" } },
-                "editions": {
+                "languages": {
                     "type": "object",
                     "additionalProperties": false,
-                    "properties": { "rust": { "$ref": "#/$defs/Edition" }, "go": { "$ref": "#/$defs/Edition" } }
+                    "properties": { "rust": { "$ref": "#/$defs/Language" }, "go": { "$ref": "#/$defs/Language" } }
                 },
                 "changelog": {
                     "description": "Its repository's CHANGELOG.md at the latest release.",
@@ -263,14 +263,14 @@
         "BuiltIn": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "name", "categories", "description", "docs", "editions"],
+            "required": ["id", "name", "categories", "description", "docs", "languages"],
             "properties": {
                 "id": { "$ref": "#/$defs/Id" },
                 "name": { "type": "string" },
                 "categories": { "type": "array", "items": { "type": "string" } },
                 "description": { "type": "string" },
-                "docs": { "description": "Its page in each edition's docs.", "type": "string" },
-                "editions": { "type": "array", "items": { "enum": ["rust", "go"] } }
+                "docs": { "description": "Its page in each language's docs.", "type": "string" },
+                "languages": { "type": "array", "items": { "enum": ["rust", "go"] } }
             }
         },
         "Advisory": {
@@ -283,7 +283,7 @@
                 "summary": { "type": "string" },
                 "severity": { "enum": ["low", "medium", "high", "critical"] },
                 "url": { "type": "string" },
-                "editions": { "type": "array", "items": { "enum": ["rust", "go"] } },
+                "languages": { "type": "array", "items": { "enum": ["rust", "go"] } },
                 "affected": {
                     "type": "array",
                     "items": {

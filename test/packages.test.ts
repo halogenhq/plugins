@@ -38,7 +38,7 @@ test('a package depends on Halogen', async () => {
     assert.match(await problemsOf({ [`https://proxy.golang.org/${GO}/@v/v0.2.1.mod`]: mod }), /doesn't require/);
 });
 
-test("the editions' major and minor agree", async () => {
+test("the packages' major and minor agree", async () => {
     const url = `${CRATE}/0.3.0`;
     const answers = { [INDEX]: ok(indexLine('0.3.0')), [url]: ok({ version: { license: 'MIT' } }) };
     assert.match(await problemsOf(answers), /latest releases are 0\.3\.0 and v0\.2\.1/);
@@ -106,7 +106,7 @@ test('the repository and the docs are public', async () => {
 test("a paid package that isn't public is listed by its own author, and the checks say what they skip", async () => {
     const listing = listingOf({
         price: PAID,
-        editions: { rust: { crate: 'halogen-link-checker' } },
+        languages: { rust: { crate: 'halogen-link-checker' } },
     });
     const registries = registriesOf({ ...published(), [INDEX]: missing });
     const { problems, notices } = await checkListing(registries, listing, 'ada');
@@ -119,7 +119,7 @@ test("a kit's starter is its author's public repository, with a license that the
     const STARTER = 'https://api.github.com/repos/acme/newsroom-starter';
     const kit = listingOf({
         type: 'kit',
-        editions: { rust: { starter: 'https://github.com/acme/newsroom-starter' } },
+        languages: { rust: { starter: 'https://github.com/acme/newsroom-starter' } },
     });
     const repository = {
         full_name: 'acme/newsroom-starter',

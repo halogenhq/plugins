@@ -1,6 +1,6 @@
 # Halogen plugins
 
-The index of the plugins, themes, icon sets and kits for [Halogen](https://halogenhq.dev), in its Rust and Go editions, the checks that every listing passes, and the bundle that the directory on [halogenhq.dev/plugins](https://halogenhq.dev/plugins) is built from. The directory opens to outside authors with Halogen 0.5.0.
+The index of the plugins, themes, icon sets and kits for [Halogen](https://halogenhq.dev), open-source admin panels for Laravel. It also holds the checks that every listing passes, in Rust and in Go, and the bundle that the directory on [halogenhq.dev/plugins](https://halogenhq.dev/plugins) is built from. The directory opens to outside authors with Halogen 0.5.0.
 
 | Path | Contents |
 |---|---|
@@ -24,11 +24,11 @@ The index of the plugins, themes, icon sets and kits for [Halogen](https://halog
 | `index.json` | The listings, their authors, core's features and the advisories, with `generated_at`. `index.schema.json` beside it describes it |
 | `media/<id>/` | Each listing's cover and screenshots, as its folder has them |
 | `authors/<login>/avatar.*` | Each author's avatar: theirs, or GitHub's when they gave none |
-| `readmes/<id>/<edition>.md` | The README of each edition's latest release: from the crate's `.crate`, the module's zip on proxy.golang.org, or a kit's repository |
+| `readmes/<id>/<language>.md` | The README of the latest release in each language: from the crate's `.crate`, the module's zip on proxy.golang.org, or a kit's repository |
 | `changelogs/<id>.md` | The repository's `CHANGELOG.md` at the commit of the latest release |
-| `checks.json` | Every run of the directory's check, by listing and edition, which `schema/checks.schema.json` describes |
+| `checks.json` | Every run of the directory's check, by listing and language, which `schema/checks.schema.json` describes |
 
-A listing in `index.json` carries what its registries say of each edition: its releases and what each requires of Halogen, its license, and the runs of the directory's check on its latest release.
+A listing in `index.json` carries what its registries say of its package in each language: its releases and what each requires of Halogen, its license, and the runs of the directory's check on its latest release.
 
 - **Numbers** are GitHub's stars, crates.io's downloads in the last 90 days and pkg.go.dev's importers. Each carries the day it was read, `as_of`.
 - **A source that fails** keeps its last value from the branch, and the run warns about it, so an outage never empties a page.
@@ -40,7 +40,7 @@ A listing in `index.json` carries what its registries say of each edition: its r
 
 `checks.yml` runs each night. It plans every combination that `checks.json` lacks, or that ran more than a week ago:
 
-- each listing's latest release, in each edition;
+- each listing's latest release, in each language that it ships;
 - each Halogen release that the release's requirement allows, from 0.4.0;
 - the Laravel that the Halogen release requires, and the newest patch of that minor;
 - each engine, in one job that builds once: SQLite, PostgreSQL 19, MySQL 9.7 and MariaDB 12.3, whose services start as the plugin template's CI starts them.
@@ -71,22 +71,22 @@ permissions:
 
 jobs:
   rust:
-    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v1
+    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v2
     with:
-      edition: rust
+      language: rust
       package: halogen-link-checker
       plugin: halogen_link_checker::LinkChecker
   go:
-    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v1
+    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v2
     with:
-      edition: go
+      language: go
       package: github.com/acme/halogen-link-checker/go
       plugin: linkchecker.New
 ```
 
 | Input | Value |
 |---|---|
-| `edition` | `rust` or `go` |
+| `language` | `rust` or `go` |
 | `package` | The crate, the module's path, or a kit's repository as `owner/name` |
 | `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument. `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` and `linkchecker.New[linkchecker.CheckUser]` check it over a user type of the package's own. A theme's type or constructor. None for a kit |
 | `renderers` | The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it |
@@ -101,6 +101,8 @@ jobs:
 - Each runs on the Laravel that the Halogen release requires, and on the newest patch of that minor.
 - The check fails when no Halogen release fits, since nothing was checked.
 - The application has a user of its own, the plugin's tables, the test kit's database notifications, which a queued action needs, and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
+
+A workflow at `@v1`, as Halogen 0.4's `make:halogen-plugin` writes it, names the language with `edition:`. To move it to `@v2`, change the ref and rename `edition:` to `language:`.
 
 ## Work on the checks
 

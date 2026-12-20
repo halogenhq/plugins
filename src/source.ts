@@ -5,37 +5,39 @@ import { dirname, join } from 'node:path';
 import { parse } from 'smol-toml';
 
 import { goRequirement, HALOGEN } from './packages.ts';
-import type { Edition } from './names.ts';
+import type { Language } from './names.ts';
 
 export interface Source {
     directory: string;
     halogen: string;
 }
 
-export function findSource(root: string, edition: Edition, name: string): Source {
-    const manifest = edition === 'rust' ? 'Cargo.toml' : 'go.mod';
+const MANIFEST: Record<Language, string> = { rust: 'Cargo.toml', go: 'go.mod' };
+
+export function findSource(root: string, language: Language, name: string): Source {
+    const manifest = MANIFEST[language];
     const manifests = execFileSync('git', ['ls-files', '-z', '--', manifest, `**/${manifest}`], {
         cwd: root,
         encoding: 'utf8',
     })
         .split('\0')
         .filter((path) => path !== '');
-    const found = manifests.find((path) => declares(edition, readFileSync(join(root, path), 'utf8'), name));
+    const found = manifests.find((path) => declares(language, readFileSync(join(root, path), 'utf8'), name));
     if (!found) {
         throw new Error(`the repository has no ${manifest} of \`${name}\``);
     }
     const halogen =
-        edition === 'rust'
+        language === 'rust'
             ? cargoRequirement(join(root, found), name)
             : goRequirement(readFileSync(join(root, found), 'utf8'), HALOGEN.go);
     if (!halogen) {
-        throw new Error(`${found} doesn't depend on \`${HALOGEN[edition]}\``);
+        throw new Error(`${found} doesn't depend on \`${HALOGEN[language]}\``);
     }
     return { directory: dirname(found), halogen };
 }
 
-function declares(edition: Edition, manifest: string, name: string): boolean {
-    if (edition === 'go') {
+function declares(language: Language, manifest: string, name: string): boolean {
+    if (language === 'go') {
         return /^module\s+"?([^\s"]+)/m.exec(manifest)?.[1] === name;
     }
     const { package: declared } = parse(manifest) as { package?: { name?: string } };

@@ -18,9 +18,9 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: editions
+    id: languages
     attributes:
-      label: Editions
+      label: Languages
       multiple: true
       options:
         - Rust
@@ -50,7 +50,7 @@ body:
     id: affected
     attributes:
       label: Affected versions
-      description: The first affected version and the first one with the fix, for each edition.
+      description: The first affected version and the first one with the fix, in each language.
       placeholder: 'Rust: from 0.2.0, fixed in 0.2.4'
     validations:
       required: true

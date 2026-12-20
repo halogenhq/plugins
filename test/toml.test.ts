@@ -11,19 +11,19 @@ function problemsOf(from: string, to: string, file = valid): string[] {
 }
 
 const CATEGORIES = 'categories = ["operations", "content-and-media"]\n';
-const RUST = '[editions.rust]\ncrate = "halogen-link-checker"';
+const RUST = '[languages.rust]\ncrate = "halogen-link-checker"';
 const SCREENSHOTS = /\[\[screenshots\]\][^]*/;
 
 test("the guide's listing and author are read", () => {
     const { value, problems } = readListing(Buffer.from(valid));
     assert.deepEqual(problems, []);
-    assert.equal(value?.editions.go && 'module' in value.editions.go && value.editions.go.level, 'partial');
+    assert.equal(value?.languages.go && 'module' in value.languages.go && value.languages.go.level, 'partial');
     assert.deepEqual(readAuthor(Buffer.from(exampleAuthor)).problems, []);
 });
 
 test('an unknown key is refused at every level', () => {
     assert.deepEqual(problemsOf('id = ', 'stars = 5\nid = '), ['the file has an unknown key, `stars`']);
-    assert.match(problemsOf('crate = ', 'official = true\ncrate = ').join(), /editions\.rust has an unknown key/);
+    assert.match(problemsOf('crate = ', 'official = true\ncrate = ').join(), /languages\.rust has an unknown key/);
     assert.match(problemsOf('telemetry = ', 'tracking = true\ntelemetry = ').join(), /disclosures has an unknown key/);
     assert.match(problemsOf('alt = "The broken', 'width = 1\nalt = "The broken').join(), /cover has an unknown key/);
 });
@@ -54,13 +54,13 @@ test('a theme names its contract, and only a theme does', () => {
     ]);
 });
 
-test("a kit's editions name its starter's repository, and no package", () => {
+test("a kit's languages name its starter's repository, and no package", () => {
     const kit = valid.replace('type = "plugin"', 'type = "kit"').replace(CATEGORIES, '');
-    const starter = '[editions.rust]\nstarter = "https://github.com/acme/newsroom-starter"';
-    const go = /\[editions\.go\][^[]*/;
+    const starter = '[languages.rust]\nstarter = "https://github.com/acme/newsroom-starter"';
+    const go = /\[languages\.go\][^[]*/;
     assert.deepEqual(readListing(Buffer.from(kit.replace(RUST, starter).replace(go, ''))).problems, []);
-    assert.match(readListing(Buffer.from(kit)).problems.join(), /editions\.rust has an unknown key, `crate`/);
-    const other = '[editions.rust]\nstarter = "https://gitlab.com/acme/newsroom-starter"';
+    assert.match(readListing(Buffer.from(kit)).problems.join(), /languages\.rust has an unknown key, `crate`/);
+    const other = '[languages.rust]\nstarter = "https://gitlab.com/acme/newsroom-starter"';
     assert.match(readListing(Buffer.from(kit.replace(RUST, other).replace(go, ''))).problems.join(), /pattern/);
 });
 
@@ -144,7 +144,7 @@ test("core's features are read, with a listing's categories and description", ()
         'categories = ["actions"]',
         'description = "Takes it back."',
         'docs = "actions/undo"',
-        'editions = ["rust"]',
+        'languages = ["rust"]',
         '',
     ].join('\n');
     const problemsOf = (file: string) => readBuiltIns(Buffer.from(file)).problems;

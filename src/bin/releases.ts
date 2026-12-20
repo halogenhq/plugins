@@ -22,7 +22,7 @@ try {
     const matrix =
         target.mode === 'kit'
             ? [starterVersions(target, variable('PLUGIN_ROOT'))]
-            : await checkMatrix(registries, target.edition, await requirementOf(target), only);
+            : await checkMatrix(registries, target.language, await requirementOf(target), only);
     console.log(
         `${target.name} is checked on ${matrix.map(({ halogen, laravel }) => `Halogen ${halogen} and Laravel ${laravel}`).join(', ')}.`,
     );
@@ -33,22 +33,22 @@ try {
 
 async function requirementOf(target: Target): Promise<string> {
     if (!target.version) {
-        return findSource(variable('PLUGIN_ROOT'), target.edition, target.name).halogen;
+        return findSource(variable('PLUGIN_ROOT'), target.language, target.name).halogen;
     }
-    const { edition, name, version } = target;
+    const { language, name, version } = target;
     const requirement =
-        edition === 'rust'
+        language === 'rust'
             ? (await registries.crateVersions(name))?.find((found) => found.version === version)?.requires.halogen
             : goRequirement((await registries.goMod(name, version)) ?? '', HALOGEN.go);
     if (!requirement) {
-        throw new Error(`${name} ${version} isn't published, or doesn't depend on ${HALOGEN[edition]}`);
+        throw new Error(`${name} ${version} isn't published, or doesn't depend on ${HALOGEN[language]}`);
     }
     return requirement;
 }
 
 // A kit runs on the Halogen and the Laravel that its application locks.
 function starterVersions(target: Target, root: string): { halogen: string; laravel: string } {
-    if (target.edition === 'rust') {
+    if (target.language === 'rust') {
         const { package: locked = [] } = parse(readFileSync(join(root, 'Cargo.lock'), 'utf8')) as {
             package?: { name: string; version: string }[];
         };

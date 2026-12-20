@@ -121,7 +121,7 @@ test('the bundle holds what the website reads, and matches its schema', async ()
     assert.ok(files.has('media/link-checker/screenshots/report-phone-dark.webp'));
     assert.equal(listing.screenshots[1]?.height, 2532);
 
-    const { rust, go } = listing.editions;
+    const { rust, go } = listing.languages;
     assert.equal(rust?.latest, '0.2.0');
     assert.deepEqual(
         rust.releases.map(({ version, withdrawn }) => [version, withdrawn]),
@@ -173,12 +173,12 @@ test('a source that fails keeps its last value, and its date', async () => {
     );
     const [listing] = indexOf(later.files).listings;
     assert.deepEqual(listing?.stars, { value: 48, as_of: '2026-12-17' });
-    assert.deepEqual(listing.editions.rust?.usage, { value: 312, as_of: '2026-12-17' });
-    assert.equal(listing.editions.rust.readme?.path, 'readmes/link-checker/rust.md');
+    assert.deepEqual(listing.languages.rust?.usage, { value: 312, as_of: '2026-12-17' });
+    assert.equal(listing.languages.rust.readme?.path, 'readmes/link-checker/rust.md');
     assert.ok(
         later.files.get('readmes/link-checker/rust.md')?.equals(first.files.get('readmes/link-checker/rust.md')!),
     );
-    assert.equal(listing.editions.go?.latest, 'v0.2.1');
+    assert.equal(listing.languages.go?.latest, 'v0.2.1');
     assert.ok(later.files.has('readmes/link-checker/go.md'));
     assert.equal(later.warnings.length, 5);
     assert.equal(listing.changelog, 'changelogs/link-checker.md');
@@ -187,6 +187,19 @@ test('a source that fails keeps its last value, and its date', async () => {
 
     const never = await publish(sourcesOf(), registriesOf(answers({ [REPOSITORY]: down })));
     assert.deepEqual(indexOf(never.files).listings[0]?.stars, { value: null, as_of: null });
+});
+
+test('a last bundle of another format keeps none of its values', async () => {
+    const older = {
+        version: 1,
+        listings: [{ id: 'link-checker', editions: {}, stars: { value: 9, as_of: '2026-12-01' } }],
+    };
+    const previous = new Map([['index.json', Buffer.from(JSON.stringify(older))]]);
+    const down: Answer = { status: 503, body: '' };
+    const { files } = await publish(sourcesOf({ previous }), registriesOf(answers({ [REPOSITORY]: down })));
+    const index = indexOf(files);
+    assert.equal(index.version, 2);
+    assert.deepEqual(index.listings[0]?.stars, { value: null, as_of: null });
 });
 
 test('a bundle with nothing new keeps its date, so that the branch gets no commit', async () => {
@@ -227,7 +240,7 @@ test("a package that isn't public has no release, and nothing checked", async ()
         answers({ 'https://index.crates.io/ha/lo/halogen-link-checker': { status: 404, body: '' } }),
     );
     const { files } = await publish(sourcesOf({ checks: {} }), registries);
-    const rust = indexOf(files).listings[0]?.editions.rust;
+    const rust = indexOf(files).listings[0]?.languages.rust;
     assert.equal(rust?.public, false);
     assert.deepEqual([rust.latest, rust.releases, rust.checks, rust.readme], [null, [], [], null]);
 });
@@ -252,16 +265,16 @@ test("Cargo's README is the one that the packed manifest names, beside the commi
 
 test("official is every package in Halogen's own hands", () => {
     const official = listingOf({
-        editions: {
+        languages: {
             rust: { crate: 'halogen-health' },
             go: { module: 'github.com/halogenhq/halogen-health/go' },
         },
     });
     assert.equal(isOfficial(official, ['datlechin', 'github:halogenhq:crates']), true);
     assert.equal(isOfficial(official, ['datlechin']), false);
-    assert.equal(isOfficial(listingOf({ editions: { go: { module: 'halogenhq.dev/halogen-health' } } }), []), true);
-    assert.equal(isOfficial(listingOf({ editions: { go: { module: GO } } }), []), false);
-    const kit = listingOf({ type: 'kit', editions: { rust: { starter: 'https://github.com/halogenhq/starter' } } });
+    assert.equal(isOfficial(listingOf({ languages: { go: { module: 'halogenhq.dev/halogen-health' } } }), []), true);
+    assert.equal(isOfficial(listingOf({ languages: { go: { module: GO } } }), []), false);
+    const kit = listingOf({ type: 'kit', languages: { rust: { starter: 'https://github.com/halogenhq/starter' } } });
     assert.equal(isOfficial(kit, []), true);
 });
 
