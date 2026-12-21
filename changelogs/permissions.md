@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to `halogen-permissions` are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and every package of the plugin follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) at one version.
+
+## [Unreleased]
+
+## [0.1.1] - 2026-12-21
+
+### Fixed
+
+- `CheckUser` implements `Default` in Rust, as the plugin directory's check signs in its default value.
+
+## [0.1.0] - 2026-12-21
+
+### Added
+
+- A hook before each of the panel's checks, over Spatie's laravel-permission, denies an ability that the user's roles don't hold and leaves the rest to the policy, from grants read once for each request.
+- A roles page under a guard named for the panel grants the panel's abilities in groups under their labels, sets apart the names that the panel doesn't check, and lets an editor grant only what they hold.
+- **Roles**, a record action and a bulk action on the users resource, gives and takes roles, with a **Roles** column, a filter by role and an entry in the activity log for each change.
+- The super-admin role holds every ability, only a super admin gives it or edits it, nobody renames or deletes it, and its last holder keeps it.
+- `RolePolicy` guards the roles page with abilities that roles grant like any other.
+- In a panel with tenants, each tenant has its own roles through Spatie's teams, beside the application's roles, which only a super admin changes.
+- The panel refuses to boot with Spatie's wildcards, or with Spatie's teams that the panel's tenants don't match.
+- `migrate` creates Spatie's tables with the application's, with an index of the roles' names.
+- The catalog speaks English and Vietnamese in the request's locale, and `catalog_translations::<PermissionsText>` (`CatalogTranslations(permissions.Catalog, ...)`) rewords it or adds a locale.
+- `CheckUser` is the user whom the plugin directory's check signs in.
+
+[Unreleased]: https://github.com/halogenhq/halogen-permissions/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/halogenhq/halogen-permissions/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/halogenhq/halogen-permissions/releases/tag/v0.1.0

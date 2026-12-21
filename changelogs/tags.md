@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to `halogen-tags` are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and every package of the plugin follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) at one version.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-21
+
+### Added
+
+- A field, over Spatie's laravel-tags, writes the tags of one type of a record, with a column and an entry of their names, and refuses a tag of another type as the user types.
+- The field creates a tag only for a user whom `creates_tags_for` (`CreatesTagsFor`) allows, and searches its type's tags in the reader's locale.
+- A filter keeps the records with any, or every, of the chosen tags of a type, and offers the type's tags as the user types.
+- A page of each type's tags counts the records that carry each, finds one by its name, renames one in each language, keeps their order and deletes one, for the users whom `TagsUser` (`tags.User`) lets in, and files in the application's sidebar group or cluster.
+- `TagsPlugin::default().tag_model::<Label>()` lists the application's own tag model on the pages, through `TagsModel` beside laravel-tags' `TagModel`.
+- Under a tenant, each type is the tenant's own, unless `shared_type` or `shared_untyped` (`SharedType`, `SharedUntyped`) shares it.
+- A deleted owner's tags come off it, for each model that the plugin names.
+- A replicated record carries its source's tags, and an import column takes a cell of names.
+- The catalog speaks English and Vietnamese, and `catalog_translations::<TagsText>` (`CatalogTranslations(tags.Catalog, ...)`) rewords it or adds a locale.
+
+[Unreleased]: https://github.com/halogenhq/halogen-tags/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/halogenhq/halogen-tags/releases/tag/v0.1.0

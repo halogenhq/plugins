@@ -1,8 +1,969 @@
 {
     "version": 2,
-    "generated_at": "2026-12-20T21:12:30Z",
-    "listings": [],
-    "authors": [],
+    "generated_at": "2026-12-21T11:36:24Z",
+    "listings": [
+        {
+            "id": "backup",
+            "type": "plugin",
+            "name": "Backup",
+            "description": "The application's backups on a panel page: each destination's health, its archives to download, and Back up now.",
+            "categories": [
+                "operations"
+            ],
+            "authors": [
+                "halogenhq"
+            ],
+            "official": false,
+            "repository": "https://github.com/halogenhq/halogen-backup",
+            "docs": "https://github.com/halogenhq/halogen-backup#readme",
+            "licence": "MIT",
+            "price": {
+                "model": "free"
+            },
+            "stars": {
+                "value": 0,
+                "as_of": "2026-12-21"
+            },
+            "listed": "2026-12-21",
+            "cover": {
+                "light": "media/backup/cover-light.webp",
+                "dark": "media/backup/cover-dark.webp",
+                "width": 1600,
+                "height": 1000,
+                "alt": "The Backups page: the destination's card says Healthy with the newest archive's age and size, above the list of archives"
+            },
+            "screenshots": [
+                {
+                    "light": "media/backup/screenshots/backups-light.webp",
+                    "dark": "media/backup/screenshots/backups-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The Backups page in The Forge: a healthy destination's card, its two archives with their size and age, and Back up now",
+                    "caption": "The Backups page",
+                    "name": "backups",
+                    "viewport": "desktop"
+                }
+            ],
+            "languages": {
+                "rust": {
+                    "kind": "crate",
+                    "package": "halogen-backup",
+                    "install": "cargo add halogen-backup",
+                    "registry": {
+                        "name": "crates.io",
+                        "url": "https://crates.io/crates/halogen-backup"
+                    },
+                    "api_docs": {
+                        "name": "docs.rs",
+                        "url": "https://docs.rs/halogen-backup"
+                    },
+                    "public": true,
+                    "latest": "0.1.0",
+                    "releases": [
+                        {
+                            "version": "0.1.0",
+                            "published": "2026-12-21T08:42:30Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": null,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/backup/rust.md",
+                        "links": "https://github.com/halogenhq/halogen-backup/blob/86c5cee02975570db3385a5f5f014c092c872d1d/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-backup/86c5cee02975570db3385a5f5f014c092c872d1d/rust/"
+                    },
+                    "checks": []
+                },
+                "go": {
+                    "kind": "module",
+                    "package": "github.com/halogenhq/halogen-backup/go",
+                    "install": "go get github.com/halogenhq/halogen-backup/go",
+                    "registry": {
+                        "name": "pkg.go.dev",
+                        "url": "https://pkg.go.dev/github.com/halogenhq/halogen-backup/go"
+                    },
+                    "api_docs": null,
+                    "public": true,
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:36:03Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 0,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/backup/go.md",
+                        "links": "https://github.com/halogenhq/halogen-backup/blob/86c5cee02975570db3385a5f5f014c092c872d1d/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-backup/86c5cee02975570db3385a5f5f014c092c872d1d/go/"
+                    },
+                    "checks": []
+                }
+            },
+            "changelog": "changelogs/backup.md",
+            "disclosures": {
+                "network": false,
+                "external_services": [],
+                "telemetry": false
+            },
+            "labels": []
+        },
+        {
+            "id": "health",
+            "type": "plugin",
+            "name": "Health",
+            "description": "The application's health checks on a panel page: each check's last result, the last runs, and Run checks.",
+            "categories": [
+                "operations"
+            ],
+            "authors": [
+                "halogenhq"
+            ],
+            "official": false,
+            "repository": "https://github.com/halogenhq/halogen-health",
+            "docs": "https://github.com/halogenhq/halogen-health#readme",
+            "licence": "MIT",
+            "price": {
+                "model": "free"
+            },
+            "stars": {
+                "value": 0,
+                "as_of": "2026-12-21"
+            },
+            "listed": "2026-12-21",
+            "cover": {
+                "light": "media/health/cover-light.webp",
+                "dark": "media/health/cover-dark.webp",
+                "width": 1600,
+                "height": 1000,
+                "alt": "The Health page: cards for the database, the cache and the disk space used, above the last runs of the checks"
+            },
+            "screenshots": [
+                {
+                    "light": "media/health/screenshots/health-light.webp",
+                    "dark": "media/health/screenshots/health-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The Health page in The Forge: the database and the cache healthy, the disk 41% used, and three days of runs, one with a warning",
+                    "caption": "The Health page",
+                    "name": "health",
+                    "viewport": "desktop"
+                }
+            ],
+            "languages": {
+                "rust": {
+                    "kind": "crate",
+                    "package": "halogen-health",
+                    "install": "cargo add halogen-health",
+                    "registry": {
+                        "name": "crates.io",
+                        "url": "https://crates.io/crates/halogen-health"
+                    },
+                    "api_docs": {
+                        "name": "docs.rs",
+                        "url": "https://docs.rs/halogen-health"
+                    },
+                    "public": true,
+                    "latest": "0.1.0",
+                    "releases": [
+                        {
+                            "version": "0.1.0",
+                            "published": "2026-12-21T08:40:10Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": null,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/health/rust.md",
+                        "links": "https://github.com/halogenhq/halogen-health/blob/ca80c81ac56f8c82cfc5066d0ef105ef00d97f08/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-health/ca80c81ac56f8c82cfc5066d0ef105ef00d97f08/rust/"
+                    },
+                    "checks": []
+                },
+                "go": {
+                    "kind": "module",
+                    "package": "github.com/halogenhq/halogen-health/go",
+                    "install": "go get github.com/halogenhq/halogen-health/go",
+                    "registry": {
+                        "name": "pkg.go.dev",
+                        "url": "https://pkg.go.dev/github.com/halogenhq/halogen-health/go"
+                    },
+                    "api_docs": null,
+                    "public": true,
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:34:27Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 0,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/health/go.md",
+                        "links": "https://github.com/halogenhq/halogen-health/blob/ca80c81ac56f8c82cfc5066d0ef105ef00d97f08/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-health/ca80c81ac56f8c82cfc5066d0ef105ef00d97f08/go/"
+                    },
+                    "checks": []
+                }
+            },
+            "changelog": "changelogs/health.md",
+            "disclosures": {
+                "network": false,
+                "external_services": [],
+                "telemetry": false
+            },
+            "labels": []
+        },
+        {
+            "id": "media-library",
+            "type": "plugin",
+            "name": "Media Library",
+            "description": "Spatie's media library in a panel: a media field, thumbnails in lists and on records, and a page of every file.",
+            "categories": [
+                "fields",
+                "columns-and-entries",
+                "content-and-media"
+            ],
+            "authors": [
+                "halogenhq"
+            ],
+            "official": false,
+            "repository": "https://github.com/halogenhq/halogen-media-library",
+            "docs": "https://github.com/halogenhq/halogen-media-library#readme",
+            "licence": "MIT",
+            "price": {
+                "model": "free"
+            },
+            "stars": {
+                "value": 0,
+                "as_of": "2026-12-21"
+            },
+            "listed": "2026-12-21",
+            "cover": {
+                "light": "media/media-library/cover-light.webp",
+                "dark": "media/media-library/cover-dark.webp",
+                "width": 1600,
+                "height": 1000,
+                "alt": "The Photos page: three meetup photos, each with its name, its thumbnail, its owner, its collection and its size"
+            },
+            "screenshots": [
+                {
+                    "light": "media/media-library/screenshots/photos-light.webp",
+                    "dark": "media/media-library/screenshots/photos-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The media page of The Forge, named Photos: three meetup photos with their thumbnails, owners, collections, sizes and conversions",
+                    "caption": "The media page",
+                    "name": "photos",
+                    "viewport": "desktop"
+                }
+            ],
+            "languages": {
+                "rust": {
+                    "kind": "crate",
+                    "package": "halogen-media-library",
+                    "install": "cargo add halogen-media-library",
+                    "registry": {
+                        "name": "crates.io",
+                        "url": "https://crates.io/crates/halogen-media-library"
+                    },
+                    "api_docs": {
+                        "name": "docs.rs",
+                        "url": "https://docs.rs/halogen-media-library"
+                    },
+                    "public": true,
+                    "latest": "0.1.0",
+                    "releases": [
+                        {
+                            "version": "0.1.0",
+                            "published": "2026-12-21T08:57:46Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": null,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/media-library/rust.md",
+                        "links": "https://github.com/halogenhq/halogen-media-library/blob/4b430b6614737f7f3de02b2ad911903e6f680263/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-media-library/4b430b6614737f7f3de02b2ad911903e6f680263/rust/"
+                    },
+                    "checks": []
+                },
+                "go": {
+                    "kind": "module",
+                    "package": "github.com/halogenhq/halogen-media-library/go",
+                    "install": "go get github.com/halogenhq/halogen-media-library/go",
+                    "registry": {
+                        "name": "pkg.go.dev",
+                        "url": "https://pkg.go.dev/github.com/halogenhq/halogen-media-library/go"
+                    },
+                    "api_docs": null,
+                    "public": true,
+                    "latest": null,
+                    "releases": [],
+                    "usage": {
+                        "value": 0,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": null,
+                    "checks": []
+                }
+            },
+            "changelog": "changelogs/media-library.md",
+            "disclosures": {
+                "network": false,
+                "external_services": [],
+                "telemetry": false
+            },
+            "labels": []
+        },
+        {
+            "id": "operations",
+            "type": "plugin",
+            "name": "Operations",
+            "description": "Queues, failed jobs, batches, workflow runs and the schedule, to watch, retry and cancel from a panel.",
+            "categories": [
+                "operations"
+            ],
+            "authors": [
+                "halogenhq"
+            ],
+            "official": false,
+            "repository": "https://github.com/halogenhq/halogen-operations",
+            "docs": "https://github.com/halogenhq/halogen-operations#readme",
+            "licence": "MIT",
+            "price": {
+                "model": "free"
+            },
+            "stars": {
+                "value": 0,
+                "as_of": "2026-12-21"
+            },
+            "listed": "2026-12-21",
+            "cover": {
+                "light": "media/operations/cover-light.webp",
+                "dark": "media/operations/cover-dark.webp",
+                "width": 1600,
+                "height": 1000,
+                "alt": "The Batches page: a running export at 40% and a finished send, under the tabs Queues, Failed Jobs, Batches, Workflows and Schedule"
+            },
+            "screenshots": [
+                {
+                    "light": "media/operations/screenshots/batches-light.webp",
+                    "dark": "media/operations/screenshots/batches-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The Batches page in The Forge: a running export of the subscribers at 40% and a finished send of an issue",
+                    "caption": "Batches",
+                    "name": "batches",
+                    "viewport": "desktop"
+                },
+                {
+                    "light": "media/operations/screenshots/failed-jobs-light.webp",
+                    "dark": "media/operations/screenshots/failed-jobs-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The Failed Jobs page in The Forge: the job of a reader's email that failed, with its queue, its connection and Retry",
+                    "caption": "Failed jobs",
+                    "name": "failed-jobs",
+                    "viewport": "desktop"
+                }
+            ],
+            "languages": {
+                "rust": {
+                    "kind": "crate",
+                    "package": "halogen-operations",
+                    "install": "cargo add halogen-operations",
+                    "registry": {
+                        "name": "crates.io",
+                        "url": "https://crates.io/crates/halogen-operations"
+                    },
+                    "api_docs": {
+                        "name": "docs.rs",
+                        "url": "https://docs.rs/halogen-operations"
+                    },
+                    "level": "partial",
+                    "notes": "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go retries them, until Laravel for Rust has a public retry.",
+                    "public": true,
+                    "latest": "0.1.0",
+                    "releases": [
+                        {
+                            "version": "0.1.0",
+                            "published": "2026-12-21T08:42:59Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": null,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/operations/rust.md",
+                        "links": "https://github.com/halogenhq/halogen-operations/blob/32d8256226e7ab48e6e6abe5d32a50838cb878ee/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-operations/32d8256226e7ab48e6e6abe5d32a50838cb878ee/rust/"
+                    },
+                    "checks": []
+                },
+                "go": {
+                    "kind": "module",
+                    "package": "github.com/halogenhq/halogen-operations/go",
+                    "install": "go get github.com/halogenhq/halogen-operations/go",
+                    "registry": {
+                        "name": "pkg.go.dev",
+                        "url": "https://pkg.go.dev/github.com/halogenhq/halogen-operations/go"
+                    },
+                    "api_docs": null,
+                    "public": true,
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:36:43Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 0,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/operations/go.md",
+                        "links": "https://github.com/halogenhq/halogen-operations/blob/32d8256226e7ab48e6e6abe5d32a50838cb878ee/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-operations/32d8256226e7ab48e6e6abe5d32a50838cb878ee/go/"
+                    },
+                    "checks": []
+                }
+            },
+            "changelog": "changelogs/operations.md",
+            "disclosures": {
+                "network": false,
+                "external_services": [],
+                "telemetry": false
+            },
+            "labels": []
+        },
+        {
+            "id": "permissions",
+            "type": "plugin",
+            "name": "Permissions",
+            "description": "Spatie's roles in a panel: a page that grants roles the abilities the panel checks, and actions that give users roles.",
+            "categories": [
+                "auth-and-access"
+            ],
+            "authors": [
+                "halogenhq"
+            ],
+            "official": false,
+            "repository": "https://github.com/halogenhq/halogen-permissions",
+            "docs": "https://github.com/halogenhq/halogen-permissions#readme",
+            "licence": "MIT",
+            "price": {
+                "model": "free"
+            },
+            "stars": {
+                "value": 0,
+                "as_of": "2026-12-21"
+            },
+            "listed": "2026-12-21",
+            "cover": {
+                "light": "media/permissions/cover-light.webp",
+                "dark": "media/permissions/cover-dark.webp",
+                "width": 1600,
+                "height": 1000,
+                "alt": "The Roles page: admin, author, contributor and editor, each with the 159 abilities it holds and its number of users"
+            },
+            "screenshots": [
+                {
+                    "light": "media/permissions/screenshots/roles-light.webp",
+                    "dark": "media/permissions/screenshots/roles-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The Roles page in The Forge: the staff's seven roles with their abilities and users, the editor-in-chief's holding every ability",
+                    "caption": "The roles page",
+                    "name": "roles",
+                    "viewport": "desktop"
+                },
+                {
+                    "light": "media/permissions/screenshots/role-light.webp",
+                    "dark": "media/permissions/screenshots/role-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The viewer's role in The Forge: the panel's abilities grouped by resource, each checked but View activity",
+                    "caption": "A role's abilities",
+                    "name": "role",
+                    "viewport": "desktop"
+                }
+            ],
+            "languages": {
+                "rust": {
+                    "kind": "crate",
+                    "package": "halogen-permissions",
+                    "install": "cargo add halogen-permissions",
+                    "registry": {
+                        "name": "crates.io",
+                        "url": "https://crates.io/crates/halogen-permissions"
+                    },
+                    "api_docs": {
+                        "name": "docs.rs",
+                        "url": "https://docs.rs/halogen-permissions"
+                    },
+                    "public": true,
+                    "latest": "0.1.1",
+                    "releases": [
+                        {
+                            "version": "0.1.1",
+                            "published": "2026-12-21T09:52:27Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        },
+                        {
+                            "version": "0.1.0",
+                            "published": "2026-12-21T08:43:59Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": null,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/permissions/rust.md",
+                        "links": "https://github.com/halogenhq/halogen-permissions/blob/8ea77845653b073a3b987bcbdd5de76ee187c25a/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-permissions/8ea77845653b073a3b987bcbdd5de76ee187c25a/rust/"
+                    },
+                    "checks": []
+                },
+                "go": {
+                    "kind": "module",
+                    "package": "github.com/halogenhq/halogen-permissions/go",
+                    "install": "go get github.com/halogenhq/halogen-permissions/go",
+                    "registry": {
+                        "name": "pkg.go.dev",
+                        "url": "https://pkg.go.dev/github.com/halogenhq/halogen-permissions/go"
+                    },
+                    "api_docs": null,
+                    "public": true,
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:37:17Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 0,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/permissions/go.md",
+                        "links": "https://github.com/halogenhq/halogen-permissions/blob/39da6dcf3de9e383a73f12a5d07e7317a4f67a92/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-permissions/39da6dcf3de9e383a73f12a5d07e7317a4f67a92/go/"
+                    },
+                    "checks": []
+                }
+            },
+            "changelog": "changelogs/permissions.md",
+            "disclosures": {
+                "network": false,
+                "external_services": [],
+                "telemetry": false
+            },
+            "labels": []
+        },
+        {
+            "id": "settings",
+            "type": "plugin",
+            "name": "Settings",
+            "description": "Typed groups of settings in one table, edited on a panel page and read by the application's code in one call.",
+            "categories": [
+                "pages-and-views"
+            ],
+            "authors": [
+                "halogenhq"
+            ],
+            "official": false,
+            "repository": "https://github.com/halogenhq/halogen-settings",
+            "docs": "https://github.com/halogenhq/halogen-settings#readme",
+            "licence": "MIT",
+            "price": {
+                "model": "free"
+            },
+            "stars": {
+                "value": 0,
+                "as_of": "2026-12-21"
+            },
+            "listed": "2026-12-21",
+            "cover": {
+                "light": "media/settings/cover-light.webp",
+                "dark": "media/settings/cover-dark.webp",
+                "width": 1600,
+                "height": 1000,
+                "alt": "The Settings page: the publication's name, tagline and contact email in a form, with tabs for redirects and a link check"
+            },
+            "screenshots": [
+                {
+                    "light": "media/settings/screenshots/settings-light.webp",
+                    "dark": "media/settings/screenshots/settings-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The Settings page in The Forge: the publication's name, tagline, contact email and more, in one form with its tools",
+                    "caption": "The Settings page",
+                    "name": "settings",
+                    "viewport": "desktop"
+                }
+            ],
+            "languages": {
+                "rust": {
+                    "kind": "crate",
+                    "package": "halogen-settings",
+                    "install": "cargo add halogen-settings",
+                    "registry": {
+                        "name": "crates.io",
+                        "url": "https://crates.io/crates/halogen-settings"
+                    },
+                    "api_docs": {
+                        "name": "docs.rs",
+                        "url": "https://docs.rs/halogen-settings"
+                    },
+                    "public": true,
+                    "latest": "0.1.0",
+                    "releases": [
+                        {
+                            "version": "0.1.0",
+                            "published": "2026-12-21T08:41:19Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": null,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/settings/rust.md",
+                        "links": "https://github.com/halogenhq/halogen-settings/blob/31e66d28115e5131353bdcfc5d88b00110705afe/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-settings/31e66d28115e5131353bdcfc5d88b00110705afe/rust/"
+                    },
+                    "checks": []
+                },
+                "go": {
+                    "kind": "module",
+                    "package": "github.com/halogenhq/halogen-settings/go",
+                    "install": "go get github.com/halogenhq/halogen-settings/go",
+                    "registry": {
+                        "name": "pkg.go.dev",
+                        "url": "https://pkg.go.dev/github.com/halogenhq/halogen-settings/go"
+                    },
+                    "api_docs": null,
+                    "public": true,
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:35:09Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 0,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/settings/go.md",
+                        "links": "https://github.com/halogenhq/halogen-settings/blob/31e66d28115e5131353bdcfc5d88b00110705afe/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-settings/31e66d28115e5131353bdcfc5d88b00110705afe/go/"
+                    },
+                    "checks": []
+                }
+            },
+            "changelog": "changelogs/settings.md",
+            "disclosures": {
+                "network": false,
+                "external_services": [],
+                "telemetry": false
+            },
+            "labels": []
+        },
+        {
+            "id": "tags",
+            "type": "plugin",
+            "name": "Tags",
+            "description": "Spatie's tags on a panel's records: a field over one type, a column, an entry, a filter and a page to keep them.",
+            "categories": [
+                "fields",
+                "columns-and-entries",
+                "filters"
+            ],
+            "authors": [
+                "halogenhq"
+            ],
+            "official": false,
+            "repository": "https://github.com/halogenhq/halogen-tags",
+            "docs": "https://github.com/halogenhq/halogen-tags#readme",
+            "licence": "MIT",
+            "price": {
+                "model": "free"
+            },
+            "stars": {
+                "value": 0,
+                "as_of": "2026-12-21"
+            },
+            "listed": "2026-12-21",
+            "cover": {
+                "light": "media/tags/cover-light.webp",
+                "dark": "media/tags/cover-dark.webp",
+                "width": 1600,
+                "height": 1000,
+                "alt": "A post's form: the Tags field holds DevOps, Go, Rust and Vận hành, beside the post's stage and category"
+            },
+            "screenshots": [
+                {
+                    "light": "media/tags/screenshots/topics-light.webp",
+                    "dark": "media/tags/screenshots/topics-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "The Topics page in The Forge: ten meetup topics, each with the number of meetups that carry it, to rename or reorder",
+                    "caption": "The tags page",
+                    "name": "topics",
+                    "viewport": "desktop"
+                }
+            ],
+            "languages": {
+                "rust": {
+                    "kind": "crate",
+                    "package": "halogen-tags",
+                    "install": "cargo add halogen-tags",
+                    "registry": {
+                        "name": "crates.io",
+                        "url": "https://crates.io/crates/halogen-tags"
+                    },
+                    "api_docs": {
+                        "name": "docs.rs",
+                        "url": "https://docs.rs/halogen-tags"
+                    },
+                    "public": true,
+                    "latest": "0.1.0",
+                    "releases": [
+                        {
+                            "version": "0.1.0",
+                            "published": "2026-12-21T09:07:49Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": null,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/tags/rust.md",
+                        "links": "https://github.com/halogenhq/halogen-tags/blob/d716457b24ff9010a73605fd8e2a25aa5aed5aa0/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-tags/d716457b24ff9010a73605fd8e2a25aa5aed5aa0/rust/"
+                    },
+                    "checks": []
+                },
+                "go": {
+                    "kind": "module",
+                    "package": "github.com/halogenhq/halogen-tags/go",
+                    "install": "go get github.com/halogenhq/halogen-tags/go",
+                    "registry": {
+                        "name": "pkg.go.dev",
+                        "url": "https://pkg.go.dev/github.com/halogenhq/halogen-tags/go"
+                    },
+                    "api_docs": null,
+                    "public": true,
+                    "latest": null,
+                    "releases": [],
+                    "usage": {
+                        "value": 0,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": null,
+                    "checks": []
+                }
+            },
+            "changelog": "changelogs/tags.md",
+            "disclosures": {
+                "network": false,
+                "external_services": [],
+                "telemetry": false
+            },
+            "labels": []
+        },
+        {
+            "id": "translatable",
+            "type": "plugin",
+            "name": "Translatable",
+            "description": "Translatable fields over Spatie's laravel-translatable, through the model's own mutators, fallbacks and events.",
+            "categories": [
+                "fields",
+                "localization"
+            ],
+            "authors": [
+                "halogenhq"
+            ],
+            "official": false,
+            "repository": "https://github.com/halogenhq/halogen-translatable",
+            "docs": "https://github.com/halogenhq/halogen-translatable#readme",
+            "licence": "MIT",
+            "price": {
+                "model": "free"
+            },
+            "stars": {
+                "value": 0,
+                "as_of": "2026-12-21"
+            },
+            "listed": "2026-12-21",
+            "cover": {
+                "light": "media/translatable/cover-light.webp",
+                "dark": "media/translatable/cover-dark.webp",
+                "width": 1600,
+                "height": 1000,
+                "alt": "An issue's form: the Content language switcher with English and Vietnamese, above the subject and the preheader"
+            },
+            "screenshots": [
+                {
+                    "light": "media/translatable/screenshots/issue-light.webp",
+                    "dark": "media/translatable/screenshots/issue-dark.webp",
+                    "width": 2880,
+                    "height": 1800,
+                    "alt": "An issue's form in The Forge: the Content language switcher marks Vietnamese, above the preheader that keeps a line in each language",
+                    "caption": "An issue in two languages",
+                    "name": "issue",
+                    "viewport": "desktop"
+                }
+            ],
+            "languages": {
+                "rust": {
+                    "kind": "crate",
+                    "package": "halogen-translatable",
+                    "install": "cargo add halogen-translatable",
+                    "registry": {
+                        "name": "crates.io",
+                        "url": "https://crates.io/crates/halogen-translatable"
+                    },
+                    "api_docs": {
+                        "name": "docs.rs",
+                        "url": "https://docs.rs/halogen-translatable"
+                    },
+                    "public": true,
+                    "latest": "0.1.0",
+                    "releases": [
+                        {
+                            "version": "0.1.0",
+                            "published": "2026-12-21T08:47:01Z",
+                            "halogen": "^0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": null,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/translatable/rust.md",
+                        "links": "https://github.com/halogenhq/halogen-translatable/blob/150b904830ad8b3187db78cac6bed01b0738fac7/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-translatable/150b904830ad8b3187db78cac6bed01b0738fac7/rust/"
+                    },
+                    "checks": []
+                },
+                "go": {
+                    "kind": "module",
+                    "package": "github.com/halogenhq/halogen-translatable/go",
+                    "install": "go get github.com/halogenhq/halogen-translatable/go",
+                    "registry": {
+                        "name": "pkg.go.dev",
+                        "url": "https://pkg.go.dev/github.com/halogenhq/halogen-translatable/go"
+                    },
+                    "api_docs": null,
+                    "public": true,
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:37:44Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 0,
+                        "as_of": "2026-12-21"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/translatable/go.md",
+                        "links": "https://github.com/halogenhq/halogen-translatable/blob/150b904830ad8b3187db78cac6bed01b0738fac7/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-translatable/150b904830ad8b3187db78cac6bed01b0738fac7/go/"
+                    },
+                    "checks": []
+                }
+            },
+            "changelog": "changelogs/translatable.md",
+            "disclosures": {
+                "network": false,
+                "external_services": [],
+                "telemetry": false
+            },
+            "labels": []
+        }
+    ],
+    "authors": [
+        {
+            "login": "halogenhq",
+            "name": "Halogen",
+            "bio": "Admin panels for Laravel for Rust and Laravel for Go, declared in typed code. Maintains Halogen and its official plugins.",
+            "links": [
+                {
+                    "label": "halogenhq.dev",
+                    "url": "https://halogenhq.dev"
+                }
+            ],
+            "avatar": "authors/halogenhq/avatar.png"
+        }
+    ],
     "built_in": [
         {
             "id": "activity-log",
