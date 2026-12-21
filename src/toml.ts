@@ -1,6 +1,7 @@
 import type { ValidateFunction } from 'ajv/dist/2020.js';
 import { parse } from 'smol-toml';
 
+import type { Language } from './names.ts';
 import { problemsOf, schemas } from './schemas.ts';
 
 export type ListingType = 'plugin' | 'theme' | 'icon-set' | 'kit';
@@ -44,7 +45,7 @@ export interface Listing {
     docs: string;
     authors: string[];
     price: Price;
-    editions: { rust?: Crate | Starter; go?: Module | Starter };
+    languages: { rust?: Crate | Starter; go?: Module | Starter };
     disclosures: { network: boolean; external_services: string[]; telemetry: boolean };
     cover: { alt: string };
     screenshots: Screenshot[];
@@ -71,7 +72,7 @@ export interface Advisory {
     summary: string;
     severity: 'low' | 'medium' | 'high' | 'critical';
     url: string;
-    editions?: ('rust' | 'go')[];
+    languages?: Language[];
     affected: Range[];
 }
 
@@ -85,7 +86,7 @@ export interface BuiltIn {
     categories: string[];
     description: string;
     docs: string;
-    editions: ('rust' | 'go')[];
+    languages: Language[];
 }
 
 export interface BuiltIns {

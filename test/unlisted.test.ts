@@ -16,7 +16,7 @@ test("a package is unlisted when it isn't Halogen's and no listing has it", asyn
         'https://pkg.go.dev/v1/imported-by/halogenhq.dev/halogen': ok({ importedBy: { items: [`${GO}/ui`] } }),
         [`https://pkg.go.dev/v1/package/${GO}/ui`]: ok({ modulePath: GO }),
     });
-    const listed = listingOf({ editions: { rust: { crate: 'halogen-link-checker' } } });
+    const listed = listingOf({ languages: { rust: { crate: 'halogen-link-checker' } } });
     const unlisted = await unlistedPackages(registries, new Map([['link-checker', listed]]));
     assert.deepEqual(unlisted, { crates: ['halogen-seo'], modules: [GO] });
     assert.match(issueOf(unlisted), /- \[`halogen-seo`\]\(https:\/\/crates\.io\/crates\/halogen-seo\)/);

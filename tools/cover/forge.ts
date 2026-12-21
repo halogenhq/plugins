@@ -1,25 +1,31 @@
 /// <reference lib="dom" />
-// Writes the covers of Halogen's own listings from their pages in The Forge, on the public demo, with the lit corner:
-// `node tools/cover/forge.ts [id]`. A crop is 640 × 400 of the panel at 3x, from the page's heading, or from a field's
-// label for a plugin that draws a field. Nothing is saved on the demo: a scene changes the page in the browser alone.
+// Writes the covers of Halogen's own listings from their pages in The Forge, with the lit corner:
+// `node tools/cover/forge.ts [id]`. It reads the public demo, or the Forge at `FORGE`, such as `http://localhost:8001`,
+// whose login starts filled in as the demo's does (`DEMO_LOGIN_EMAIL` and `DEMO_LOGIN_PASSWORD`). A crop is 640 × 400
+// of the panel at 3x, from the page's heading, or from a field's label for a plugin that draws a field. Nothing is
+// saved on the Forge: a scene changes the page in the browser alone.
 import { mkdirSync } from 'node:fs';
 
 import { chromium, type Page } from 'playwright';
 
 import { writeCover, type Variant } from './cover.ts';
 
-const DEMO = 'https://demo.halogenhq.dev';
+const DEMO = process.env.FORGE ?? 'https://demo.halogenhq.dev';
 
 interface Scene {
     path: string;
-    // The page's heading, or the label of the field that the plugin draws.
+    // The page's heading, the label of the field that the plugin draws, or a line above the part that it changes.
     heading?: string;
     label?: string;
+    text?: string;
     run?: () => void;
 }
 
 const scenes: Record<string, Scene> = {
+    backup: { path: '/admin/forge/backups', heading: 'Backups' },
     health: { path: '/admin/forge/health', heading: 'Health' },
+    'media-library': { path: '/admin/forge/media-library', heading: 'Photos' },
+    operations: { path: '/admin/forge/operations/batches', heading: 'Batches' },
     settings: { path: '/admin/forge/website/settings', heading: 'Settings' },
     tags: {
         path: '/admin/forge/posts/58/edit',
@@ -50,6 +56,8 @@ const scenes: Record<string, Scene> = {
             bar?.style.setProperty('display', 'none');
         },
     },
+    // The switcher of the issue's form, whose dot marks the language that the preheader has a line in, down to the field.
+    translatable: { path: '/admin/forge/issues/6/edit', text: 'Content language' },
 };
 
 async function crop(page: Page, scene: Scene): Promise<Buffer> {
@@ -63,9 +71,11 @@ async function crop(page: Page, scene: Scene): Promise<Buffer> {
               .locator('label', { hasText: new RegExp(`^${scene.label}$`) })
               .first()
               .boundingBox()
-        : await page.getByRole('heading', { level: 1, name: scene.heading }).boundingBox();
+        : scene.text
+          ? await page.getByText(scene.text, { exact: true }).first().boundingBox()
+          : await page.getByRole('heading', { level: 1, name: scene.heading }).boundingBox();
     if (!main || !anchor) {
-        throw new Error(`${scene.path} has no ${scene.label ?? scene.heading}`);
+        throw new Error(`${scene.path} has no ${scene.label ?? scene.text ?? scene.heading}`);
     }
     const y = Math.max(0, anchor.y - (scene.label ? 22 : 18));
     return page.screenshot({ clip: { x: main.x, y, width: 640, height: 400 } });
@@ -83,7 +93,7 @@ try {
             reducedMotion: 'reduce',
         });
         const page = await context.newPage();
-        await page.goto(`${DEMO}/`, { waitUntil: 'networkidle' });
+        await page.goto(`${DEMO}/admin/login`, { waitUntil: 'networkidle' });
         await page.getByRole('button', { name: 'Log in' }).click();
         await page.waitForURL((url) => !url.pathname.endsWith('/login'));
         for (const [id, scene] of Object.entries(scenes)) {

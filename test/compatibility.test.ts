@@ -17,14 +17,14 @@ const HALOGEN = 'https://index.crates.io/ha/lo/halogen';
 const TAGS = 'https://pkg.go.dev/v1/versions/halogenhq.dev/halogen';
 // What the stubs of make:halogen-plugin pass.
 const rust = {
-    edition: 'rust',
+    language: 'rust',
     package: 'halogen-link-checker',
     plugin: 'halogen_link_checker::LinkChecker',
     renderers: '',
     version: '',
 };
 const go = {
-    edition: 'go',
+    language: 'go',
     package: 'github.com/acme/halogen-link-checker/go',
     plugin: 'linkchecker.New',
     renderers: 'react',
@@ -38,7 +38,7 @@ function releases(...versions: [string, boolean?][]) {
 
 test("the stubs' inputs are read, and no renderer means every one", () => {
     assert.deepEqual(targetOf(rust), {
-        edition: 'rust',
+        language: 'rust',
         name: 'halogen-link-checker',
         id: 'link-checker',
         plugin: 'halogen_link_checker::LinkChecker',
@@ -53,7 +53,7 @@ test("the stubs' inputs are read, and no renderer means every one", () => {
 
 test("an input that isn't a name is refused before it reaches a fixture", () => {
     const refused: Partial<Inputs>[] = [
-        { edition: 'php' },
+        { language: 'php' },
         { package: 'halogen-x" }\n[patch.crates-io]' },
         { package: '../x' },
         { plugin: 'a::B; fn main() {}' },
@@ -211,7 +211,7 @@ test('a plugin and a kit run on the engines asked for, and a theme or an icon se
     assert.deepEqual(targetOf({ ...rust, mode: 'theme', engines: 'postgres' }).engines, []);
     assert.deepEqual(targetOf({ ...go, mode: 'icon-set' }).engines, []);
     const kit = {
-        edition: 'go',
+        language: 'go',
         package: 'acme/newsroom-starter',
         plugin: '',
         renderers: '',

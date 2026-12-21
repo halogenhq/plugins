@@ -1,7 +1,7 @@
 import semver from 'semver';
 
 import { goRequirement, HALOGEN } from './packages.ts';
-import { idOf, type Edition } from './names.ts';
+import { idOf, LANGUAGES, type Language } from './names.ts';
 import type { Registries } from './registries.ts';
 import { variable } from './report.ts';
 
@@ -33,7 +33,7 @@ export const MODES = ['plugin', 'theme', 'icon-set', 'kit'] as const;
 
 export type Mode = (typeof MODES)[number];
 
-const PACKAGE = {
+const PACKAGE: Record<Language | 'kit', RegExp> = {
     rust: /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/,
     go: /^([a-z0-9-]+\.)+[a-z]{2,}(\/[A-Za-z0-9]([A-Za-z0-9._~-]*[A-Za-z0-9])?)+$/,
     // A kit's starter, which is a GitHub repository.
@@ -41,13 +41,20 @@ const PACKAGE = {
 };
 // The plugin's type or constructor, then the plugin's own user type where the fixture's lacks what the plugin asks of
 // one, of the same crate or package.
-const PLUGIN = {
+const PLUGIN: Record<Language, RegExp> = {
     rust: /^(([a-z_][a-z0-9_]*)(?:::[A-Za-z_][A-Za-z0-9_]*)+)(?:\[(\2(?:::[A-Za-z_][A-Za-z0-9_]*)+)\])?$/,
     go: /^([a-z][a-z0-9_]*)\.([A-Z][A-Za-z0-9_]*)(?:\[\1\.([A-Z][A-Za-z0-9_]*)\])?$/,
 };
 
+const PACKAGE_KIND: Record<Language, string> = { rust: "crate's name", go: "module's path" };
+
+const PLUGIN_EXAMPLE: Record<Language, string> = {
+    rust: '`halogen_link_checker::LinkChecker`, or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` over a user type of its own',
+    go: '`linkchecker.New`, or `linkchecker.New[linkchecker.CheckUser]` over a user type of its own',
+};
+
 export interface Inputs {
-    edition: string;
+    language: string;
     package: string;
     plugin: string;
     renderers: string;
@@ -57,7 +64,7 @@ export interface Inputs {
 }
 
 export interface Target {
-    edition: Edition;
+    language: Language;
     name: string;
     id: string;
     plugin: string;
@@ -79,9 +86,10 @@ export function goParts(plugin: string): { constructor: string; user: string | u
 
 // Each input ends up in a fixture's source.
 export function targetOf(inputs: Inputs): Target {
-    const { edition, package: name, plugin, version, mode = 'plugin', engines = '' } = inputs;
-    if (edition !== 'rust' && edition !== 'go') {
-        throw new Error(`\`edition\` is \`rust\` or \`go\`, not ${JSON.stringify(edition)}`);
+    const { package: name, plugin, version, mode = 'plugin', engines = '' } = inputs;
+    const language = LANGUAGES.find((known) => known === inputs.language);
+    if (!language) {
+        throw new Error(`\`language\` is one of ${LANGUAGES.join(', ')}, not ${JSON.stringify(inputs.language)}`);
     }
     if (!(MODES as readonly string[]).includes(mode)) {
         throw new Error(`\`mode\` is one of ${MODES.join(', ')}, not ${JSON.stringify(mode)}`);
@@ -100,7 +108,7 @@ export function targetOf(inputs: Inputs): Target {
             );
         }
         return {
-            edition,
+            language,
             name,
             id: name.slice(name.indexOf('/') + 1),
             plugin: '',
@@ -110,17 +118,11 @@ export function targetOf(inputs: Inputs): Target {
             engines: checked as EngineId[],
         };
     }
-    if (!PACKAGE[edition].test(name)) {
-        throw new Error(
-            `\`package\` isn't a ${edition === 'rust' ? "crate's name" : "module's path"}: ${JSON.stringify(name)}`,
-        );
+    if (!PACKAGE[language].test(name)) {
+        throw new Error(`\`package\` isn't a ${PACKAGE_KIND[language]}: ${JSON.stringify(name)}`);
     }
-    if (!PLUGIN[edition].test(plugin)) {
-        const like = {
-            rust: '`halogen_link_checker::LinkChecker`, or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` over a user type of its own',
-            go: '`linkchecker.New`, or `linkchecker.New[linkchecker.CheckUser]` over a user type of its own',
-        };
-        throw new Error(`\`plugin\` is a path such as ${like[edition]}, not ${JSON.stringify(plugin)}`);
+    if (!PLUGIN[language].test(plugin)) {
+        throw new Error(`\`plugin\` is a path such as ${PLUGIN_EXAMPLE[language]}, not ${JSON.stringify(plugin)}`);
     }
     if (version && !semver.valid(version)) {
         throw new Error(`\`version\` isn't a semantic version: ${JSON.stringify(version)}`);
@@ -132,9 +134,9 @@ export function targetOf(inputs: Inputs): Target {
         throw new Error(`\`renderers\` names ${JSON.stringify(unknown)}, and Halogen has ${renderers.join(', ')}`);
     }
     return {
-        edition,
+        language,
         name,
-        id: idOf(edition, name),
+        id: idOf(language, name),
         plugin,
         renderers: asked.length > 0 ? renderers.filter((renderer) => asked.includes(renderer)) : renderers,
         version: version || undefined,
@@ -145,7 +147,7 @@ export function targetOf(inputs: Inputs): Target {
 
 export function targetOfRun(): Target {
     return targetOf({
-        edition: variable('EDITION'),
+        language: variable('LANGUAGE'),
         package: variable('PACKAGE'),
         plugin: variable('PLUGIN'),
         renderers: variable('RENDERERS'),
@@ -158,10 +160,10 @@ export function targetOfRun(): Target {
 // No release to check on throws, since a green check would have checked nothing.
 export async function allowedReleases(
     registries: Registries,
-    edition: Edition,
+    language: Language,
     requirement: string,
 ): Promise<string[]> {
-    return edition === 'rust' ? crateReleases(registries, requirement) : moduleReleases(registries, requirement);
+    return { rust: crateReleases, go: moduleReleases }[language](registries, requirement);
 }
 
 async function crateReleases(registries: Registries, requirement: string): Promise<string[]> {
@@ -191,8 +193,8 @@ async function moduleReleases(registries: Registries, least: string): Promise<st
 export const LARAVEL = { rust: 'laravel-rust', go: 'go.laravel.com' } as const;
 
 // The Laravel that a Halogen release requires at least, and the newest patch of that minor, which a host may run.
-export async function laravelReleases(registries: Registries, edition: Edition, halogen: string): Promise<string[]> {
-    if (edition === 'rust') {
+export async function laravelReleases(registries: Registries, language: Language, halogen: string): Promise<string[]> {
+    if (language === 'rust') {
         const release = (await registries.crateVersions(HALOGEN.rust))?.find(({ version }) => version === halogen);
         const requirement = release?.requires[LARAVEL.rust];
         if (!requirement) {
@@ -224,26 +226,26 @@ function withNewestPatch(floor: string, versions: { version: string }[]): string
 // Each Halogen release that the check runs on, with each Laravel of it. `halogen` and `laravel` keep one of each.
 export async function checkMatrix(
     registries: Registries,
-    edition: Edition,
+    language: Language,
     requirement: string,
     only: { halogen?: string | undefined; laravel?: string | undefined } = {},
 ): Promise<{ halogen: string; laravel: string }[]> {
-    const releases = only.halogen ? [only.halogen] : await allowedReleases(registries, edition, requirement);
+    const releases = only.halogen ? [only.halogen] : await allowedReleases(registries, language, requirement);
     const matrix: { halogen: string; laravel: string }[] = [];
     for (const halogen of releases) {
-        const laravel = only.laravel ? [only.laravel] : await laravelReleases(registries, edition, halogen);
+        const laravel = only.laravel ? [only.laravel] : await laravelReleases(registries, language, halogen);
         matrix.push(...laravel.map((version) => ({ halogen, laravel: version })));
     }
     return matrix;
 }
 
-// A release of Halogen in one edition.
+// A release of Halogen in one language.
 export interface HalogenRelease {
     version: string;
     published: string | undefined;
 }
 
-export type HalogenReleases = Record<Edition, HalogenRelease[]>;
+export type HalogenReleases = Record<Language, HalogenRelease[]>;
 
 // Halogen's releases that are out, without a prerelease or a withdrawn one, from crates.io's index and the module
 // proxy.
@@ -264,9 +266,9 @@ export async function halogenReleases(registries: Registries): Promise<HalogenRe
 
 // A crate's requirement is Cargo's range, and a module names the least Halogen that it runs on, with the releases
 // that a caret allows above it.
-export function declaredReleases(edition: Edition, requirement: string, releases: HalogenRelease[]): string[] {
+export function declaredReleases(language: Language, requirement: string, releases: HalogenRelease[]): string[] {
     const versions = releases.flatMap(({ version }) => semver.valid(version) ?? []);
-    if (edition === 'rust') {
+    if (language === 'rust') {
         const range = cargoRange(requirement);
         return versions.filter((version) => semver.satisfies(version, range));
     }

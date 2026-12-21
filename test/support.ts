@@ -79,7 +79,7 @@ export function listingOf(changes: Partial<Listing> = {}): Listing {
         docs: 'https://acme.example.com/link-checker',
         authors: ['ada'],
         price: { model: 'free' },
-        editions: { rust: { crate: 'halogen-link-checker' }, go: { module: GO } },
+        languages: { rust: { crate: 'halogen-link-checker' }, go: { module: GO } },
         disclosures: { network: true, external_services: [], telemetry: false },
         cover: { alt: 'The broken links report' },
         screenshots: [{ name: 'report', viewport: 'desktop', alt: 'The broken links report' }],

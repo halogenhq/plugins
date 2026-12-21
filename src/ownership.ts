@@ -1,14 +1,16 @@
-import type { Edition } from './names.ts';
+import type { Language } from './names.ts';
 import { githubSlug, type Registries } from './registries.ts';
 
 export async function ownershipProblem(
     registries: Registries,
-    edition: Edition,
+    language: Language,
     name: string,
     version: string,
     login: string,
 ): Promise<string | undefined> {
-    return edition === 'rust' ? crateProblem(registries, name, login) : moduleProblem(registries, name, version, login);
+    return language === 'rust'
+        ? crateProblem(registries, name, login)
+        : moduleProblem(registries, name, version, login);
 }
 
 async function crateProblem(registries: Registries, name: string, login: string): Promise<string | undefined> {

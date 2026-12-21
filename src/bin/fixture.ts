@@ -14,13 +14,8 @@ try {
     const checkout = variable('PLUGIN_ROOT');
     const directory = target.version
         ? undefined
-        : relative(root, join(checkout, findSource(checkout, target.edition, target.name).directory));
-    write(
-        root,
-        target.edition === 'go'
-            ? goFixture(target, halogen, laravel, directory)
-            : rustFixture(target, halogen, laravel, directory),
-    );
+        : relative(root, join(checkout, findSource(checkout, target.language, target.name).directory));
+    write(root, { rust: rustFixture, go: goFixture }[target.language](target, halogen, laravel, directory));
 } catch (error) {
     fail(error);
 }

@@ -1,7 +1,7 @@
 // The directory's own checks of its listings: what checks.yml runs each night, and how each run joins checks.json.
 import { callOf, repositoryOf } from './builds.ts';
 import { checkMatrix, type Mode, type Target } from './compatibility.ts';
-import { packagesOf, startersOf, type Edition } from './names.ts';
+import { LANGUAGES, packagesOf, startersOf, type Language } from './names.ts';
 import { releaseOf } from './packages.ts';
 import type { Check, Checks } from './publish.ts';
 import { githubSlug, type Registries } from './registries.ts';
@@ -14,7 +14,7 @@ const MATRIX = 256;
 
 // One call of compatibility.yml, by its inputs.
 export interface Planned {
-    edition: Edition;
+    language: Language;
     package: string;
     plugin: string;
     renderers: string;
@@ -22,13 +22,13 @@ export interface Planned {
     mode: Mode;
     halogen: string;
     laravel: string;
-    // `<id>.<edition>`, the name that its result is uploaded under.
+    // `<id>.<language>`, the name that its result is uploaded under.
     record: string;
 }
 
 export interface Result {
     id: string;
-    edition: Edition;
+    language: Language;
     check: Check;
 }
 
@@ -47,14 +47,14 @@ export async function planChecks(
             continue;
         }
         const mode: Mode = listing.type;
-        for (const { edition, name } of packagesOf(listing)) {
-            const { release } = await releaseOf(registries, edition, name);
+        for (const { language, name } of packagesOf(listing)) {
+            const { release } = await releaseOf(registries, language, name);
             if (!release) {
                 continue;
             }
-            const slug = await repositoryOf(registries, edition, name, release.version);
+            const slug = await repositoryOf(registries, language, name, release.version);
             const workflow = slug && (await registries.repositoryFile(slug, '.github/workflows/compatibility.yml'));
-            const call = workflow ? callOf(workflow, edition, name) : undefined;
+            const call = workflow ? callOf(workflow, name) : undefined;
             if (!call) {
                 notices.push(
                     `${listing.id}: the repository of \`${name}\` has no workflow that calls the check for it`,
@@ -63,16 +63,16 @@ export async function planChecks(
             }
             let matrix: { halogen: string; laravel: string }[];
             try {
-                matrix = await checkMatrix(registries, edition, release.halogen);
+                matrix = await checkMatrix(registries, language, release.halogen);
             } catch (error) {
                 notices.push(`${listing.id}: ${error instanceof Error ? error.message : String(error)}`);
                 continue;
             }
             for (const { halogen, laravel } of matrix) {
-                const last = lastRun(checks, listing.id, edition, { version: release.version, halogen, laravel });
+                const last = lastRun(checks, listing.id, language, { version: release.version, halogen, laravel });
                 if (last === undefined || now.getTime() - last >= FRESH) {
                     const planned = {
-                        edition,
+                        language,
                         package: name,
                         ...call,
                         version: release.version,
@@ -80,21 +80,21 @@ export async function planChecks(
                         halogen,
                         laravel,
                     };
-                    due.push({ planned: { ...planned, record: `${listing.id}.${edition}` }, last: last ?? 0 });
+                    due.push({ planned: { ...planned, record: `${listing.id}.${language}` }, last: last ?? 0 });
                 }
             }
         }
-        for (const { edition, repository } of startersOf(listing)) {
+        for (const { language, repository } of startersOf(listing)) {
             const slug = githubSlug(repository);
             const head = slug && (await registries.headCommit(slug));
             if (!slug || !head) {
                 continue;
             }
             // A kit runs on what its application locks, which the run reads, so its commit names the combination.
-            const last = lastRun(checks, listing.id, edition, { version: head });
+            const last = lastRun(checks, listing.id, language, { version: head });
             if (last === undefined || now.getTime() - last >= FRESH) {
                 const planned: Planned = {
-                    edition,
+                    language,
                     package: slug,
                     plugin: '',
                     renderers: '',
@@ -102,7 +102,7 @@ export async function planChecks(
                     mode,
                     halogen: '',
                     laravel: '',
-                    record: `${listing.id}.${edition}`,
+                    record: `${listing.id}.${language}`,
                 };
                 due.push({ planned, last: last ?? 0 });
             }
@@ -115,8 +115,8 @@ export async function planChecks(
     return { planned: planned.slice(0, MATRIX), notices };
 }
 
-function lastRun(checks: Checks, id: string, edition: Edition, of: Partial<Check>): number | undefined {
-    const runs = (checks[id]?.[edition] ?? []).filter((run) =>
+function lastRun(checks: Checks, id: string, language: Language, of: Partial<Check>): number | undefined {
+    const runs = (checks[id]?.[language] ?? []).filter((run) =>
         (['version', 'halogen', 'laravel'] as const).every((key) => of[key] === undefined || run[key] === of[key]),
     );
     const times = runs.map((run) => Date.parse(run.checked_at));
@@ -136,13 +136,14 @@ export function resultOf(
         commit?: string;
     },
 ): Result {
-    const [, id = '', edition] = /^([a-z0-9-]+)\.(rust|go)$/.exec(record) ?? [];
-    if (edition !== 'rust' && edition !== 'go') {
-        throw new Error(`\`record\` is \`<id>.<edition>\`, not ${JSON.stringify(record)}`);
+    const [, id = '', named] = /^([a-z0-9-]+)\.([a-z]+)$/.exec(record) ?? [];
+    const language = LANGUAGES.find((known) => known === named);
+    if (!language) {
+        throw new Error(`\`record\` is \`<id>.<language>\`, not ${JSON.stringify(record)}`);
     }
     return {
         id,
-        edition,
+        language,
         check: {
             version: target.version ?? run.commit ?? '',
             halogen: run.halogen,
@@ -156,15 +157,15 @@ export function resultOf(
 }
 
 // The results join the runs before them: one of the same combination replaces its last run, and a release's runs go
-// once a newer one of its edition is checked.
+// once a newer one in its language is checked.
 export function recordChecks(checks: Checks, results: Result[]): Checks {
     const merged: Checks = structuredClone(checks);
-    for (const { id, edition, check } of results) {
-        const runs = (merged[id] ??= {})[edition] ?? [];
+    for (const { id, language, check } of results) {
+        const runs = (merged[id] ??= {})[language] ?? [];
         const kept = runs.filter(
             (run) => run.version === check.version && !(run.halogen === check.halogen && run.laravel === check.laravel),
         );
-        merged[id][edition] = [...kept, check];
+        merged[id][language] = [...kept, check];
     }
     return merged;
 }

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import semver from 'semver';
 
 import { goParts, RENDERERS, rustParts, type Target } from './compatibility.ts';
-import type { Edition } from './names.ts';
+import type { Language } from './names.ts';
 
 export type Fixture = Map<string, string>;
 
@@ -98,9 +98,9 @@ export function goFixture(target: Target, halogen: string, laravel: string, dire
 // before Go's first tag the commit of main that brought them, whose pseudo-version semver orders by its time.
 const FIXTURE_NOTIFICATIONS = { release: '0.5.0', commit: '0.0.0-20261218000154-83e5ba9893c9' } as const;
 
-export function hasFixtureNotifications(edition: Edition, halogen: string): boolean {
+export function hasFixtureNotifications(language: Language, halogen: string): boolean {
     const version = semver.parse(halogen, {}, true);
-    const untagged = edition === 'go' && version.major === 0 && version.minor === 0 && version.patch === 0;
+    const untagged = language === 'go' && version.major === 0 && version.minor === 0 && version.patch === 0;
     return semver.gte(version.version, untagged ? FIXTURE_NOTIFICATIONS.commit : FIXTURE_NOTIFICATIONS.release);
 }
 
