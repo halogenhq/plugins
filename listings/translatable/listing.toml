@@ -1,0 +1,31 @@
+id = "translatable"
+type = "plugin"
+name = "Translatable"
+description = "Translatable fields over Spatie's laravel-translatable, through the model's own mutators, fallbacks and events."
+categories = ["fields", "localization"]
+repository = "https://github.com/halogenhq/halogen-translatable"
+docs = "https://github.com/halogenhq/halogen-translatable#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-translatable"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-translatable/go"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "An issue's form: the Content language switcher with English and Vietnamese, above the subject and the preheader"
+
+[[screenshots]]
+name = "issue"
+viewport = "desktop"
+alt = "An issue's form in The Forge: the Content language switcher marks Vietnamese, above the preheader that keeps a line in each language"
+caption = "An issue in two languages"

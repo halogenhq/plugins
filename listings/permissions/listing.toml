@@ -1,0 +1,37 @@
+id = "permissions"
+type = "plugin"
+name = "Permissions"
+description = "Spatie's roles in a panel: a page that grants roles the abilities the panel checks, and actions that give users roles."
+categories = ["auth-and-access"]
+repository = "https://github.com/halogenhq/halogen-permissions"
+docs = "https://github.com/halogenhq/halogen-permissions#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-permissions"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-permissions/go"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The Roles page: admin, author, contributor and editor, each with the 159 abilities it holds and its number of users"
+
+[[screenshots]]
+name = "roles"
+viewport = "desktop"
+alt = "The Roles page in The Forge: the staff's seven roles with their abilities and users, the editor-in-chief's holding every ability"
+caption = "The roles page"
+
+[[screenshots]]
+name = "role"
+viewport = "desktop"
+alt = "The viewer's role in The Forge: the panel's abilities grouped by resource, each checked but View activity"
+caption = "A role's abilities"

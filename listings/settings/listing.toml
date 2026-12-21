@@ -1,0 +1,31 @@
+id = "settings"
+type = "plugin"
+name = "Settings"
+description = "Typed groups of settings in one table, edited on a panel page and read by the application's code in one call."
+categories = ["pages-and-views"]
+repository = "https://github.com/halogenhq/halogen-settings"
+docs = "https://github.com/halogenhq/halogen-settings#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-settings"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-settings/go"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The Settings page: the publication's name, tagline and contact email in a form, with tabs for redirects and a link check"
+
+[[screenshots]]
+name = "settings"
+viewport = "desktop"
+alt = "The Settings page in The Forge: the publication's name, tagline, contact email and more, in one form with its tools"
+caption = "The Settings page"

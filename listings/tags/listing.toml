@@ -1,0 +1,31 @@
+id = "tags"
+type = "plugin"
+name = "Tags"
+description = "Spatie's tags on a panel's records: a field over one type, a column, an entry, a filter and a page to keep them."
+categories = ["fields", "columns-and-entries", "filters"]
+repository = "https://github.com/halogenhq/halogen-tags"
+docs = "https://github.com/halogenhq/halogen-tags#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-tags"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-tags/go"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "A post's form: the Tags field holds DevOps, Go, Rust and Vận hành, beside the post's stage and category"
+
+[[screenshots]]
+name = "topics"
+viewport = "desktop"
+alt = "The Topics page in The Forge: ten meetup topics, each with the number of meetups that carry it, to rename or reorder"
+caption = "The tags page"
