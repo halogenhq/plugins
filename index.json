@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-21T11:36:24Z",
+    "generated_at": "2026-12-21T11:58:09Z",
     "listings": [
         {
             "id": "backup",
@@ -13,7 +13,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-backup",
             "docs": "https://github.com/halogenhq/halogen-backup#readme",
             "licence": "MIT",
@@ -130,7 +130,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-health",
             "docs": "https://github.com/halogenhq/halogen-health#readme",
             "licence": "MIT",
@@ -249,7 +249,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-media-library",
             "docs": "https://github.com/halogenhq/halogen-media-library#readme",
             "licence": "MIT",
@@ -325,14 +325,25 @@
                     },
                     "api_docs": null,
                     "public": true,
-                    "latest": null,
-                    "releases": [],
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:38:13Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
                     "usage": {
                         "value": 0,
                         "as_of": "2026-12-21"
                     },
                     "licence": "MIT",
-                    "readme": null,
+                    "readme": {
+                        "path": "readmes/media-library/go.md",
+                        "links": "https://github.com/halogenhq/halogen-media-library/blob/4b430b6614737f7f3de02b2ad911903e6f680263/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-media-library/4b430b6614737f7f3de02b2ad911903e6f680263/go/"
+                    },
                     "checks": []
                 }
             },
@@ -355,7 +366,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-operations",
             "docs": "https://github.com/halogenhq/halogen-operations#readme",
             "licence": "MIT",
@@ -484,7 +495,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-permissions",
             "docs": "https://github.com/halogenhq/halogen-permissions#readme",
             "licence": "MIT",
@@ -576,8 +587,14 @@
                     },
                     "api_docs": null,
                     "public": true,
-                    "latest": "v0.1.0",
+                    "latest": "v0.1.1",
                     "releases": [
+                        {
+                            "version": "v0.1.1",
+                            "published": "2026-12-21T09:51:45Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        },
                         {
                             "version": "v0.1.0",
                             "published": "2026-12-21T08:37:17Z",
@@ -592,8 +609,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/permissions/go.md",
-                        "links": "https://github.com/halogenhq/halogen-permissions/blob/39da6dcf3de9e383a73f12a5d07e7317a4f67a92/go/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-permissions/39da6dcf3de9e383a73f12a5d07e7317a4f67a92/go/"
+                        "links": "https://github.com/halogenhq/halogen-permissions/blob/8ea77845653b073a3b987bcbdd5de76ee187c25a/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-permissions/8ea77845653b073a3b987bcbdd5de76ee187c25a/go/"
                     },
                     "checks": []
                 }
@@ -617,7 +634,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-settings",
             "docs": "https://github.com/halogenhq/halogen-settings#readme",
             "licence": "MIT",
@@ -736,7 +753,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-tags",
             "docs": "https://github.com/halogenhq/halogen-tags#readme",
             "licence": "MIT",
@@ -812,14 +829,25 @@
                     },
                     "api_docs": null,
                     "public": true,
-                    "latest": null,
-                    "releases": [],
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:38:53Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
                     "usage": {
                         "value": 0,
                         "as_of": "2026-12-21"
                     },
                     "licence": "MIT",
-                    "readme": null,
+                    "readme": {
+                        "path": "readmes/tags/go.md",
+                        "links": "https://github.com/halogenhq/halogen-tags/blob/d716457b24ff9010a73605fd8e2a25aa5aed5aa0/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-tags/d716457b24ff9010a73605fd8e2a25aa5aed5aa0/go/"
+                    },
                     "checks": []
                 }
             },
@@ -843,7 +871,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-translatable",
             "docs": "https://github.com/halogenhq/halogen-translatable#readme",
             "licence": "MIT",
