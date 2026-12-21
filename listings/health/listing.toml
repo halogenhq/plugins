@@ -10,10 +10,10 @@ authors = ["halogenhq"]
 [price]
 model = "free"
 
-[editions.rust]
+[languages.rust]
 crate = "halogen-health"
 
-[editions.go]
+[languages.go]
 module = "github.com/halogenhq/halogen-health/go"
 
 [disclosures]
