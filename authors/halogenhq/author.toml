@@ -1,6 +1,6 @@
 login = "halogenhq"
 name = "Halogen"
-bio = "Admin panels for Laravel for Rust and Laravel for Go, declared in typed code. Maintains Halogen and its official plugins."
+bio = "Open-source admin panels for Laravel. Maintains Halogen and its official plugins."
 
 [[links]]
 label = "halogenhq.dev"
