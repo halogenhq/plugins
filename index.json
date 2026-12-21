@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-21T12:07:22Z",
+    "generated_at": "2026-12-21T12:15:07Z",
     "listings": [
         {
             "id": "backup",
@@ -206,14 +206,25 @@
                     },
                     "api_docs": null,
                     "public": true,
-                    "latest": null,
-                    "releases": [],
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:34:27Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
                     "usage": {
                         "value": 0,
                         "as_of": "2026-12-21"
                     },
                     "licence": "MIT",
-                    "readme": null,
+                    "readme": {
+                        "path": "readmes/health/go.md",
+                        "links": "https://github.com/halogenhq/halogen-health/blob/ca80c81ac56f8c82cfc5066d0ef105ef00d97f08/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-health/ca80c81ac56f8c82cfc5066d0ef105ef00d97f08/go/"
+                    },
                     "checks": []
                 }
             },
@@ -443,14 +454,25 @@
                     },
                     "api_docs": null,
                     "public": true,
-                    "latest": null,
-                    "releases": [],
+                    "latest": "v0.1.0",
+                    "releases": [
+                        {
+                            "version": "v0.1.0",
+                            "published": "2026-12-21T08:36:43Z",
+                            "halogen": "v0.5.0",
+                            "withdrawn": false
+                        }
+                    ],
                     "usage": {
                         "value": 0,
                         "as_of": "2026-12-21"
                     },
                     "licence": "MIT",
-                    "readme": null,
+                    "readme": {
+                        "path": "readmes/operations/go.md",
+                        "links": "https://github.com/halogenhq/halogen-operations/blob/32d8256226e7ab48e6e6abe5d32a50838cb878ee/go/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-operations/32d8256226e7ab48e6e6abe5d32a50838cb878ee/go/"
+                    },
                     "checks": []
                 }
             },
