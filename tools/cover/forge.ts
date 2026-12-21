@@ -26,6 +26,7 @@ const scenes: Record<string, Scene> = {
     health: { path: '/admin/forge/health', heading: 'Health' },
     'media-library': { path: '/admin/forge/media-library', heading: 'Photos' },
     operations: { path: '/admin/forge/operations/batches', heading: 'Batches' },
+    permissions: { path: '/admin/forge/roles', heading: 'Roles' },
     settings: { path: '/admin/forge/website/settings', heading: 'Settings' },
     tags: {
         path: '/admin/forge/posts/58/edit',
