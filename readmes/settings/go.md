@@ -1,13 +1,13 @@
-# halogen-settings for Laravel for Go
+# halogen-settings for Laravel Go
 
 Typed groups of settings for a [Halogen](https://github.com/halogenhq/halogen) panel's settings page and your application's own code, in one table behind the application's cache, with their secrets encrypted.
 
 ## Installation
 
-The module requires Halogen 0.5 on Laravel 0.4:
+The module requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
-go get github.com/halogenhq/halogen-settings/go@v0.1.0
+go get github.com/halogenhq/halogen-settings/go
 ```
 
 List the plugin on the panel. It brings the `halogen_settings` table's migration, which `migrate` runs with yours:
@@ -78,9 +78,10 @@ client := gateway.New(payments.Provider, payments.APIKey.Expose())
 
 ## Compatibility
 
-| github.com/halogenhq/halogen-settings/go | halogenhq.dev/halogen |
+| halogen | halogen-settings |
 |---|---|
-| v0.1 | v0.5 |
+| 0.6 | 0.2 |
+| 0.5 | 0.1 |
 
 The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on the version that `go.mod` requires.
 

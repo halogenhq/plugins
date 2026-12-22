@@ -4,7 +4,7 @@ Roles and permissions in a [Halogen](https://github.com/halogenhq/halogen) panel
 
 ## Installation
 
-The crate requires Halogen 0.5 on Laravel 0.4:
+The crate requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
 cargo add halogen-permissions
@@ -53,7 +53,7 @@ The roles page, at `/admin/roles`, lists the panel's roles with how many abiliti
 - A save writes what changed, and keeps the grants that the editor doesn't hold.
 - A name that the role stores and the panel doesn't check, such as one of a renamed resource, shows under **No longer checked**, where any editor of the role unchecks it.
 
-The hook answers each named check before its policy: a super admin holds every ability, and the policy still decides, so a policy's state and owner rules hold for everyone. A user whose roles don't hold an ability is denied it, and the policy decides the rest. A check that you pass without `halogen::ability!`, or a closure, has no name, so no role grants it and the hook leaves it alone. The [authorization guide](https://github.com/halogenhq/halogen/blob/main/docs/rust/resources/authorization.md#list-the-abilities-that-the-panel-checks) says how to name one. The panel's own access is one of them when `Panel::new` takes a named ability, and in a panel without tenants a user then enters the panel only through a role that holds it.
+The hook answers each named check before its policy: a super admin holds every ability, and the policy still decides, so a policy's state and owner rules hold for everyone. A user whose roles don't hold an ability is denied it, and the policy decides the rest. A check that you pass without `halogen::ability!`, or a closure, has no name, so no role grants it and the hook leaves it alone. The [authorization guide](https://halogenhq.dev/rust/docs/0.x/users/authorization#list-the-abilities-that-the-panel-checks) says how to name one. The panel's own access is one of them when `Panel::new` takes a named ability, and in a panel without tenants a user then enters the panel only through a role that holds it.
 
 ## Give users roles
 
@@ -69,9 +69,9 @@ The roles page's policy is `RolePolicy`, whose abilities a role grants like any 
 | `RolePolicy::view` | View a role |
 | `RolePolicy::create` | Create a role |
 | `RolePolicy::update` | Edit a role, except the super-admin role and, under a tenant, the application's roles, which are a super admin's |
-| `RolePolicy::delete` | Delete a role, except the super-admin role, which nobody deletes, and, under a tenant, the application's roles |
+| `RolePolicy::delete` | Delete a role whose abilities the user holds each, except the super-admin role, which nobody deletes, and, under a tenant, the application's roles |
 
-Halogen for Laravel Go names them the same. Give a policy of your own another owner than `RolePolicy`, since one grant would answer both.
+The Go module names them the same. Give a policy of your own another owner than `RolePolicy`, since one grant would answer both.
 
 ## Panels and tenants
 
@@ -97,12 +97,23 @@ laravel-permission reads its settings from the environment, such as `PERMISSION_
 
 `Permissions::cluster::<C>()` files the roles page in a cluster instead of a sidebar group.
 
-The plugin's texts are in its catalog, `lang/en.json`, which Halogen for Laravel Go matches key for key.
+## Languages
+
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+
+```json
+{
+    "Whole application": "Toda la aplicación"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
 
 ## Compatibility
 
 | halogen | halogen-permissions |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each Halogen release that the crate allows. The check signs in `CheckUser`.

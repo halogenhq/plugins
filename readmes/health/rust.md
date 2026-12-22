@@ -4,7 +4,7 @@ The application's health checks on a page of a [Halogen](https://github.com/halo
 
 ## Installation
 
-The crate requires Halogen 0.5 on Laravel 0.4:
+The crate requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
 cargo add halogen-health
@@ -49,7 +49,7 @@ The panel brings laravel-health's service provider, with its commands and its `h
 
 ## Grant the checks to roles
 
-The panel lists the plugin's checks among its abilities, under the names that a roles plugin keeps its grants by. Halogen for Laravel Go gives them the same names.
+The panel lists the plugin's checks among its abilities, under the names that a roles plugin keeps its grants by. The Go module gives them the same names.
 
 | Ability | Decides | Asks |
 |---|---|---|
@@ -82,12 +82,25 @@ The table of runs reads `health_history`, the table of laravel-health's database
 
 `Health::cluster::<C>()` files the page in a cluster instead of a sidebar group. A home dashboard leaves the card out with `widgets.without::<HealthSummary<User>>()`.
 
-The plugin's texts are in its catalog, in English and Vietnamese: `lang/en.json` and `lang/vi.json`. The catalog names the checks that laravel-health builds in, such as **Disk space used** for `UsedDiskSpaceCheck`, and words what they find with the numbers that they measured, such as **The disk is almost full (82% used).**, in the request's locale. A check that you label shows its label. A check that you name, and a check of your own, shows the label that it registers with and what it finds in its own words.
+## Languages
+
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+
+```json
+{
+    "Run checks": "Ejecutar comprobaciones"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+
+A check that laravel-health builds in shows its name and what it finds in the reader's language, such as **Disk space used** and **The disk is almost full (82% used).** for `UsedDiskSpaceCheck`. A check that you label shows its label. A check that you name, and a check of your own, shows the label that it registers with and what it finds in its own words.
 
 ## Compatibility
 
 | halogen | halogen-health |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each Halogen release that the crate allows. The check signs in `CheckUser`, which sees the results and runs the checks.

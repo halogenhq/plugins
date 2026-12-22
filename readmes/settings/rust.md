@@ -4,7 +4,7 @@ Typed groups of settings for a [Halogen](https://github.com/halogenhq/halogen) p
 
 ## Installation
 
-The crate requires Halogen 0.5 on Laravel 0.4:
+The crate requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
 cargo add halogen-settings
@@ -46,7 +46,7 @@ impl halogen_settings::Group for PaymentSettings {
 
 The group is one row, whose values are the struct's JSON. A field that the row doesn't hold takes its default, in a nested struct too, so a field that you add needs no migration. A value that the struct doesn't declare stays in the row, for a release that you roll back.
 
-A `Secret` is stored encrypted with the application's key, in the table and in the cache, and decrypted with a key of `APP_PREVIOUS_KEYS` too, wherever the group holds it: under an `Option`, in a list, in a map or in a nested struct. A nested struct that isn't an `Input` derives `schemars::JsonSchema`, as `Input` asks of such a member. Your code reads a secret with `expose()`.
+A `Secret` is stored encrypted with the application's key, in the table and in the cache, and decrypted with a key of `APP_PREVIOUS_KEYS` too, wherever the group holds it: under an `Option`, in a list, in a tuple, in a map, in an enum or in a nested struct. A nested struct or enum that isn't an `Input` derives `schemars::JsonSchema`, as `Input` asks of such a member. Your code reads a secret with `expose()`.
 
 ## The page
 
@@ -102,6 +102,7 @@ let client = Gateway::new(&payments.provider, payments.api_key.expose());
 
 | halogen | halogen-settings |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each Halogen release that the crate allows.

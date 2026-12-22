@@ -4,6 +4,18 @@ All notable changes to `halogen-settings` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Changed
+
+- The plugin requires Halogen 0.6 and Laravel 0.5.
+
+### Fixed
+
+- Rust: a `Secret` is stored encrypted in every shape that a group holds, such as an enum, a tuple, a map with numbers as keys or a type that holds itself.
+- Rust: a group that 0.1.0 stored still loads, and its next save stores it in the 0.2.0 form.
+- Rust: after you upgrade, save each settings group that has a `Secret` once, for the application and for each tenant.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
@@ -14,5 +26,6 @@ All notable changes to `halogen-settings` are documented in this file. The forma
 - A field that the stored group lacks takes its default, in a nested struct too, so an added field needs no migration.
 - A `Secret` is stored encrypted with the application's key, in the table and in the cache, at any depth of the group.
 
-[Unreleased]: https://github.com/halogenhq/halogen-settings/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-settings/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/halogenhq/halogen-settings/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-settings/releases/tag/v0.1.0

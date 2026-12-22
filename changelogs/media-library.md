@@ -4,6 +4,17 @@ All notable changes to `halogen-media-library` are documented in this file. The 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Changed
+
+- The plugin requires Halogen 0.6 and Laravel 0.5.
+- The plugin's texts are translated with Laravel's language files. Your application's own `lang` files reword a text or add a language.
+
+### Removed
+
+- `MediaLibraryText` in Rust and `medialibrary.Catalog` in Go are gone. Move what you gave `catalog_translations` or `CatalogTranslations` to `lang/<locale>.json`, with the English text as the key.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
@@ -18,5 +29,6 @@ All notable changes to `halogen-media-library` are documented in this file. The 
 - The catalog speaks English and Vietnamese, and `catalog_translations::<MediaLibraryText>` (`CatalogTranslations(medialibrary.Catalog, ...)`) rewords it or adds a locale.
 - The panel lists the plugin's checks among its abilities by the same names in both languages: `MediaPolicy::view_any`, `view`, `create`, `update` and `delete`, `DownloadMedia::authorize`, `RenameMedia::authorize` and `RegenerateConversions::authorize`.
 
-[Unreleased]: https://github.com/halogenhq/halogen-media-library/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-media-library/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/halogenhq/halogen-media-library/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-media-library/releases/tag/v0.1.0

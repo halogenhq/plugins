@@ -1,10 +1,10 @@
 # halogen-tags
 
-Spatie's tags in a [Halogen](https://github.com/halogenhq/halogen) panel, over [laravel-tags](https://github.com/spatie/laravel-tags-rust). A field writes the tags of one type of a record, a column, an entry and a filter read them, and a page of each type lists its tags. The [repository's README](https://github.com/halogenhq/halogen-tags#readme) says what it does differently from Filament's plugin, how it keeps tenants apart and where the languages differ.
+Spatie's tags in a [Halogen](https://github.com/halogenhq/halogen) panel, over [laravel-tags](https://github.com/spatie/laravel-tags-rust). A field writes the tags of one type of a record, a column, an entry and a filter read them, and a page of each type lists its tags. The [repository's README](https://github.com/halogenhq/halogen-tags#readme) says what it does differently from Filament's plugin, how it keeps tenants apart and where Rust and Go differ.
 
 ## Installation
 
-The crate requires Halogen 0.5 on Laravel 0.4:
+The crate requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
 cargo add halogen-tags
@@ -83,7 +83,7 @@ infolist.components((topics().entry("topic_names"),))
 |---|---|
 | `TagsPage::untyped()` | The page of the untyped tags, at `{panel}/tags` |
 | `slug("topics")` | Serves the page at `{panel}/topics` |
-| `model_label(..)`, `plural_model_label(..)` | Names a tag and the tags, in words or a catalog's key |
+| `model_label(..)`, `plural_model_label(..)` | Names a tag and the tags, in English |
 | `navigation_group(..)`, `navigation_sort(2)` | Files the page in your sidebar group, at its place |
 | `cluster::<C>()` | Files it in your cluster instead |
 
@@ -119,12 +119,21 @@ TagsPlugin::default()
 
 ## Languages
 
-The plugin speaks English and Vietnamese, from `lang/en.json` and `lang/vi.json`. An application rewords the catalog, or gives it another locale, with the panel's `catalog_translations::<TagsText>(locale, json)`.
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+
+```json
+{
+    "Rename the tag": "Cambiar el nombre de la etiqueta"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
 
 ## Compatibility
 
 | halogen | halogen-tags |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 ## Development

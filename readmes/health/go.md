@@ -4,10 +4,10 @@ The application's health checks on a page of a [Halogen](https://github.com/halo
 
 ## Installation
 
-The module requires Halogen 0.5 on Laravel 0.4:
+The module requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
-go get github.com/halogenhq/halogen-health/go@v0.1.0
+go get github.com/halogenhq/halogen-health/go
 ```
 
 Say who sees the results, which name your services and may quote their errors, and who runs the checks:
@@ -40,7 +40,7 @@ The panel installs laravel-health, with its commands and its `health_check_resul
 
 ## Grant the checks to roles
 
-The panel lists the plugin's checks among its abilities, under the names that a roles plugin keeps its grants by. Halogen for Laravel Rust gives them the same names.
+The panel lists the plugin's checks among its abilities, under the names that a roles plugin keeps its grants by. The Rust crate gives them the same names.
 
 | Ability | Decides | Asks |
 |---|---|---|
@@ -75,20 +75,26 @@ The table of runs reads `health_check_result_history_items`, the table of the po
 
 `Cluster(cluster)` files the page in a cluster instead of a sidebar group. A home dashboard leaves the card out with `WithoutPanelWidgets("health-summary")`.
 
-The plugin's texts are in its catalog, in English and Vietnamese: `lang/en.json` and `lang/vi.json`. The catalog names each check that laravel-health builds in, registered under the name that its README gives it, such as **Disk space used** for `UsedDiskSpace`, and words what it finds with the numbers that it measured, such as **The disk is almost full (82% used).**, in the request's locale. A check with a `Label` shows its label. A check with another name, and a check of your own, shows its label and what it finds in its own words. A panel in another locale shows them in English until you give it that locale's messages, key for key, in the panel:
+## Languages
 
-```go
-//go:embed lang/vendor/halogen-health/vi.json
-var healthVi []byte
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/go/docs/0.x/localization), which come before the plugin's:
 
-panel.CatalogTranslations(health.Catalog, "vi", healthVi)
+```json
+{
+    "Run checks": "Ejecutar comprobaciones"
+}
 ```
+
+[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+
+A check that laravel-health builds in, registered under the name that its README gives it, shows its name and what it finds in the reader's language, such as **Disk space used** and **The disk is almost full (82% used).** for `UsedDiskSpace`. A check with a `Label` shows its label. A check with another name, and a check of your own, shows its label and what it finds in its own words.
 
 ## Compatibility
 
-| github.com/halogenhq/halogen-health/go | halogenhq.dev/halogen |
+| halogen | halogen-health |
 |---|---|
-| v0.1 | v0.5 |
+| 0.6 | 0.2 |
+| 0.5 | 0.1 |
 
 The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on the version that `go.mod` requires. The check signs in `CheckUser`, which sees the results and runs the checks.
 

@@ -4,7 +4,7 @@ Spatie's [laravel-medialibrary](https://github.com/spatie/laravel-medialibrary-r
 
 ## Installation
 
-The crate requires Halogen 0.5 on Laravel 0.4:
+The crate requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
 cargo add halogen-media-library
@@ -26,7 +26,7 @@ impl halogen_media_library::MediaUser for User {
 }
 ```
 
-The page lists the media of every record and every tenant, so answer for the application's own staff, never for a tenant's administrators. A panel with tenants takes the plugin with `across_tenants()` alone, as [the Media page](#the-media-page) says. A grant hook answers before these, as [Roles](#roles) says.
+The page lists the media of every record and every tenant, so answer for the application's own staff, never for a tenant's administrators. A panel with tenants takes the plugin with `across_tenants()` alone, as [the Media page](https://github.com/halogenhq/halogen-media-library/blob/main/rust/README.md#the-media-page) says. A grant hook answers before these, as [Roles](https://github.com/halogenhq/halogen-media-library/blob/main/rust/README.md#roles) says.
 
 Then add the plugin to the panel, in `src/admin/mod.rs`:
 
@@ -104,7 +104,17 @@ A crop is the media's own manipulation of every conversion, so the original stay
 
 The edit page's version holds each media's UUID, name and crop, in their order. It leaves out the links, which each read signs again, so only another save's change to the media makes a save from the page a conflict.
 
-The plugin's words, the field's, the Media page's and its messages, come from its catalog, in English and Vietnamese: `lang/en.json` and `lang/vi.json`. A panel in another locale shows them in English.
+## Languages
+
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+
+```json
+{
+    "No media": "Sin archivos"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
 
 ## Previews and private files
 
@@ -130,7 +140,7 @@ On a View page, `MediaThumbnails::entry` shows what the field loads, for a user 
 infolist.components((TextEntry::new(Meetup::title), MediaThumbnails::entry("photos")))
 ```
 
-In a list, `MediaThumbnails::column` draws a record's media of a collection, which `Thumbnails` reads for a page with one query, through Spatie's `get_media_for_owners`. The column is lazy, as Halogen's related columns are, so give it the field's `visible_for`. It needs Halogen's `CustomColumn::related`, from [halogenhq/halogen#734](https://github.com/halogenhq/halogen/pull/734) on:
+In a list, `MediaThumbnails::column` draws a record's media of a collection, which `Thumbnails` reads for a page with one query, through Spatie's `get_media_for_owners`. The column is lazy, as Halogen's related columns are, so give it the field's `visible_for`:
 
 ```rust
 table.columns((
@@ -162,7 +172,7 @@ A record's field keeps to its record, whose own scope and policy decide who sees
 
 ## Roles
 
-The panel lists the Media page's checks among its abilities, by the names that Halogen for Laravel Go gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel::authorize_with`, answers them before `MediaUser` does:
+The panel lists the Media page's checks among its abilities, by the names that the Go module gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel::authorize_with`, answers them before `MediaUser` does:
 
 | Ability | Decides | Unless a hook answers |
 |---|---|---|
@@ -201,6 +211,7 @@ The plugin's elements are served at `/vendor/media-library-panel/`, since Spatie
 
 | halogen | halogen-media-library |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 ## Development

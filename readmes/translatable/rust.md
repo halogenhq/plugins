@@ -4,7 +4,7 @@ A [Halogen](https://github.com/halogenhq/halogen) panel's translatable fields, c
 
 ## Installation
 
-The crate requires Halogen 0.5 on Laravel 0.4:
+The crate requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
 cargo add halogen-translatable
@@ -50,6 +50,7 @@ laravel-translatable reads its settings from the environment: `TRANSLATABLE_FALL
 
 | halogen | halogen-translatable |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each Halogen release that the crate allows.

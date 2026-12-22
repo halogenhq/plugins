@@ -4,6 +4,17 @@ All notable changes to `halogen-tags` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Changed
+
+- The plugin requires Halogen 0.6 and Laravel 0.5.
+- The plugin's texts are translated with Laravel's language files. Your application's own `lang` files reword a text or add a language.
+
+### Removed
+
+- `TagsText` in Rust and `tags.Catalog` in Go are gone. Move what you gave `catalog_translations` or `CatalogTranslations` to `lang/<locale>.json`, with the English text as the key.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
@@ -18,5 +29,6 @@ All notable changes to `halogen-tags` are documented in this file. The format is
 - A replicated record carries its source's tags, and an import column takes a cell of names.
 - The catalog speaks English and Vietnamese, and `catalog_translations::<TagsText>` (`CatalogTranslations(tags.Catalog, ...)`) rewords it or adds a locale.
 
-[Unreleased]: https://github.com/halogenhq/halogen-tags/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-tags/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/halogenhq/halogen-tags/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-tags/releases/tag/v0.1.0

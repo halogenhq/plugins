@@ -4,10 +4,10 @@ Spatie's [laravel-medialibrary for Go](https://github.com/spatie/laravel-mediali
 
 ## Installation
 
-The module requires Halogen 0.5 on Laravel 0.4:
+The module requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
-go get github.com/halogenhq/halogen-media-library/go@v0.1.0
+go get github.com/halogenhq/halogen-media-library/go
 ```
 
 Say who sees the Media page and who changes the media there:
@@ -17,7 +17,7 @@ func (u User) CanViewMedia() bool   { return u.IsStaff() }
 func (u User) CanManageMedia() bool { return u.IsEditor() }
 ```
 
-The page lists the media of every record and every tenant, so answer for the application's own staff, never for a tenant's administrators. A panel with tenants takes the plugin with `AcrossTenants()` alone, as [the Media page](#the-media-page) says. A grant hook answers before these, as [Roles](#roles) says.
+The page lists the media of every record and every tenant, so answer for the application's own staff, never for a tenant's administrators. A panel with tenants takes the plugin with `AcrossTenants()` alone, as [the Media page](https://github.com/halogenhq/halogen-media-library/blob/main/go/README.md#the-media-page) says. A grant hook answers before these, as [Roles](https://github.com/halogenhq/halogen-media-library/blob/main/go/README.md#roles) says.
 
 Then add the plugin to the panel, in `admin/panel.go`:
 
@@ -107,7 +107,17 @@ A crop is the media's own `manual-crop` manipulation of every conversion, so the
 
 The edit page's version holds each media's UUID, name and crop, in their order. It leaves out the links, which each read signs again, so only another save's change to the media makes a save from the page a conflict.
 
-The plugin's words, the field's, the Media page's and its messages, come from its catalog, in English and Vietnamese: `lang/en.json` and `lang/vi.json`. A panel in another locale shows them in English.
+## Languages
+
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/go/docs/0.x/localization), which come before the plugin's:
+
+```json
+{
+    "No media": "Sin archivos"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
 
 ## Previews and private files
 
@@ -163,7 +173,7 @@ A record's field keeps to its record, whose own scope and policy decide who sees
 
 ## Roles
 
-The panel lists the Media page's checks among its abilities, by the names that Halogen for Laravel Rust gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel.AuthorizeFunc`, answers them before `MediaUser` does:
+The panel lists the Media page's checks among its abilities, by the names that the Rust crate gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel.AuthorizeFunc`, answers them before `MediaUser` does:
 
 | Ability | Decides | Unless a hook answers |
 |---|---|---|
@@ -190,7 +200,7 @@ The field and the thumbnails check nothing of their own: a record's media follow
 
 Spatie's own settings, such as `MEDIA_DISK`, `MEDIA_MAX_FILE_SIZE` and `MEDIA_QUEUE`, are in its [documentation](https://github.com/spatie/laravel-medialibrary-go/tree/main/docs).
 
-The plugin's elements are served at `/vendor/media-library-panel/`, the same path in both languages, beside Spatie's `media-library`.
+The plugin's elements are served at `/vendor/media-library-panel/`, the same path in Rust and Go, beside Spatie's `media-library`.
 
 ## What it leaves out
 
@@ -201,9 +211,10 @@ The plugin's elements are served at `/vendor/media-library-panel/`, the same pat
 
 ## Compatibility
 
-| github.com/halogenhq/halogen-media-library/go | halogenhq.dev/halogen |
+| halogen | halogen-media-library |
 |---|---|
-| v0.1 | v0.5 |
+| 0.6 | 0.2 |
+| 0.5 | 0.1 |
 
 ## Development
 

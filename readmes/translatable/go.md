@@ -4,10 +4,10 @@ A [Halogen](https://github.com/halogenhq/halogen) panel's translatable fields, c
 
 ## Installation
 
-The module requires Halogen 0.5 on Laravel 0.4:
+The module requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
-go get github.com/halogenhq/halogen-translatable/go@v0.1.0
+go get github.com/halogenhq/halogen-translatable/go
 ```
 
 Make the model translatable as the package's README says: a `db.JSON[any]` field for each translatable attribute, and the `translatable.Model` methods, `TranslatableAttributes`, `TranslationAttribute` and `SetTranslationAttribute`, on its pointer. Set the field to a new value in `SetTranslationAttribute` rather than change its map in place, since Halogen hands the package a copy of the stored record.
@@ -23,7 +23,7 @@ halogen.NewPanel("admin", viewPanel).
 	Plugins(translatable.New[models.User]())
 ```
 
-Mark the fields, columns and entries over those fields with `Translatable`, as Halogen's [guide](https://github.com/halogenhq/halogen/blob/main/docs/go/forms/translatable-fields.md) shows. The plugin installs the package with its settings, so your application lists no package of it, and `New` takes functions that change them after the environment's. A panel that gives its own `TranslationDriver` beside the plugin fails to boot, and so does a translatable field over a column that its model's `TranslatableAttributes` leaves out.
+Mark the fields, columns and entries over those fields with `Translatable`, as Halogen's [guide](https://halogenhq.dev/go/docs/0.x/forms/translatable-fields) shows. The plugin installs the package with its settings, so your application lists no package of it, and `New` takes functions that change them after the environment's. A panel that gives its own `TranslationDriver` beside the plugin fails to boot, and so does a translatable field over a column that its model's `TranslatableAttributes` leaves out.
 
 ## What a save does
 
@@ -50,6 +50,7 @@ The package reads its settings from the environment: `TRANSLATABLE_FALLBACK_LOCA
 
 | halogen | halogen-translatable |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 ## Development
