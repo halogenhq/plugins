@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-22T22:57:21Z",
+    "generated_at": "2026-12-22T23:14:47Z",
     "listings": [
         {
             "id": "backup",
@@ -58,8 +58,14 @@
                         "url": "https://docs.rs/halogen-backup"
                     },
                     "public": true,
-                    "latest": "0.1.0",
+                    "latest": "0.2.0",
                     "releases": [
+                        {
+                            "version": "0.2.0",
+                            "published": "2026-12-22T23:03:43Z",
+                            "halogen": "^0.6.0",
+                            "withdrawn": false
+                        },
                         {
                             "version": "0.1.0",
                             "published": "2026-12-21T08:42:30Z",
@@ -74,14 +80,14 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/backup/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-backup/blob/86c5cee02975570db3385a5f5f014c092c872d1d/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-backup/86c5cee02975570db3385a5f5f014c092c872d1d/rust/"
+                        "links": "https://github.com/halogenhq/halogen-backup/blob/a1c2daf4c6f3edf1e7317d93303d63d1e1bbab43/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-backup/a1c2daf4c6f3edf1e7317d93303d63d1e1bbab43/rust/"
                     },
                     "checks": [
                         {
-                            "version": "0.1.0",
-                            "halogen": "0.5.0",
-                            "laravel": "0.4.0",
+                            "version": "0.2.0",
+                            "halogen": "0.6.0",
+                            "laravel": "0.5.0",
                             "renderers": [
                                 "react"
                             ],
@@ -91,8 +97,8 @@
                                 "mysql": "passed",
                                 "mariadb": "passed"
                             },
-                            "run": "https://github.com/halogenhq/plugins/actions/runs/50995525752/job/157436482550",
-                            "checked_at": "2026-12-22T07:04:57Z"
+                            "run": "https://github.com/halogenhq/plugins/actions/runs/51194030889/job/158120660688",
+                            "checked_at": "2026-12-22T23:13:44Z"
                         }
                     ]
                 },
@@ -304,7 +310,24 @@
                         "links": "https://github.com/halogenhq/halogen-health/blob/c43e9c4f1f9e5febe106cfe3e2a59ecfebfdcc1e/go/",
                         "images": "https://raw.githubusercontent.com/halogenhq/halogen-health/c43e9c4f1f9e5febe106cfe3e2a59ecfebfdcc1e/go/"
                     },
-                    "checks": []
+                    "checks": [
+                        {
+                            "version": "v0.2.0",
+                            "halogen": "v0.6.0",
+                            "laravel": "v0.5.0",
+                            "renderers": [
+                                "react"
+                            ],
+                            "results": {
+                                "sqlite": "passed",
+                                "postgres": "passed",
+                                "mysql": "passed",
+                                "mariadb": "passed"
+                            },
+                            "run": "https://github.com/halogenhq/plugins/actions/runs/51194030889/job/158120643364",
+                            "checked_at": "2026-12-22T23:11:34Z"
+                        }
+                    ]
                 }
             },
             "changelog": "changelogs/health.md",
@@ -548,8 +571,14 @@
                     "level": "partial",
                     "notes": "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go retries them, until Laravel for Rust has a public retry.",
                     "public": true,
-                    "latest": "0.1.0",
+                    "latest": "0.2.0",
                     "releases": [
+                        {
+                            "version": "0.2.0",
+                            "published": "2026-12-22T23:07:20Z",
+                            "halogen": "^0.6.0",
+                            "withdrawn": false
+                        },
                         {
                             "version": "0.1.0",
                             "published": "2026-12-21T08:42:59Z",
@@ -564,14 +593,14 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/operations/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-operations/blob/32d8256226e7ab48e6e6abe5d32a50838cb878ee/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-operations/32d8256226e7ab48e6e6abe5d32a50838cb878ee/rust/"
+                        "links": "https://github.com/halogenhq/halogen-operations/blob/588f419c32e9ecca2d745bc10ff3a7259a1812b1/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-operations/588f419c32e9ecca2d745bc10ff3a7259a1812b1/rust/"
                     },
                     "checks": [
                         {
-                            "version": "0.1.0",
-                            "halogen": "0.5.0",
-                            "laravel": "0.4.0",
+                            "version": "0.2.0",
+                            "halogen": "0.6.0",
+                            "laravel": "0.5.0",
                             "renderers": [
                                 "react"
                             ],
@@ -581,8 +610,8 @@
                                 "mysql": "passed",
                                 "mariadb": "passed"
                             },
-                            "run": "https://github.com/halogenhq/plugins/actions/runs/50995525752/job/157436380056",
-                            "checked_at": "2026-12-22T07:04:23Z"
+                            "run": "https://github.com/halogenhq/plugins/actions/runs/51194030889/job/158120691970",
+                            "checked_at": "2026-12-22T23:13:59Z"
                         }
                     ]
                 },

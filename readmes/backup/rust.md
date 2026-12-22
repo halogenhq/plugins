@@ -4,7 +4,7 @@ The application's backups on a page of a [Halogen](https://github.com/halogenhq/
 
 ## Installation
 
-The crate requires Halogen 0.5 on Laravel 0.4:
+The crate requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
 cargo add halogen-backup --features database-postgres
@@ -30,7 +30,7 @@ impl halogen_backup::BackupUser for User {
 }
 ```
 
-Then add the plugin to the panel, in `src/admin/mod.rs`. **Back up now** runs on the queue and tells who pressed it how it went in a database notification, so the panel keeps [database notifications](https://halogenhq.dev/rust/docs/0.x/notifications/database):
+Then add the plugin to the panel, in `src/admin/mod.rs`. **Back up now** runs on the queue and tells who pressed it how it went in a database notification, so the panel keeps [database notifications](https://halogenhq.dev/rust/docs/0.x/panels/notifications#database):
 
 ```rust
 use halogen_backup::Backup;
@@ -70,7 +70,15 @@ laravel-backup's [documentation](https://spatie.be/docs/laravel-backup-rust) has
 
 ## Languages
 
-The plugin speaks English and Vietnamese, from `lang/en.json` and `lang/vi.json`. An application rewords the catalog, or gives it another locale, with the panel's `catalog_translations::<BackupText>(locale, json)`.
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+
+```json
+{
+    "Back up now": "Hacer una copia ahora"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
 
 ## Schedule the backups
 
@@ -88,6 +96,7 @@ With `--isolated` a scheduled backup and **Back up now** never run at once. `bac
 
 | halogen | halogen-backup |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 ## Development

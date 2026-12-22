@@ -4,6 +4,21 @@ All notable changes to `halogen-operations` are documented in this file. The for
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Changed
+
+- The plugin requires Halogen 0.6 and Laravel 0.5.
+- The plugin's texts are translated with Laravel's language files. Your application's own `lang` files reword a text or add a language.
+- The date of a failed job is labelled **Failed at**.
+- The date that a batch finished is labelled **Finished at**.
+- Rust: the plugin requires spatie-laravel-schedule-monitor 0.1.8. A task that isn't synced leaves the health of the others on the Schedule page.
+- Go: the plugin requires laravel-schedule-monitor-go 0.1.3, whose migration installs on MySQL and MariaDB.
+
+### Removed
+
+- `OperationsText` in Rust and `operations.Catalog` in Go are gone. Move what you gave `catalog_translations` or `CatalogTranslations` to `lang/<locale>.json`, with the English text as the key.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
@@ -16,5 +31,6 @@ All notable changes to `halogen-operations` are documented in this file. The for
 - The catalog speaks English and Vietnamese in the request's locale, and `catalog_translations::<OperationsText>` (`CatalogTranslations(operations.Catalog, ...)`) rewords it or adds a locale.
 - The panel lists the plugin's checks among its abilities by the same names in both languages: `OperationsPolicy` for the three resources and the two pages, and each action's own `authorize`.
 
-[Unreleased]: https://github.com/halogenhq/halogen-operations/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-operations/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/halogenhq/halogen-operations/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-operations/releases/tag/v0.1.0

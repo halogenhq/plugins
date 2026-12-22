@@ -1,10 +1,10 @@
 # halogen-operations
 
-What an application does outside its requests, in a [Halogen](https://github.com/halogenhq/halogen) panel: how much waits on its queues, the jobs that failed for good, the batches, the runs of the workflows and the scheduled tasks. The [repository's README](https://github.com/halogenhq/halogen-operations#readme) says what each page shows, what it keeps out and where the languages differ.
+What an application does outside its requests, in a [Halogen](https://github.com/halogenhq/halogen) panel: how much waits on its queues, the jobs that failed for good, the batches, the runs of the workflows and the scheduled tasks. The [repository's README](https://github.com/halogenhq/halogen-operations#readme) says what each page shows, what it keeps out and where Rust and Go differ.
 
 ## Installation
 
-The crate requires Halogen 0.5 on Laravel 0.4:
+The crate requires Halogen 0.6 on Laravel 0.5:
 
 ```shell
 cargo add halogen-operations
@@ -47,7 +47,15 @@ The pages read the tables that your application has: the failed jobs and the bat
 
 ## Languages
 
-The plugin speaks English and Vietnamese, from `lang/en.json` and `lang/vi.json`. An application rewords the catalog, or gives it another locale, with the panel's `catalog_translations::<OperationsText>(locale, json)`.
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+
+```json
+{
+    "Failed jobs": "Trabajos fallidos"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
 
 ## The Schedule page
 
@@ -76,12 +84,13 @@ pub async fn migrate(_connection: &Connection) -> laravel::Result<()> {
 }
 ```
 
-Run `schedule-monitor:sync` after each deploy: until every task is synced, the monitor answers for none of them, so the page shows each as "Not synced" and the sidebar counts them.
+Run `schedule-monitor:sync` after each deploy: until then, a task is "Not synced" and the sidebar counts it.
 
 ## Compatibility
 
 | halogen | halogen-operations |
 |---|---|
+| 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
 The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each of these Halogen releases.
