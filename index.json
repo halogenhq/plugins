@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-23T10:30:06Z",
+    "generated_at": "2026-12-23T18:59:19Z",
     "listings": [
         {
             "id": "backup",
@@ -74,7 +74,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 25,
+                        "value": 31,
                         "as_of": "2026-12-23"
                     },
                     "licence": "MIT",
@@ -237,7 +237,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 23,
+                        "value": 29,
                         "as_of": "2026-12-23"
                     },
                     "licence": "MIT",
@@ -402,7 +402,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 24,
+                        "value": 31,
                         "as_of": "2026-12-23"
                     },
                     "licence": "MIT",
@@ -577,7 +577,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 24,
+                        "value": 30,
                         "as_of": "2026-12-23"
                     },
                     "licence": "MIT",
@@ -756,7 +756,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 27,
+                        "value": 34,
                         "as_of": "2026-12-23"
                     },
                     "licence": "MIT",
@@ -925,7 +925,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 24,
+                        "value": 30,
                         "as_of": "2026-12-23"
                     },
                     "licence": "MIT",
@@ -1090,7 +1090,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 24,
+                        "value": 31,
                         "as_of": "2026-12-23"
                     },
                     "licence": "MIT",
@@ -1254,7 +1254,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 24,
+                        "value": 31,
                         "as_of": "2026-12-23"
                     },
                     "licence": "MIT",
