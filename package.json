@@ -17,7 +17,7 @@
         "@actions/core": "^3.0.1",
         "ajv": "^8.20.0",
         "fflate": "^0.8.4",
-        "image-size": "^2.3.0",
+        "image-size": "^2.4.0",
         "nanotar": "^0.3.0",
         "semver": "^7.8.6",
         "smol-toml": "^1.9.1",
@@ -26,11 +26,11 @@
         "yaml": "^2.9.1"
     },
     "devDependencies": {
-        "@types/node": "^26.6.11",
+        "@types/node": "^26.6.12",
         "@types/semver": "^7.8.0",
         "@types/spdx-expression-parse": "^4.0.0",
-        "playwright": "^1.65.2",
-        "prettier": "^3.10.2",
+        "playwright": "^1.66.0",
+        "prettier": "^3.10.3",
         "typescript": "^7.0.2"
     }
 }
