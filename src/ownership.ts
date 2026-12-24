@@ -8,9 +8,11 @@ export async function ownershipProblem(
     version: string,
     login: string,
 ): Promise<string | undefined> {
-    return language === 'rust'
-        ? crateProblem(registries, name, login)
-        : moduleProblem(registries, name, version, login);
+    return {
+        rust: () => crateProblem(registries, name, login),
+        go: () => moduleProblem(registries, name, version, login),
+        php: () => packageProblem(registries, name, version, login),
+    }[language]();
 }
 
 async function crateProblem(registries: Registries, name: string, login: string): Promise<string | undefined> {
@@ -34,6 +36,21 @@ async function moduleProblem(
         return `\`${name}\` isn't served from a GitHub repository, which is where its owner is read`;
     }
     return repositoryProblem(registries, slug, origin.Subdir ?? '', login, 'the module');
+}
+
+// Packagist's maintainers have usernames of its own, which nothing ties to a GitHub login.
+async function packageProblem(
+    registries: Registries,
+    name: string,
+    version: string,
+    login: string,
+): Promise<string | undefined> {
+    const source = (await registries.packageVersions(name))?.find((found) => found.version === version)?.source;
+    const slug = source && githubSlug(source.url);
+    if (!slug) {
+        return `\`${name}\` isn't released from a GitHub repository, which is where its owner is read`;
+    }
+    return repositoryProblem(registries, slug, '', login, 'the package');
 }
 
 // A kit's starter is a repository, whose owner is read as a module's.

@@ -28,6 +28,13 @@ test('an unknown key is refused at every level', () => {
     assert.match(problemsOf('alt = "The broken', 'width = 1\nalt = "The broken').join(), /cover has an unknown key/);
 });
 
+test('a Composer package is listed by its vendor and its name', () => {
+    const listed = (path: string) => problemsOf(RUST, `[languages.php]\npackage = "${path}"`);
+    assert.deepEqual(listed('acme/halogen-link-checker'), []);
+    assert.match(listed('halogen-link-checker').join(), /languages\.php\.package/);
+    assert.match(listed('Acme/Halogen').join(), /languages\.php\.package/);
+});
+
 test('every disclosure is required', () => {
     assert.match(problemsOf('telemetry = false', '').join(), /telemetry/);
     assert.match(problemsOf('external_services = []', '').join(), /external_services/);

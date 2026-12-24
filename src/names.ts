@@ -1,19 +1,22 @@
-import type { Listing } from './toml.ts';
+import type { ComposerPackage, Crate, Listing, Module } from './toml.ts';
 
-export const LANGUAGES = ['rust', 'go'] as const;
+export const LANGUAGES = ['rust', 'go', 'php'] as const;
 
 export type Language = (typeof LANGUAGES)[number];
 
 const PACKAGE = /^([a-z0-9]+-)*halogen-[a-z0-9]+(-[a-z0-9]+)*$/;
 const OFFICIAL = /official|halogenhq/i;
 
-// The crates and modules of a listing. A kit's languages are applications, which no registry holds.
+// The crates, modules and Composer packages of a listing. A kit's languages are applications, which no registry holds.
 export function packagesOf(listing: Listing): { language: Language; name: string }[] {
     return LANGUAGES.flatMap((language) => {
         const own = listing.languages[language];
-        const name = own && ('crate' in own ? own.crate : 'module' in own ? own.module : undefined);
-        return name ? [{ language, name }] : [];
+        return own && !('starter' in own) ? [{ language, name: nameOf(own) }] : [];
     });
+}
+
+export function nameOf(own: Crate | Module | ComposerPackage): string {
+    return 'crate' in own ? own.crate : 'module' in own ? own.module : own.package;
 }
 
 export function startersOf(listing: Listing): { language: Language; repository: string }[] {
@@ -23,33 +26,55 @@ export function startersOf(listing: Listing): { language: Language; repository: 
     });
 }
 
-const SHARED_NAME: Record<Language, (name: string) => string> = {
-    rust: (name) => name,
+const SHARED_NAMES: Record<Language, (name: string) => string[]> = {
+    rust: (name) => [name],
     go: (name) => {
         const path = name.replace(/\/v[0-9]+$/, '').replace(/\/go$/, '');
-        return path.slice(path.lastIndexOf('/') + 1);
+        return [path.slice(path.lastIndexOf('/') + 1)];
+    },
+    // Packagist keeps a vendor's names for that vendor, so `acme/halogen-seo` is what other registries call
+    // `acme-halogen-seo` or, for a specific name, `halogen-seo`. Halogen's own vendor stands for the prefix.
+    php: (name) => {
+        const [vendor = '', project = ''] = name.split('/');
+        if (vendor === 'halogen') {
+            return [`halogen-${project}`];
+        }
+        return project.startsWith(`${vendor}-`) ? [project] : [`${vendor}-${project}`, project];
     },
 };
 
-export function sharedName(language: Language, name: string): string {
-    return SHARED_NAME[language](name);
+// The names that a package may share with the other languages', the first by default.
+export function sharedNames(language: Language, name: string): string[] {
+    return SHARED_NAMES[language](name);
 }
 
 export function idOf(language: Language, name: string): string {
-    return sharedName(language, name).replace(/^halogen-/, '');
+    return idsOf(language, name)[0]!;
 }
+
+// The plugin's ID in a panel, which is the listing's.
+export function idsOf(language: Language, name: string): string[] {
+    return sharedNames(language, name).map((shared) => shared.replace(/^halogen-/, ''));
+}
+
+const CONVENTION: Record<Language, string> = {
+    rust: '`<vendor>-halogen-<name>` or `halogen-<name>`',
+    go: '`<vendor>-halogen-<name>` or `halogen-<name>`',
+    php: '`<vendor>/halogen-<name>`',
+};
 
 export function nameProblems(listing: Listing): string[] {
     const { id, name } = listing;
     const problems: string[] = [];
     for (const { language, name: path } of packagesOf(listing)) {
-        const shared = sharedName(language, path);
-        if (!PACKAGE.test(shared)) {
-            problems.push(`\`${path}\` isn't named \`<vendor>-halogen-<name>\` or \`halogen-<name>\``);
-        } else if (idOf(language, path) !== id) {
-            problems.push(`the ID of \`${path}\` is \`${idOf(language, path)}\`, not \`${id}\``);
+        const shared = sharedNames(language, path);
+        const ids = idsOf(language, path);
+        if (!shared.some((name) => PACKAGE.test(name))) {
+            problems.push(`\`${path}\` isn't named ${CONVENTION[language]}`);
+        } else if (!ids.includes(id)) {
+            problems.push(`the ID of \`${path}\` is \`${ids.join('` or `')}\`, not \`${id}\``);
         }
-        if (OFFICIAL.test(shared)) {
+        if (shared.some((name) => OFFICIAL.test(name))) {
             problems.push(`\`${path}\` suggests that the listing is official`);
         }
     }

@@ -4,7 +4,19 @@ import { test } from 'node:test';
 import { isOpenSource } from '../src/license.ts';
 import { codeOwners } from '../src/ownership.ts';
 import { checkListing, goRequirement, ownerProblems } from '../src/packages.ts';
-import { GO, indexLine, listingOf, missing, ok, PAID, published, registriesOf, type Answer } from './support.ts';
+import {
+    GO,
+    indexLine,
+    listingOf,
+    missing,
+    ok,
+    packagist,
+    PAID,
+    PHP,
+    published,
+    registriesOf,
+    type Answer,
+} from './support.ts';
 
 const INDEX = 'https://index.crates.io/ha/lo/halogen-link-checker';
 const CRATE = 'https://crates.io/api/v1/crates/halogen-link-checker';
@@ -36,6 +48,32 @@ test('a package depends on Halogen', async () => {
     assert.match(await problemsOf({ [INDEX]: other }), /0\.2\.0 doesn't depend on `halogen`/);
     const mod = ok(`module ${GO}\n\ngo 1.27\n`);
     assert.match(await problemsOf({ [`https://proxy.golang.org/${GO}/@v/v0.2.1.mod`]: mod }), /doesn't require/);
+});
+
+test('a Composer package is on Packagist, required Halogen, and is owned through its repository', async () => {
+    const php = listingOf({ languages: { php: { package: PHP } } });
+    const release = {
+        version: '0.2.0',
+        license: ['MIT'],
+        require: { 'halogen/halogen': '^0.6' },
+        source: { type: 'git', url: 'https://github.com/acme/halogen-link-checker.git', reference: 'a' },
+    };
+    const found = (changes: Record<string, unknown>) =>
+        problemsOf(packagist(PHP, { ...release, ...changes }), 'ada', php);
+    assert.equal(await problemsOf({}, 'ada', php), '');
+    assert.equal(await found({}), '');
+    assert.match(
+        await problemsOf({ [`https://repo.packagist.org/p2/${PHP}.json`]: missing }, 'ada', php),
+        /Packagist has no `acme\/halogen-link-checker`/,
+    );
+    assert.match(await problemsOf(packagist(PHP), 'ada', php), /has no tag that is a semantic version/);
+    assert.match(await found({ abandoned: true }), /is abandoned/);
+    assert.match(await found({ require: { php: '^8.4' } }), /doesn't require `halogen\/halogen`/);
+    assert.match(await found({ source: null }), /isn't released from a GitHub repository/);
+    assert.match(
+        await problemsOf({ [`${REPOSITORY}/contents/.github/CODEOWNERS`]: ok('* @ada') }, 'eve', php),
+        /@eve doesn't own acme\/halogen-link-checker/,
+    );
 });
 
 test("the packages' major and minor agree", async () => {
