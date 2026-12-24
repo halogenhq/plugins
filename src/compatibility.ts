@@ -1,16 +1,21 @@
 import semver from 'semver';
 
+import { matchingVersions } from './composer.ts';
 import { goRequirement, HALOGEN } from './packages.ts';
 import { idOf, LANGUAGES, type Language } from './names.ts';
-import type { Registries } from './registries.ts';
+import type { PackageVersion, Registries } from './registries.ts';
 import { variable } from './report.ts';
 
 export const RENDERERS = {
     react: {
         rust: { crate: 'halogen-react', type: 'halogen_react::React' },
         go: { path: 'halogenhq.dev/halogen/react', value: 'react.New()' },
+        // Halogen's own package holds it.
+        php: { type: 'Halogen\\React\\React' },
     },
 } as const;
+
+export const SKELETON = 'laravel/laravel';
 
 export type RendererId = keyof typeof RENDERERS;
 
@@ -26,6 +31,13 @@ export const ENGINES = {
     mariadb: { name: 'MariaDB 12.3', url: 'mariadb://root:password@127.0.0.1:3307/plugin' },
 } as const;
 
+// What Laravel's skeleton reads: the connection's name beside the URL, and SQLite's database on its own.
+export function databaseOf(engine: EngineId, sqlite: string): Record<string, string> {
+    return engine === 'sqlite'
+        ? { DB_CONNECTION: 'sqlite', DB_DATABASE: sqlite }
+        : { DB_CONNECTION: engine === 'postgres' ? 'pgsql' : engine, DB_URL: ENGINES[engine].url };
+}
+
 export type EngineId = keyof typeof ENGINES;
 
 // What a listing of each type is checked for. A theme and an icon set have no tables, so they're checked once.
@@ -36,21 +48,28 @@ export type Mode = (typeof MODES)[number];
 const PACKAGE: Record<Language | 'kit', RegExp> = {
     rust: /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/,
     go: /^([a-z0-9-]+\.)+[a-z]{2,}(\/[A-Za-z0-9]([A-Za-z0-9._~-]*[A-Za-z0-9])?)+$/,
+    php: /^[a-z0-9]+([_.-][a-z0-9]+)*\/[a-z0-9]+(([_.]|-{1,2})[a-z0-9]+)*$/,
     // A kit's starter, which is a GitHub repository.
     kit: /^[A-Za-z0-9](-?[A-Za-z0-9]){0,38}\/[A-Za-z0-9._-]{1,100}$/,
 };
 // The plugin's type or constructor, then the plugin's own user type where the fixture's lacks what the plugin asks of
-// one, of the same crate or package.
+// one, of the same crate, package or vendor.
 const PLUGIN: Record<Language, RegExp> = {
     rust: /^(([a-z_][a-z0-9_]*)(?:::[A-Za-z_][A-Za-z0-9_]*)+)(?:\[(\2(?:::[A-Za-z_][A-Za-z0-9_]*)+)\])?$/,
     go: /^([a-z][a-z0-9_]*)\.([A-Z][A-Za-z0-9_]*)(?:\[\1\.([A-Z][A-Za-z0-9_]*)\])?$/,
+    php: /^(([A-Za-z_]\w*)(?:\\[A-Za-z_]\w*)+)::([A-Za-z_]\w*)(?:\[(\2(?:\\[A-Za-z_]\w*)+)\])?$/,
 };
 
-const PACKAGE_KIND: Record<Language, string> = { rust: "crate's name", go: "module's path" };
+const PACKAGE_KIND: Record<Language, string> = {
+    rust: "crate's name",
+    go: "module's path",
+    php: "Composer package's name",
+};
 
 const PLUGIN_EXAMPLE: Record<Language, string> = {
     rust: '`halogen_link_checker::LinkChecker`, or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` over a user type of its own',
     go: '`linkchecker.New`, or `linkchecker.New[linkchecker.CheckUser]` over a user type of its own',
+    php: '`Acme\\LinkChecker\\LinkChecker::make`, or `Acme\\LinkChecker\\LinkChecker::make[Acme\\LinkChecker\\CheckUser]` over a user model of its own',
 };
 
 export interface Inputs {
@@ -82,6 +101,11 @@ export function rustParts(plugin: string): { type: string; user: string | undefi
 export function goParts(plugin: string): { constructor: string; user: string | undefined } {
     const [, , constructor = '', user] = PLUGIN.go.exec(plugin) ?? [];
     return { constructor, user };
+}
+
+export function phpParts(plugin: string): { constructor: string; user: string | undefined } {
+    const [, type = '', , method = '', user] = PLUGIN.php.exec(plugin) ?? [];
+    return { constructor: `${type}::${method}`, user };
 }
 
 // Each input ends up in a fixture's source.
@@ -163,7 +187,7 @@ export async function allowedReleases(
     language: Language,
     requirement: string,
 ): Promise<string[]> {
-    return { rust: crateReleases, go: moduleReleases }[language](registries, requirement);
+    return { rust: crateReleases, go: moduleReleases, php: packageReleases }[language](registries, requirement);
 }
 
 async function crateReleases(registries: Registries, requirement: string): Promise<string[]> {
@@ -190,9 +214,23 @@ async function moduleReleases(registries: Registries, least: string): Promise<st
     return [least, ...tagged.sort(semver.compare)];
 }
 
-export const LARAVEL = { rust: 'laravel-rust', go: 'go.laravel.com' } as const;
+// An application takes stable releases alone, whatever a package's own constraint would let in.
+async function packageReleases(registries: Registries, constraint: string): Promise<string[]> {
+    const allowed = matchingVersions(constraint, stable((await registries.packageVersions(HALOGEN.php)) ?? []));
+    if (allowed.length === 0) {
+        throw new Error(`Packagist has no Halogen release that \`${constraint}\` allows yet`);
+    }
+    return allowed;
+}
 
-// The Laravel that a Halogen release requires at least, and the newest patch of that minor, which a host may run.
+function stable(versions: { version: string }[]): string[] {
+    return versions.map(({ version }) => version).filter((version) => !semver.prerelease(version));
+}
+
+export const LARAVEL = { rust: 'laravel-rust', go: 'go.laravel.com', php: 'laravel/framework' } as const;
+
+// The Laravel that a Halogen release requires at least, and the newest patch of that minor, which a host may run. In
+// PHP, a release allows Laravel's later minors too, so it runs on the newest of each major that it allows.
 export async function laravelReleases(registries: Registries, language: Language, halogen: string): Promise<string[]> {
     if (language === 'rust') {
         const release = (await registries.crateVersions(HALOGEN.rust))?.find(({ version }) => version === halogen);
@@ -204,12 +242,39 @@ export async function laravelReleases(registries: Registries, language: Language
         const tagged = ((await registries.crateVersions(LARAVEL.rust)) ?? []).filter(({ yanked }) => !yanked);
         return withNewestPatch(floor, tagged);
     }
+    if (language === 'php') {
+        const release = (await registries.packageVersions(HALOGEN.php))?.find(({ version }) => version === halogen);
+        const constraint = release?.requires[LARAVEL.php];
+        if (!constraint) {
+            throw new Error(`Packagist has no Halogen ${halogen} that requires ${LARAVEL.php}`);
+        }
+        const allowed = matchingVersions(constraint, stable((await registries.packageVersions(LARAVEL.php)) ?? []));
+        if (allowed.length === 0) {
+            throw new Error(`Packagist has no ${LARAVEL.php} that Halogen ${halogen} allows`);
+        }
+        const newest = Map.groupBy(allowed, (version) => semver.major(version)).values();
+        return [...new Set([allowed[0]!, ...newest.map((versions) => versions.at(-1)!)])];
+    }
     const floor = goRequirement((await registries.goMod(HALOGEN.go, halogen)) ?? '', LARAVEL.go);
     if (!floor) {
         throw new Error(`Halogen ${halogen}'s go.mod doesn't require ${LARAVEL.go}`);
     }
     const tagged = (await registries.goVersions(LARAVEL.go)).filter(({ retracted }) => !retracted);
     return withNewestPatch(floor, tagged);
+}
+
+// The newest release of Laravel's skeleton that allows the Laravel, with its composer.json's own requirement.
+export async function skeletonOf(registries: Registries, laravel: string): Promise<string> {
+    const versions = (await registries.packageVersions(SKELETON)) ?? [];
+    const allows = ({ version, requires }: PackageVersion) =>
+        !semver.prerelease(version) &&
+        requires[LARAVEL.php] !== undefined &&
+        matchingVersions(requires[LARAVEL.php]!, [laravel]).length > 0;
+    const newest = versions.toSorted((one, other) => semver.rcompare(one.version, other.version)).find(allows);
+    if (!newest) {
+        throw new Error(`Packagist has no ${SKELETON} for Laravel ${laravel}`);
+    }
+    return newest.version;
 }
 
 function withNewestPatch(floor: string, versions: { version: string }[]): string[] {
@@ -247,11 +312,12 @@ export interface HalogenRelease {
 
 export type HalogenReleases = Record<Language, HalogenRelease[]>;
 
-// Halogen's releases that are out, without a prerelease or a withdrawn one, from crates.io's index and the module
-// proxy.
+// Halogen's releases that are out, without a prerelease or a withdrawn one, from crates.io's index, the module proxy
+// and Packagist.
 export async function halogenReleases(registries: Registries): Promise<HalogenReleases> {
     const crates = (await registries.crateVersions(HALOGEN.rust)) ?? [];
     const modules = await registries.goVersions(HALOGEN.go);
+    const packages = (await registries.packageVersions(HALOGEN.php)) ?? [];
     const released = <T>(versions: T[], read: (version: T) => [string, string | undefined, boolean]) =>
         versions.flatMap((version) => {
             const [name, published, withdrawn] = read(version);
@@ -261,16 +327,20 @@ export async function halogenReleases(registries: Registries): Promise<HalogenRe
     return {
         rust: released(crates, ({ version, published, yanked }) => [version, published, yanked]),
         go: released(modules, ({ version, commitTime, retracted }) => [version, commitTime, retracted]),
+        php: released(packages, ({ version, published }) => [version, published, false]),
     };
 }
 
-// A crate's requirement is Cargo's range, and a module names the least Halogen that it runs on, with the releases
-// that a caret allows above it.
+// A crate's requirement is Cargo's range, a Composer package's is Composer's, and a module names the least Halogen that
+// it runs on, with the releases that a caret allows above it.
 export function declaredReleases(language: Language, requirement: string, releases: HalogenRelease[]): string[] {
     const versions = releases.flatMap(({ version }) => semver.valid(version) ?? []);
     if (language === 'rust') {
         const range = cargoRange(requirement);
         return versions.filter((version) => semver.satisfies(version, range));
+    }
+    if (language === 'php') {
+        return matchingVersions(requirement, versions);
     }
     const least = semver.valid(requirement);
     if (!least) {

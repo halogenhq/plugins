@@ -64,7 +64,7 @@ export async function planBuilds(
     return { builds, problems };
 }
 
-// A crate's name is never a module's path, so the package alone finds the job.
+// The names of the registries never meet, so the package alone finds the job.
 export function callOf(workflow: string, name: string): { plugin: string; renderers: string } | undefined {
     let jobs: unknown;
     try {
@@ -87,9 +87,11 @@ export async function repositoryOf(
     name: string,
     version: string,
 ): Promise<string | undefined> {
-    const url =
-        language === 'rust'
-            ? (await registries.crateRelease(name, version))?.repository
-            : (await registries.goOrigin(name, version))?.URL;
+    const url = await {
+        rust: async () => (await registries.crateRelease(name, version))?.repository,
+        go: async () => (await registries.goOrigin(name, version))?.URL,
+        php: async () =>
+            (await registries.packageVersions(name))?.find((found) => found.version === version)?.source?.url,
+    }[language]();
     return url ? githubSlug(url) : undefined;
 }

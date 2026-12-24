@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Providers;
+
+use Halogen\Panel;
+use Halogen\PanelProvider;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Gate;
+
+class {{ class }}PanelProvider extends PanelProvider
+{
+    public function register(): void
+    {
+        $this->booting(fn () => Gate::define('open-{{ id }}', fn (Authenticatable $user): bool => true));
+    }
+
+    public function panel(): Panel
+    {
+        $panel = Panel::make('{{ id }}')
+            ->renderer(\{{ renderer }}::class)
+            ->accessFor('open-{{ id }}')
+            ->{{ adds }};
+
+        // A queued action tells its user how it ended, where the user keeps notifications.
+        return method_exists(config()->string('auth.providers.users.model'), 'notifications')
+            ? $panel->databaseNotifications()
+            : $panel;
+    }
+}

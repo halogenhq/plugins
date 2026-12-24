@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { planChecks, recordChecks, resultOf } from '../src/checks.ts';
 import { targetOf } from '../src/compatibility.ts';
 import type { Check, Checks } from '../src/publish.ts';
-import { GO, listingOf, missing, ok, published, registriesOf, type Answer } from './support.ts';
+import { GO, listingOf, missing, ok, packagist, PHP, published, registriesOf, type Answer } from './support.ts';
 
 const REPOSITORY = 'https://api.github.com/repos/acme/halogen-link-checker';
 const WORKFLOW = `${REPOSITORY}/contents/.github/workflows/compatibility.yml`;
@@ -78,6 +78,31 @@ test("each listing's latest release is due on each Halogen it allows and each La
         laravel: '0.4.0',
         record: 'link-checker.rust',
     });
+});
+
+test('a Composer package is due on the Halogen and Laravel that Composer allows it, and its run is recorded', async () => {
+    const registries = registriesOf({
+        ...published(),
+        [WORKFLOW]: ok(
+            `jobs:\n  php:\n    uses: ${CHECK}\n    with: { language: php, package: ${PHP}, plugin: 'Acme\\LinkChecker\\LinkChecker::make' }\n`,
+        ),
+        ...packagist(
+            'halogen/halogen',
+            { version: 'v0.7.0', require: { 'laravel/framework': '^14.0' } },
+            { version: 'v0.6.0', require: { 'laravel/framework': '^13.47' } },
+        ),
+        ...packagist('laravel/framework', { version: 'v13.48.0' }, { version: 'v13.47.0' }, { version: 'v13.46.0' }),
+    });
+    const { planned } = await planChecks(
+        [listingOf({ languages: { php: { package: PHP } } })],
+        { 'link-checker': { php: [run({ halogen: '0.6.0', laravel: '13.47.0' })] } },
+        registries,
+        NOW,
+    );
+    assert.deepEqual(
+        planned.map(({ version, halogen, laravel, record }) => [version, halogen, laravel, record]),
+        [['0.2.0', '0.6.0', '13.48.0', 'link-checker.php']],
+    );
 });
 
 test('a combination checked within the week waits, and the oldest go first', async () => {

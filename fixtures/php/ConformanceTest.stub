@@ -1,0 +1,34 @@
+<?php
+
+namespace Tests\Feature;
+
+use Composer\InstalledVersions;
+use Halogen\Testing\InteractsWithPanels;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** The plugin in an application of its own, on one renderer, on the database that the environment names. */
+class {{ class }}ConformanceTest extends TestCase
+{
+    use InteractsWithPanels, RefreshDatabase;
+
+    public function test_the_plugin_conforms(): void
+    {
+        $package = InstalledVersions::getInstallPath('{{ package }}');
+        $schemas = is_dir("{$package}/php") ? "{$package}/php/resources/js/halogen" : "{$package}/resources/js/halogen";
+
+        $this->assertPluginConforms(\{{ constructor }}()->id(), $schemas, '{{ id }}');
+    }
+
+    public function test_the_plugins_id_is_its_packages_name_without_halogen(): void
+    {
+        $this->assertContains(\{{ constructor }}()->id(), [{{ ids }}]);
+    }
+
+    public function test_the_application_boots_and_answers(): void
+    {
+        $user = {{ user }};
+
+        $this->assertLessThan(500, $this->actingAs($user)->get('/{{ id }}')->getStatusCode());
+    }
+}

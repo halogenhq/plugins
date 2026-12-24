@@ -1,0 +1,19 @@
+<?php
+
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\ServiceProvider;
+
+// A host publishes the migrations of the packages that it installs, by tags that end in `migrations`. Those that a
+// provider loads by itself are left out, since they would create their tables twice.
+Artisan::command('check:publish-migrations', function (): void {
+    foreach (ServiceProvider::publishableGroups() as $tag) {
+        $sources = array_keys(ServiceProvider::pathsToPublish(null, $tag));
+        $isLoaded = array_any(app('migrator')->paths(), fn (string $path): bool => array_any(
+            $sources,
+            fn (string $source): bool => str_starts_with((string) realpath($source), (string) realpath($path)),
+        ));
+        if (str_ends_with($tag, 'migrations') && ! $isLoaded) {
+            $this->call('vendor:publish', ['--tag' => $tag]);
+        }
+    }
+});

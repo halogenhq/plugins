@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { callOf, planBuilds } from '../src/builds.ts';
 import type { Change } from '../src/pull-request.ts';
 import type { Listing } from '../src/toml.ts';
-import { GO, listingOf, missing, ok, published, registriesOf, type Answer } from './support.ts';
+import { GO, listingOf, missing, ok, PHP, published, registriesOf, type Answer } from './support.ts';
 
 const WORKFLOW = 'https://api.github.com/repos/acme/halogen-link-checker/contents/.github/workflows/compatibility.yml';
 const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v2';
@@ -45,6 +45,17 @@ test("each package's latest release is built as its own workflow asks", async ()
             mode: 'plugin',
         },
         { language: 'go', package: GO, plugin: 'linkchecker.New', renderers: '', version: 'v0.2.1', mode: 'plugin' },
+    ]);
+});
+
+test("a Composer package's latest release is built from the workflow of its source", async () => {
+    const plugin = 'Acme\\LinkChecker\\LinkChecker::make';
+    const { builds, problems } = await plan(listingOf({ languages: { php: { package: PHP } } }), {
+        [WORKFLOW]: ok(workflow(job('php', 'php', PHP, plugin))),
+    });
+    assert.deepEqual(problems, []);
+    assert.deepEqual(builds, [
+        { language: 'php', package: PHP, plugin, renderers: '', version: '0.2.0', mode: 'plugin' },
     ]);
 });
 

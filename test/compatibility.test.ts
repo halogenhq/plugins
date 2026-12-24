@@ -5,13 +5,15 @@ import {
     allowedReleases,
     cargoRange,
     checkMatrix,
+    databaseOf,
     declaredReleases,
     laravelReleases,
     targetOf,
+    skeletonOf,
     type Inputs,
 } from '../src/compatibility.ts';
-import { goFixture, rustFixture } from '../src/fixture.ts';
-import { ok, registriesOf } from './support.ts';
+import { goFixture, phpFixture, rustFixture } from '../src/fixture.ts';
+import { ok, packagist, registriesOf } from './support.ts';
 
 const HALOGEN = 'https://index.crates.io/ha/lo/halogen';
 const TAGS = 'https://pkg.go.dev/v1/versions/halogenhq.dev/halogen';
@@ -29,6 +31,19 @@ const go = {
     plugin: 'linkchecker.New',
     renderers: 'react',
     version: '',
+};
+
+const php = {
+    language: 'php',
+    package: 'acme/halogen-link-checker',
+    plugin: 'Acme\\LinkChecker\\LinkChecker::make',
+    renderers: '',
+    version: '',
+};
+const skeleton = {
+    require: { php: '^8.4', 'laravel/framework': '^13.8' },
+    'require-dev': { 'phpunit/phpunit': '^12.5' },
+    config: { 'sort-packages': true },
 };
 
 function releases(...versions: [string, boolean?][]) {
@@ -53,7 +68,7 @@ test("the stubs' inputs are read, and no renderer means every one", () => {
 
 test("an input that isn't a name is refused before it reaches a fixture", () => {
     const refused: Partial<Inputs>[] = [
-        { language: 'php' },
+        { language: 'python' },
         { package: 'halogen-x" }\n[patch.crates-io]' },
         { package: '../x' },
         { plugin: 'a::B; fn main() {}' },
@@ -82,6 +97,107 @@ test("an input that isn't a name is refused before it reaches a fixture", () => 
     ]) {
         assert.throws(() => targetOf({ ...go, ...inputs }), /^Error: `/, JSON.stringify(inputs));
     }
+});
+
+test('a PHP input is a class and a static method, over a model of the same vendor', () => {
+    const plugin = `${php.plugin}[Acme\\Testing\\CheckUser]`;
+    assert.equal(targetOf({ ...php, plugin }).id, 'acme-halogen-link-checker');
+    for (const inputs of [
+        { package: 'halogen-link-checker' },
+        { package: 'acme/../x' },
+        { package: 'acme/x"' },
+        { plugin: 'LinkChecker::make' },
+        { plugin: '\\Acme\\LinkChecker::make' },
+        { plugin: 'Acme\\LinkChecker' },
+        { plugin: 'Acme\\LinkChecker::make()' },
+        { plugin: 'Acme\\LinkChecker::make[App\\Models\\User]' },
+        { plugin: "Acme\\X::make'; exit" },
+        { plugin: 'Acme\\X::make\n' },
+        { version: '^0.2' },
+    ]) {
+        assert.throws(() => targetOf({ ...php, ...inputs }), /^Error: `/, JSON.stringify(inputs));
+    }
+});
+
+test('Composer says which releases a PHP constraint allows, without a prerelease', async () => {
+    const registries = registriesOf(
+        packagist(
+            'halogen/halogen',
+            ...['v0.10.0', 'v0.8.0', 'v0.7.1', 'v0.7.0', 'v0.6.1', 'v0.6.0', 'v0.6.0-beta.1'].map((version) => ({
+                version,
+            })),
+        ),
+    );
+    const allowed = (constraint: string) => allowedReleases(registries, 'php', constraint);
+    assert.deepEqual(await allowed('^0.6'), ['0.6.0', '0.6.1']);
+    assert.deepEqual(await allowed('~0.6.0 || 0.7.*'), ['0.6.0', '0.6.1', '0.7.0', '0.7.1']);
+    assert.deepEqual(await allowed('>=0.7.1 <0.11,!=0.8.0'), ['0.7.1', '0.10.0']);
+    assert.deepEqual(await allowed('^0.6@beta'), ['0.6.0', '0.6.1']);
+    await assert.rejects(allowed('^0.9'), /Packagist has no Halogen release that `\^0\.9` allows yet/);
+    await assert.rejects(allowed('latest || or'), /Composer can't read the constraint/);
+    await assert.rejects(allowedReleases(registriesOf(), 'php', '^0.6'), /allows yet/);
+});
+
+test('a PHP release runs on the least Laravel it allows and the newest of each major', async () => {
+    const registries = registriesOf({
+        ...packagist('halogen/halogen', { version: 'v0.6.0', require: { 'laravel/framework': '^13.47 || ^14.0' } }),
+        ...packagist(
+            'laravel/framework',
+            ...['v15.0.0', 'v14.1.0', 'v14.0.0', 'v13.48.0', 'v13.47.0', 'v13.46.0'].map((version) => ({ version })),
+        ),
+        ...packagist(
+            'laravel/laravel',
+            { version: 'v14.0.0', require: { 'laravel/framework': '^14.0' } },
+            { version: 'v13.2.0', require: { 'laravel/framework': '^13.8' } },
+            { version: 'v13.1.0' },
+        ),
+    });
+    assert.deepEqual(await laravelReleases(registries, 'php', '0.6.0'), ['13.47.0', '13.48.0', '14.1.0']);
+    assert.equal(await skeletonOf(registries, '13.47.0'), '13.2.0');
+    assert.equal(await skeletonOf(registries, '14.1.0'), '14.0.0');
+    await assert.rejects(skeletonOf(registries, '12.0.0'), /has no laravel\/laravel for Laravel 12\.0\.0/);
+});
+
+test("a PHP fixture is Laravel's skeleton with the package, Halogen and Laravel pinned", () => {
+    const local = phpFixture(targetOf(php), '0.6.0', '13.47.0', '../plugin/php', skeleton);
+    const manifest = JSON.parse(local.get('composer.json') ?? '') as typeof skeleton & { repositories: unknown[] };
+    assert.deepEqual(manifest.require, {
+        php: '^8.4',
+        'laravel/framework': '13.47.0',
+        'halogen/halogen': '0.6.0',
+        'acme/halogen-link-checker': 'dev-checkout',
+    });
+    assert.equal(manifest.repositories.length, 1);
+    const provider = local.get('app/Providers/ReactPanelProvider.php') ?? '';
+    assert.match(provider, /->renderer\(\\Halogen\\React\\React::class\)/);
+    assert.match(provider, /->plugins\(\[\\Acme\\LinkChecker\\LinkChecker::make\(\)\]\)/);
+    assert.match(local.get('routes/console.php') ?? '', /'check:publish-migrations'/);
+    assert.match(local.get('bootstrap/providers.php') ?? '', /^ {4}App\\Providers\\ReactPanelProvider::class,$/m);
+    const conformance = local.get('tests/Feature/ReactConformanceTest.php') ?? '';
+    assert.match(conformance, /\['acme-halogen-link-checker', 'link-checker'\]/);
+    assert.match(conformance, /User::factory\(\)->create\(\);/);
+
+    const plugin = `${php.plugin}[Acme\\LinkChecker\\CheckUser]`;
+    const own = phpFixture(targetOf({ ...php, plugin, version: '0.2.0' }), '0.6.0', '13.47.0', undefined, skeleton);
+    assert.match(own.get('composer.json') ?? '', /"acme\/halogen-link-checker": "0\.2\.0"/);
+    assert.match(own.get('.env') ?? '', /^AUTH_MODEL=Acme\\LinkChecker\\CheckUser$/m);
+    assert.match(own.get('tests/Feature/ReactConformanceTest.php') ?? '', /= new \\Acme\\LinkChecker\\CheckUser;/);
+});
+
+test("a PHP theme's and icon set's fixtures run their own checks", () => {
+    const files = (mode: string) => phpFixture(targetOf({ ...php, mode }), '0.6.0', '13.47.0', '../plugin', skeleton);
+    const theme = files('theme');
+    assert.match(theme.get('tests/Feature/ReactThemeTest.php') ?? '', /assertThemeConforms\(\\Acme.*::make\(\), /);
+    assert.equal(theme.has('app/Providers/ReactPanelProvider.php'), false);
+    const icons = files('icon-set');
+    assert.match(icons.get('tests/Feature/ReactIconSetTest.php') ?? '', /assertIconSetConforms\(/);
+    assert.match(icons.get('app/Providers/ReactPanelProvider.php') ?? '', /->iconSet\(\\Acme/);
+});
+
+test('Laravel in PHP gets the connection by its name', () => {
+    assert.deepEqual(databaseOf('sqlite', ':memory:'), { DB_CONNECTION: 'sqlite', DB_DATABASE: ':memory:' });
+    assert.equal(databaseOf('postgres', '').DB_CONNECTION, 'pgsql');
+    assert.equal(databaseOf('mariadb', '').DB_CONNECTION, 'mariadb');
 });
 
 test("a Cargo requirement means the same as npm's range", () => {

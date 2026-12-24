@@ -3,8 +3,9 @@ import { dirname, join } from 'node:path';
 
 import semver from 'semver';
 
-import { goParts, RENDERERS, rustParts, type Target } from './compatibility.ts';
-import type { Language } from './names.ts';
+import { goParts, LARAVEL, phpParts, RENDERERS, rustParts, type Target } from './compatibility.ts';
+import { idsOf } from './names.ts';
+import { HALOGEN } from './packages.ts';
 
 export type Fixture = Map<string, string>;
 
@@ -94,11 +95,87 @@ export function goFixture(target: Target, halogen: string, laravel: string, dire
     return files;
 }
 
+// Laravel's skeleton, whose composer.json is `skeleton`, with the package, Halogen and Laravel in it. Each renderer has a
+// panel by its ID.
+export function phpFixture(
+    target: Target,
+    halogen: string,
+    laravel: string,
+    directory: string | undefined,
+    skeleton: Record<string, Record<string, unknown>>,
+): Fixture {
+    const { constructor, user } = phpParts(target.plugin);
+    const manifest = {
+        ...skeleton,
+        // A copy keeps the files that Packagist's archive has, without those of `export-ignore`.
+        repositories: directory
+            ? [
+                  {
+                      type: 'path',
+                      url: directory,
+                      options: { symlink: false, reference: 'none', versions: { [target.name]: CHECKOUT } },
+                  },
+              ]
+            : [],
+        require: {
+            ...skeleton.require,
+            [LARAVEL.php]: laravel,
+            [HALOGEN.php]: halogen,
+            [target.name]: directory ? CHECKOUT : target.version,
+        },
+        // The test kit's validator of the components' schemas.
+        'require-dev': { ...skeleton['require-dev'], 'opis/json-schema': '^2.6.3' },
+        // The least Laravel that Halogen allows is checked whatever its advisories say.
+        config: { ...skeleton.config, policy: { advisories: { block: false } } },
+    };
+    const files: Fixture = new Map([
+        ['composer.json', `${JSON.stringify(manifest, undefined, 4)}\n`],
+        ['.env', render('php/env', { user: user ?? 'App\\Models\\User' })],
+        ['routes/console.php', render('php/console', {})],
+    ]);
+    const providers: string[] = [];
+    for (const id of target.renderers) {
+        const { type: renderer } = RENDERERS[id].php;
+        const name = id.charAt(0).toUpperCase() + id.slice(1);
+        const shared = { class: name, id, renderer, constructor };
+        if (target.mode === 'theme') {
+            files.set(`tests/Feature/${name}ThemeTest.php`, render('php/ThemeTest', shared));
+            continue;
+        }
+        const adds = target.mode === 'icon-set' ? `iconSet(\\${constructor}())` : `plugins([\\${constructor}()])`;
+        files.set(`app/Providers/${name}PanelProvider.php`, render('php/PanelProvider', { ...shared, adds }));
+        providers.push(`    App\\Providers\\${name}PanelProvider::class,`);
+        if (target.mode === 'icon-set') {
+            files.set(`tests/Feature/${name}IconSetTest.php`, render('php/IconSetTest', shared));
+            continue;
+        }
+        files.set(
+            `tests/Feature/${name}ConformanceTest.php`,
+            render('php/ConformanceTest', {
+                ...shared,
+                package: target.name,
+                ids: idsOf('php', target.name)
+                    .map((allowed) => `'${allowed}'`)
+                    .join(', '),
+                // The skeleton's own user has a row, and a plugin's needs none.
+                user: user ? `new \\${user}` : '\\App\\Models\\User::factory()->create()',
+            }),
+        );
+    }
+    if (providers.length > 0) {
+        files.set('bootstrap/providers.php', render('php/providers', { providers: providers.join('\n') }));
+    }
+    return files;
+}
+
+// The version that Composer gives the package of a checkout.
+const CHECKOUT = 'dev-checkout';
+
 // The Halogen whose test kit keeps the notifications that a panel with a queued action shows: releases from 0.5.0, and
 // before Go's first tag the commit of main that brought them, whose pseudo-version semver orders by its time.
 const FIXTURE_NOTIFICATIONS = { release: '0.5.0', commit: '0.0.0-20261218000154-83e5ba9893c9' } as const;
 
-export function hasFixtureNotifications(language: Language, halogen: string): boolean {
+export function hasFixtureNotifications(language: 'rust' | 'go', halogen: string): boolean {
     const version = semver.parse(halogen, {}, true);
     const untagged = language === 'go' && version.major === 0 && version.minor === 0 && version.patch === 0;
     return semver.gte(version.version, untagged ? FIXTURE_NOTIFICATIONS.commit : FIXTURE_NOTIFICATIONS.release);

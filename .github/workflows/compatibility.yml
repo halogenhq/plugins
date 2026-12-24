@@ -5,15 +5,15 @@ on:
   workflow_call:
     inputs:
       language:
-        description: '`rust` or `go`.'
+        description: '`rust`, `go` or `php`.'
         type: string
         required: true
       package:
-        description: The crate, the module's path, or a kit's repository as `owner/name`.
+        description: The crate, the module's path, the Composer package, or a kit's repository as `owner/name`.
         type: string
         required: true
       plugin:
-        description: The plugin's type, such as `halogen_link_checker::LinkChecker` or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]`, or its constructor, such as `linkchecker.New` or `linkchecker.New[linkchecker.CheckUser]`. A theme's type or constructor. None for a kit.
+        description: The plugin's type, such as `halogen_link_checker::LinkChecker` or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]`, or its constructor, such as `linkchecker.New` or `linkchecker.New[linkchecker.CheckUser]`. In PHP, its class and the static method that makes it, such as `Acme\LinkChecker\LinkChecker::make` or `Acme\LinkChecker\LinkChecker::make[Acme\LinkChecker\CheckUser]`. A theme's type or constructor. None for a kit.
         type: string
         default: ''
       renderers:
@@ -167,6 +167,14 @@ jobs:
           package-manager-cache: false
       - run: npm ci --omit=dev
         working-directory: directory
+      # Composer writes PHP's application.
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        if: ${{ inputs.language == 'php' }}
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_pgsql, pdo_sqlite
+          coverage: none
+          tools: composer:v2
       - name: Write the application
         if: ${{ inputs.mode != 'kit' }}
         run: node directory/src/bin/fixture.ts
