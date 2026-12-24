@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-23T18:59:19Z",
+    "generated_at": "2026-12-24T06:49:47Z",
     "listings": [
         {
             "id": "backup",
@@ -22,7 +22,7 @@
             },
             "stars": {
                 "value": 1,
-                "as_of": "2026-12-23"
+                "as_of": "2026-12-24"
             },
             "listed": "2026-12-21",
             "cover": {
@@ -74,8 +74,8 @@
                         }
                     ],
                     "usage": {
-                        "value": 31,
-                        "as_of": "2026-12-23"
+                        "value": 34,
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -129,7 +129,7 @@
                     ],
                     "usage": {
                         "value": 0,
-                        "as_of": "2026-12-23"
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -185,7 +185,7 @@
             },
             "stars": {
                 "value": 1,
-                "as_of": "2026-12-23"
+                "as_of": "2026-12-24"
             },
             "listed": "2026-12-21",
             "cover": {
@@ -237,8 +237,8 @@
                         }
                     ],
                     "usage": {
-                        "value": 29,
-                        "as_of": "2026-12-23"
+                        "value": 32,
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -292,7 +292,7 @@
                     ],
                     "usage": {
                         "value": 0,
-                        "as_of": "2026-12-23"
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -350,7 +350,7 @@
             },
             "stars": {
                 "value": 1,
-                "as_of": "2026-12-23"
+                "as_of": "2026-12-24"
             },
             "listed": "2026-12-21",
             "cover": {
@@ -402,8 +402,8 @@
                         }
                     ],
                     "usage": {
-                        "value": 31,
-                        "as_of": "2026-12-23"
+                        "value": 34,
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -457,7 +457,7 @@
                     ],
                     "usage": {
                         "value": 0,
-                        "as_of": "2026-12-23"
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -513,7 +513,7 @@
             },
             "stars": {
                 "value": 1,
-                "as_of": "2026-12-23"
+                "as_of": "2026-12-24"
             },
             "listed": "2026-12-21",
             "cover": {
@@ -577,8 +577,8 @@
                         }
                     ],
                     "usage": {
-                        "value": 30,
-                        "as_of": "2026-12-23"
+                        "value": 33,
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -632,7 +632,7 @@
                     ],
                     "usage": {
                         "value": 0,
-                        "as_of": "2026-12-23"
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -688,7 +688,7 @@
             },
             "stars": {
                 "value": 1,
-                "as_of": "2026-12-23"
+                "as_of": "2026-12-24"
             },
             "listed": "2026-12-21",
             "cover": {
@@ -756,8 +756,8 @@
                         }
                     ],
                     "usage": {
-                        "value": 34,
-                        "as_of": "2026-12-23"
+                        "value": 37,
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -817,7 +817,7 @@
                     ],
                     "usage": {
                         "value": 0,
-                        "as_of": "2026-12-23"
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -873,7 +873,7 @@
             },
             "stars": {
                 "value": 1,
-                "as_of": "2026-12-23"
+                "as_of": "2026-12-24"
             },
             "listed": "2026-12-21",
             "cover": {
@@ -925,8 +925,8 @@
                         }
                     ],
                     "usage": {
-                        "value": 30,
-                        "as_of": "2026-12-23"
+                        "value": 33,
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -980,7 +980,7 @@
                     ],
                     "usage": {
                         "value": 0,
-                        "as_of": "2026-12-23"
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -1038,7 +1038,7 @@
             },
             "stars": {
                 "value": 1,
-                "as_of": "2026-12-23"
+                "as_of": "2026-12-24"
             },
             "listed": "2026-12-21",
             "cover": {
@@ -1090,8 +1090,8 @@
                         }
                     ],
                     "usage": {
-                        "value": 31,
-                        "as_of": "2026-12-23"
+                        "value": 34,
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -1145,7 +1145,7 @@
                     ],
                     "usage": {
                         "value": 0,
-                        "as_of": "2026-12-23"
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -1202,7 +1202,7 @@
             },
             "stars": {
                 "value": 1,
-                "as_of": "2026-12-23"
+                "as_of": "2026-12-24"
             },
             "listed": "2026-12-21",
             "cover": {
@@ -1254,8 +1254,8 @@
                         }
                     ],
                     "usage": {
-                        "value": 31,
-                        "as_of": "2026-12-23"
+                        "value": 34,
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
@@ -1309,7 +1309,7 @@
                     ],
                     "usage": {
                         "value": 0,
-                        "as_of": "2026-12-23"
+                        "as_of": "2026-12-24"
                     },
                     "licence": "MIT",
                     "readme": {
