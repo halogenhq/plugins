@@ -69,7 +69,7 @@ caption = "On a phone"
 
 | Key | Value |
 |---|---|
-| `id` | The package's name without a leading `halogen-`, which is also the plugin's ID in a panel and the folder's name |
+| `id` | The package's name without a leading `halogen-`, which is also the plugin's ID in a panel and the folder's name. A Composer package's vendor counts as its prefix, and may be left out: `acme/halogen-seo` is `acme-halogen-seo` or `seo` |
 | `type` | `plugin`, `theme`, `icon-set` or `kit` |
 | `name` | At most 50 characters |
 | `description` | At most 120 characters of plain text |
@@ -89,12 +89,12 @@ Versions, licenses, owners, what each release requires of Halogen, stars and dow
 
 ### Types
 
-| Type | `[languages.rust]` | `[languages.go]` | Also |
-|---|---|---|---|
-| `plugin` | `crate` | `module` | `categories` |
-| `theme` | `crate` | `module` | `[theme] contract`, and the screenshots `dashboard`, `list` and `form` |
-| `icon-set` | `crate` | `module` | |
-| `kit` | `starter`, the GitHub repository of its application | `starter` | |
+| Type | `[languages.rust]` | `[languages.go]` | `[languages.php]` | Also |
+|---|---|---|---|---|
+| `plugin` | `crate` | `module` | `package`, as `vendor/name` | `categories` |
+| `theme` | `crate` | `module` | `package` | `[theme] contract`, and the screenshots `dashboard`, `list` and `form` |
+| `icon-set` | `crate` | `module` | `package` | |
+| `kit` | `starter`, the GitHub repository of its application | `starter` | `starter` | |
 
 A theme's three screenshots show The Forge's or your own application's dashboard, a list and a form in the theme, so that themes compare side by side.
 
@@ -152,10 +152,10 @@ The template is a choice, not a rule: any cover that meets the spec and the guid
 
 ### What the checks ask
 
-- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. The packages in every language share it, and nothing in it suggests an official listing. The ID isn't `authors`, which is a page of the directory.
-- **Package:** it's on crates.io or pkg.go.dev, its latest release depends on Halogen, and that release isn't yanked, retracted or deprecated.
+- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. A Composer package is `<vendor>/halogen-<name>`. The packages in every language share the name, and nothing in it suggests an official listing. The ID isn't `authors`, which is a page of the directory.
+- **Package:** it's on crates.io, pkg.go.dev or Packagist, its latest release depends on Halogen, and it isn't yanked, retracted, deprecated or abandoned. A Composer package's releases are tags that are semantic versions.
 - **Owner of a crate:** you're one of its owners on crates.io by your own account, whose username is your GitHub login. A team doesn't count.
-- **Owner of a module or a kit's repository:** the repository is yours, or its `CODEOWNERS` on the default branch names you, not a team, for `*` or for the module's directory.
+- **Owner of a module, a Composer package or a kit's repository:** the repository is yours, or its `CODEOWNERS` on the default branch names you, not a team, for `*` or for the module's directory. A Composer package's repository is the source of its latest release on Packagist.
 - **Versions:** the latest releases in every language have the same major and minor version.
 - **License:** a free listing has a public repository and a license that the OSI approves.
 - **Authors:** each login of `authors` has its folder, which its own login or organization added.
@@ -246,6 +246,45 @@ plugin: redirects.NewCheck[redirects.CheckUser]
 
 A plugin whose `New` takes no argument needs no second constructor: `announcements.New[announcements.CheckUser]`. One that takes a resource and asks nothing of the user leaves the brackets out.
 
+In PHP, the package has a user model that implements the plugin's interface, and `plugin` names it in brackets after the static method that makes the plugin. The model is the application's `AUTH_MODEL`, and an instance made without arguments signs in, so it has an ID and no row.
+
+```php
+final class CheckUser extends User implements RedirectsUser
+{
+    protected $attributes = ['id' => 1];
+
+    public function canKeepLinks(): bool
+    {
+        return true;
+    }
+
+    public function canReadLinks(): bool
+    {
+        return true;
+    }
+}
+```
+
+```yaml
+plugin: Acme\Redirects\Redirects::make[Acme\Redirects\CheckUser]
+```
+
+A plugin that asks the host's gates for an ability, or takes a resource, has a second static method for the check that defines the gates and makes the plugin.
+
+```php
+final class CheckRedirects
+{
+    public static function make(): Redirects
+    {
+        Gate::define('keepLinks', fn (Authenticatable $user): bool => true);
+
+        return Redirects::make();
+    }
+}
+```
+
+A plugin that asks nothing of the user leaves the brackets out, and the check signs in the `App\Models\User` of Laravel's skeleton, which has a row. The panel has database notifications where the user model has Laravel's `Notifiable`, so a plugin with a queued action uses it on its own. The model and the method are in the released package, outside what `export-ignore` leaves out.
+
 These types read no table but the plugin's, since the check's database has no other. What a host's model would answer, such as the slugs of its posts, they answer with fixed values.
 
 ### The review
@@ -287,7 +326,7 @@ affected = [{ introduced = "0.2.0", fixed = "0.2.4" }]
 | `plugin` | The plugin's ID, listed or not |
 | `summary` | One sentence without its full stop, at most 200 characters |
 | `severity` | `low`, `medium`, `high` or `critical` |
-| `languages` | `rust` or `go`. Every language without it. Languages with different fixes take an entry each, under one ID |
+| `languages` | `rust`, `go` or `php`. Every language without it. Languages with different fixes take an entry each, under one ID |
 | `affected` | Ranges in order. No `introduced` means every earlier version, and no `fixed` means that no release has the fix |
 
 A version is `major.minor.patch` with an optional prerelease, and no leading `v` or build metadata.

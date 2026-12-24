@@ -1,6 +1,6 @@
 # Halogen plugins
 
-The index of the plugins, themes, icon sets and kits for [Halogen](https://halogenhq.dev), open-source admin panels for Laravel. It also holds the checks that every listing passes, in Rust and in Go, and the bundle that the directory on [halogenhq.dev/plugins](https://halogenhq.dev/plugins) is built from. The directory opens to outside authors with Halogen 0.5.0.
+The index of the plugins, themes, icon sets and kits for [Halogen](https://halogenhq.dev), open-source admin panels for Laravel. It also holds the checks that every listing passes, in Rust, Go and PHP, and the bundle that the directory on [halogenhq.dev/plugins](https://halogenhq.dev/plugins) is built from. The directory opens to outside authors with Halogen 0.5.0.
 
 | Path | Contents |
 |---|---|
@@ -24,15 +24,15 @@ The index of the plugins, themes, icon sets and kits for [Halogen](https://halog
 | `index.json` | The listings, their authors, core's features and the advisories, with `generated_at`. `index.schema.json` beside it describes it |
 | `media/<id>/` | Each listing's cover and screenshots, as its folder has them |
 | `authors/<login>/avatar.*` | Each author's avatar: theirs, or GitHub's when they gave none |
-| `readmes/<id>/<language>.md` | The README of the latest release in each language: from the crate's `.crate`, the module's zip on proxy.golang.org, or a kit's repository |
+| `readmes/<id>/<language>.md` | The README of the latest release in each language: from the crate's `.crate`, the module's zip on proxy.golang.org, the Composer package's repository at the release's commit, whose `php/README.md` goes before its `README.md`, or a kit's repository |
 | `changelogs/<id>.md` | The repository's `CHANGELOG.md` at the commit of the latest release |
 | `checks.json` | Every run of the directory's check, by listing and language, which `schema/checks.schema.json` describes |
 
 A listing in `index.json` carries what its registries say of its package in each language: its releases and what each requires of Halogen, its license, and the runs of the directory's check on its latest release.
 
-- **Numbers** are GitHub's stars, crates.io's downloads in the last 90 days and pkg.go.dev's importers. Each carries the day it was read, `as_of`.
+- **Numbers** are GitHub's stars, crates.io's downloads in the last 90 days, pkg.go.dev's importers and Packagist's installs in the last 30 days. Each carries the day it was read, `as_of`.
 - **A source that fails** keeps its last value from the branch, and the run warns about it, so an outage never empties a page.
-- **Official** means that every crate has the `halogenhq` organization's team among its owners on crates.io, and every module is under `github.com/halogenhq/` or `halogenhq.dev/`.
+- **Official** means that every crate has the `halogenhq` organization's team among its owners on crates.io, every module is under `github.com/halogenhq/` or `halogenhq.dev/`, and every Composer package has the vendor `halogen`.
 - **Labels** say Abandoned, Archived, Yanked, Advisory (on the latest release), or Possibly unmaintained (no release across two of Halogen's minors).
 - **The day it was listed** is when its `listing.toml` reached `main`.
 
@@ -42,7 +42,7 @@ A listing in `index.json` carries what its registries say of its package in each
 
 - each listing's latest release, in each language that it ships;
 - each Halogen release that the release's requirement allows, from 0.4.0;
-- the Laravel that the Halogen release requires, and the newest patch of that minor;
+- the Laravel that the Halogen release requires, and the newest patch of that minor, or in PHP the newest release of each major that it allows;
 - each engine, in one job that builds once: SQLite, PostgreSQL 19, MySQL 9.7 and MariaDB 12.3, whose services start as the plugin template's CI starts them.
 
 It runs each with `compatibility.yml` and records each result, with the job's page and its time, in `checks.json`, which `publish.yml` then publishes. A package or a starter that isn't public, as a paid listing's may be, isn't checked, and the directory says so. A matrix holds 256 combinations, so the oldest go first and the rest wait a night.
@@ -50,8 +50,8 @@ It runs each with `compatibility.yml` and records each result, with the job's pa
 | Type | What passes |
 |---|---|
 | Plugin | It boots in a panel, runs its migrations, passes the test kit's conformance check on each renderer and serves the panel's first page, on each engine |
-| Theme | `assert_theme_conforms`, or Go's `AssertThemeConforms`, against the version of the theme contract that it targets, on each renderer |
-| Icon set | `assert_icon_set_conforms`, or Go's `AssertIconSetConforms`: it keeps a set's rules and gives every place where the release's panel shows an icon of its own one that it draws. A panel that adds it with `icon_set` or `IconSet` draws each icon that its login page names, on each renderer |
+| Theme | `assert_theme_conforms`, Go's `AssertThemeConforms` or PHP's `assertThemeConforms`, against the version of the theme contract that it targets, on each renderer |
+| Icon set | `assert_icon_set_conforms`, Go's `AssertIconSetConforms` or PHP's `assertIconSetConforms`: it keeps a set's rules and gives every place where the release's panel shows an icon of its own one that it draws. A panel that adds it with `icon_set`, `IconSet` or `iconSet` draws each icon that its login page names, on each renderer |
 | Kit | Its starter's application builds, migrates and serves its first page on each engine, on the Halogen and the Laravel that it locks |
 
 ## Check a plugin in its own CI
@@ -82,13 +82,19 @@ jobs:
       language: go
       package: github.com/acme/halogen-link-checker/go
       plugin: linkchecker.New
+  php:
+    uses: halogenhq/plugins/.github/workflows/compatibility.yml@v2
+    with:
+      language: php
+      package: acme/halogen-link-checker
+      plugin: Acme\LinkChecker\LinkChecker::make
 ```
 
 | Input | Value |
 |---|---|
-| `language` | `rust` or `go` |
-| `package` | The crate, the module's path, or a kit's repository as `owner/name` |
-| `plugin` | The plugin's type, which implements `Default`, or its constructor, which takes no argument. `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]` and `linkchecker.New[linkchecker.CheckUser]` check it over a user type of the package's own. A theme's type or constructor. None for a kit |
+| `language` | `rust`, `go` or `php` |
+| `package` | The crate, the module's path, the Composer package, or a kit's repository as `owner/name` |
+| `plugin` | The plugin's type, which implements `Default`, or in Go and PHP its constructor, which takes no argument. `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]`, `linkchecker.New[linkchecker.CheckUser]` and `Acme\LinkChecker\LinkChecker::make[Acme\LinkChecker\CheckUser]` check it over a user type of the package's own. A theme's type or constructor. None for a kit |
 | `renderers` | The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it |
 | `version` | A published version to check instead of the repository |
 | `mode` | `plugin`, the default, `theme`, `icon-set` or `kit` |
@@ -98,7 +104,10 @@ jobs:
 
 - A crate is checked on every Halogen release from 0.4.0 that its requirement allows and that isn't yanked.
 - A module is checked on the Halogen version that its `go.mod` requires, and on each later release that is compatible with it.
-- Each runs on the Laravel that the Halogen release requires, and on the newest patch of that minor.
+- A Composer package is checked on every stable Halogen release that its `require` allows, as Composer reads it.
+- A crate or a module runs on the Laravel that the Halogen release requires, and on the newest patch of that minor. A Composer package runs on the least Laravel that the Halogen release allows, and on the newest of each major, in Laravel's own skeleton on PHP 8.4.
+- The repository's Composer package is installed as Packagist would archive it, without the files that `.gitattributes` leaves out with `export-ignore`.
+- A PHP application publishes the migrations of the packages that it installs, by the tags that end in `migrations`, as a host does.
 - The check fails when no Halogen release fits, since nothing was checked.
 - The application has a user of its own, the plugin's tables, the test kit's database notifications, which a queued action needs, and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
 
@@ -106,7 +115,7 @@ A workflow at `@v1`, as Halogen 0.4's `make:halogen-plugin` writes it, names the
 
 ## Work on the checks
 
-The checks and the publisher are TypeScript that Node runs as it is, with no build. Halogen's frontend uses the same toolchain.
+The checks and the publisher are TypeScript that Node runs as it is, with no build. Halogen's frontend uses the same toolchain. Composer answers what a PHP constraint allows, so the tests need `composer` too.
 
 ```shell
 npm ci
