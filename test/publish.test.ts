@@ -19,7 +19,20 @@ import {
     type Sources,
 } from '../src/publish.ts';
 import { problemsOf, schemas } from '../src/schemas.ts';
-import { authorFolder, GO, listingFolder, listingOf, ok, published, registriesOf, type Answer } from './support.ts';
+import {
+    authorFolder,
+    exampleListing,
+    GO,
+    listingFolder,
+    listingOf,
+    missing,
+    ok,
+    PHP,
+    PHP_COMMIT,
+    published,
+    registriesOf,
+    type Answer,
+} from './support.ts';
 
 const SHA = '53d28a48f31234c1588bcd827954f729360e2530';
 const HASH = '9f0c2e7b51a4d8c3e6f1a2b3c4d5e6f708192a3b';
@@ -33,6 +46,7 @@ const halogen: HalogenReleases = {
         { version: '0.4.1', published: '2026-12-15T00:00:00Z' },
     ],
     go: [],
+    php: [],
 };
 
 function crateArchive(files: Record<string, string>, root = 'halogen-link-checker-0.2.0'): Uint8Array {
@@ -156,6 +170,38 @@ test('the bundle holds what the website reads, and matches its schema', async ()
     assert.deepEqual(Object.keys(JSON.parse(files.get('checks.json')?.toString() ?? '')), ['link-checker']);
 });
 
+test("a Composer package's entry names Packagist, and its README is PHP's own where the repository has one", async () => {
+    const listing = exampleListing.replace(
+        /\[languages\.rust\][^]*?(?=\[disclosures\])/,
+        `[languages.php]\npackage = "${PHP}"\n\n`,
+    );
+    const files = filesOf({ ...listingFolder('link-checker', listing), ...authorFolder });
+    const answered = (own: Answer) =>
+        registriesOf(
+            answers({
+                [`https://packagist.org/packages/${PHP}/stats.json`]: ok({ downloads: { monthly: 21 } }),
+                [`${REPOSITORY}/contents/php/README.md?ref=${PHP_COMMIT}`]: own,
+                [`${REPOSITORY}/contents/README.md?ref=${PHP_COMMIT}`]: ok('# Link Checker\n'),
+                [`${REPOSITORY}/contents/CHANGELOG.md?ref=${PHP_COMMIT}`]: missing,
+            }),
+        );
+    const sources = sourcesOf({ files, directory: readDirectory(files), checks: {} });
+    const bundle = await publish(sources, answered(ok('# Link Checker for PHP\n')));
+    assert.deepEqual(bundle.warnings, []);
+    assert.deepEqual(problemsOf(schemas.directory, indexOf(bundle.files)), []);
+    const php = indexOf(bundle.files).listings[0]?.languages.php;
+    assert.equal(php?.kind, 'package');
+    assert.equal(php.install, `composer require ${PHP}`);
+    assert.deepEqual(php.registry, { name: 'Packagist', url: `https://packagist.org/packages/${PHP}` });
+    assert.equal(php.latest, '0.2.0');
+    assert.deepEqual(php.usage, { value: 21, as_of: '2026-12-17' });
+    assert.equal(bundle.files.get('readmes/link-checker/php.md')?.toString(), '# Link Checker for PHP\n');
+    assert.equal(php.readme?.links, `https://github.com/acme/halogen-link-checker/blob/${PHP_COMMIT}/php/`);
+
+    const shared = indexOf((await publish(sources, answered(missing))).files).listings[0]?.languages.php;
+    assert.equal(shared?.readme?.links, `https://github.com/acme/halogen-link-checker/blob/${PHP_COMMIT}/`);
+});
+
 test('a source that fails keeps its last value, and its date', async () => {
     const first = await publish(sourcesOf(), registriesOf(answers()));
     const down: Answer = { status: 503, body: '' };
@@ -274,6 +320,8 @@ test("official is every package in Halogen's own hands", () => {
     assert.equal(isOfficial(official, ['datlechin']), false);
     assert.equal(isOfficial(listingOf({ languages: { go: { module: 'halogenhq.dev/halogen-health' } } }), []), true);
     assert.equal(isOfficial(listingOf({ languages: { go: { module: GO } } }), []), false);
+    assert.equal(isOfficial(listingOf({ languages: { php: { package: 'halogen/health' } } }), []), true);
+    assert.equal(isOfficial(listingOf({ languages: { php: { package: PHP } } }), []), false);
     const kit = listingOf({ type: 'kit', languages: { rust: { starter: 'https://github.com/halogenhq/starter' } } });
     assert.equal(isOfficial(kit, []), true);
 });

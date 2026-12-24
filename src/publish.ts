@@ -10,13 +10,20 @@ import { parse } from 'smol-toml';
 import { affects } from './advisories.ts';
 import type { HalogenReleases } from './compatibility.ts';
 import { mediaOf, type Directory } from './directory.ts';
-import { crateFacts, moduleFacts, type CrateFacts, type ModuleFacts } from './facts.ts';
+import {
+    crateFacts,
+    moduleFacts,
+    packageFacts,
+    type CrateFacts,
+    type ModuleFacts,
+    type PackageFacts,
+} from './facts.ts';
 import type { Files } from './files.ts';
 import { MEDIA } from './image.ts';
-import { LANGUAGES, type Language } from './names.ts';
+import { LANGUAGES, nameOf, type Language } from './names.ts';
 import { githubSlug, type Registries } from './registries.ts';
 import { directorySchema, problemsOf, schemas } from './schemas.ts';
-import type { Advisory, Author, BuiltIn, Crate, Listing, Module, Starter } from './toml.ts';
+import type { Advisory, Author, BuiltIn, ComposerPackage, Crate, Listing, Module, Starter } from './toml.ts';
 
 export interface Count {
     value: number | null;
@@ -61,7 +68,7 @@ export interface Readme {
 }
 
 export interface IndexLanguage {
-    kind: 'crate' | 'module' | 'starter';
+    kind: 'crate' | 'module' | 'package' | 'starter';
     package: string;
     install: string | null;
     registry: { name: string; url: string } | null;
@@ -145,6 +152,29 @@ export interface Bundle {
 export async function publish(sources: Sources, registries: Registries): Promise<Bundle> {
     return new Publisher(sources, registries).publish();
 }
+
+// Where each language's packages are, and how an application installs one.
+const PACKAGES: Record<Language, (name: string) => Pick<IndexLanguage, 'kind' | 'install' | 'registry' | 'api_docs'>> =
+    {
+        rust: (name) => ({
+            kind: 'crate',
+            install: `cargo add ${name}`,
+            registry: { name: 'crates.io', url: `https://crates.io/crates/${name}` },
+            api_docs: { name: 'docs.rs', url: `https://docs.rs/${name}` },
+        }),
+        go: (name) => ({
+            kind: 'module',
+            install: `go get ${name}`,
+            registry: { name: 'pkg.go.dev', url: `https://pkg.go.dev/${name}` },
+            api_docs: null,
+        }),
+        php: (name) => ({
+            kind: 'package',
+            install: `composer require ${name}`,
+            registry: { name: 'Packagist', url: `https://packagist.org/packages/${name}` },
+            api_docs: null,
+        }),
+    };
 
 // A release's state, from a registry or from the last bundle.
 type Releases = Pick<IndexLanguage, 'latest' | 'releases'>;
@@ -289,7 +319,7 @@ class Publisher {
     private async inLanguage(
         listing: Listing,
         language: Language,
-        own: Crate | Module | Starter,
+        own: Crate | Module | ComposerPackage | Starter,
         before: IndexLanguage | undefined,
     ): Promise<{ entry: IndexLanguage; ref?: string; owners?: string[]; kept?: true }> {
         const shared = {
@@ -299,19 +329,13 @@ class Publisher {
         if ('starter' in own) {
             return { entry: { ...(await this.starter(listing, language, own.starter, before)), ...shared } };
         }
-        const crate = 'crate' in own;
-        const name = crate ? own.crate : own.module;
-        const facts = await this.attempt<CrateFacts | ModuleFacts | null>(`${name}'s releases`, () =>
-            crate ? crateFacts(this.registries, name) : moduleFacts(this.registries, name),
+        const name = nameOf(own);
+        const facts = await this.attempt<CrateFacts | ModuleFacts | PackageFacts | null>(`${name}'s releases`, () =>
+            ({ rust: crateFacts, go: moduleFacts, php: packageFacts })[language](this.registries, name),
         );
         const base: IndexLanguage = {
-            kind: crate ? 'crate' : 'module',
+            ...PACKAGES[language](name),
             package: name,
-            install: crate ? `cargo add ${name}` : `go get ${name}`,
-            registry: crate
-                ? { name: 'crates.io', url: `https://crates.io/crates/${name}` }
-                : { name: 'pkg.go.dev', url: `https://pkg.go.dev/${name}` },
-            api_docs: crate ? { name: 'docs.rs', url: `https://docs.rs/${name}` } : null,
             ...shared,
             public: false,
             latest: null,
@@ -331,24 +355,21 @@ class Publisher {
             return { entry: base };
         }
         const found = facts.value;
-        const versions: Release[] =
-            'crate' in found
-                ? found.versions.map(({ version, published, halogen, yanked }) => ({
-                      version,
-                      published,
-                      halogen,
-                      withdrawn: yanked,
-                  }))
-                : found.versions.map(({ version, published, halogen, retracted }) => ({
-                      version,
-                      published,
-                      halogen,
-                      withdrawn: retracted,
-                  }));
+        const versions: Release[] = found.versions.map((found) => ({
+            version: found.version,
+            published: found.published,
+            halogen: found.halogen,
+            // Packagist drops a withdrawn version.
+            withdrawn: 'yanked' in found ? found.yanked : 'retracted' in found && found.retracted,
+        }));
         const latest = found.latest;
         const usage = await this.count(
-            `${name}'s ${crate ? 'downloads' : 'importers'}`,
-            () => (crate ? this.registries.crateRecentDownloads(name) : this.registries.goImporters(name)),
+            `${name}'s ${language === 'go' ? 'importers' : 'downloads'}`,
+            {
+                rust: () => this.registries.crateRecentDownloads(name),
+                go: () => this.registries.goImporters(name),
+                php: () => this.registries.packageDownloads(name),
+            }[language],
             before?.usage,
         );
         const readme = latest ? await this.readme(listing.id, language, name, latest, before) : undefined;
@@ -359,7 +380,7 @@ class Publisher {
                 latest,
                 releases: versions.sort((one, other) => compareVersions(other.version, one.version)),
                 usage,
-                licence: 'crate' in found ? found.license : found.licenses.join(' AND ') || null,
+                licence: 'module' in found ? found.licenses.join(' AND ') || null : found.license,
                 readme: readme?.readme ?? null,
                 checks: checksOf(this.sources.checks[listing.id]?.[language] ?? [], latest),
             },
@@ -430,6 +451,9 @@ class Publisher {
                 const read = archive && crateReadme(archive, name, version);
                 return read && { ...read, repository: release?.repository ?? null };
             }
+            if (language === 'php') {
+                return this.composerReadme(name, version);
+            }
             const archive = await this.registries.goArchive(name, version);
             const origin = await this.registries.goOrigin(name, version);
             const markdown = archive && moduleReadme(archive, name, version);
@@ -445,6 +469,21 @@ class Publisher {
         }
         this.files.set(path, Buffer.from(markdown));
         return { readme: { path, ...bases(repository ?? null, ref, directory ?? '') }, ...(ref && { ref }) };
+    }
+
+    // Packagist's archive is the repository at the release's commit, with PHP's own README in `php/` when it has one.
+    private async composerReadme(name: string, version: string) {
+        const source = (await this.registries.packageVersions(name))?.find(
+            (found) => found.version === version,
+        )?.source;
+        const slug = source && githubSlug(source.url);
+        if (!slug) {
+            return undefined;
+        }
+        const own = await this.registries.repositoryFile(slug, 'php/README.md', source.reference);
+        const markdown = own ?? (await this.registries.repositoryFile(slug, 'README.md', source.reference));
+        const directory = own === undefined ? '' : 'php';
+        return { markdown, ref: source.reference, directory, repository: source.url };
     }
 
     // The repository's CHANGELOG.md at the commit of the latest release, or at its default branch.
@@ -592,8 +631,8 @@ function compareVersions(one: string, other: string): number {
     return first ? 1 : second ? -1 : one.localeCompare(other);
 }
 
-// Every crate has the `halogenhq` organization's team among its owners on crates.io, and every module and starter is
-// under the organization's paths.
+// Every crate has the `halogenhq` organization's team among its owners on crates.io, every module and starter is under
+// the organization's paths, and every Composer package has its vendor, which Packagist keeps for its maintainers.
 export function isOfficial(listing: Listing, owners: string[]): boolean {
     const ours = (path: string) => /^(https:\/\/)?(github\.com\/halogenhq|halogenhq\.dev)\//.test(path);
     const sources = LANGUAGES.flatMap((language) => listing.languages[language] ?? []);
@@ -602,7 +641,9 @@ export function isOfficial(listing: Listing, owners: string[]): boolean {
         sources.every((own) =>
             'crate' in own
                 ? owners.some((owner) => owner.startsWith('github:halogenhq:'))
-                : ours('module' in own ? own.module : own.starter),
+                : 'package' in own
+                  ? own.package.startsWith('halogen/')
+                  : ours('module' in own ? own.module : own.starter),
         )
     );
 }
