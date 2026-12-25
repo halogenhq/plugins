@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { callOf, planBuilds } from '../src/builds.ts';
 import type { Change } from '../src/pull-request.ts';
 import type { Listing } from '../src/toml.ts';
-import { GO, listingOf, missing, ok, published, registriesOf, type Answer } from './support.ts';
+import { GO, listingOf, missing, ok, PHP, published, registriesOf, type Answer } from './support.ts';
 
 const WORKFLOW = 'https://api.github.com/repos/acme/halogen-link-checker/contents/.github/workflows/compatibility.yml';
 const CHECK = 'halogenhq/plugins/.github/workflows/compatibility.yml@v2';
@@ -48,6 +48,17 @@ test("each package's latest release is built as its own workflow asks", async ()
     ]);
 });
 
+test("a Composer package's latest release is built from the workflow of its source", async () => {
+    const plugin = 'Acme\\LinkChecker\\LinkChecker::make';
+    const { builds, problems } = await plan(listingOf({ languages: { php: { package: PHP } } }), {
+        [WORKFLOW]: ok(workflow(job('php', 'php', PHP, plugin))),
+    });
+    assert.deepEqual(problems, []);
+    assert.deepEqual(builds, [
+        { language: 'php', package: PHP, plugin, renderers: '', version: '0.2.0', mode: 'plugin' },
+    ]);
+});
+
 test('a package without the workflow, or with an input that is more than a name, is a problem', async () => {
     const absent = await plan(listingOf(), { [WORKFLOW]: missing });
     assert.equal(absent.builds.length, 0);
@@ -85,13 +96,21 @@ test('an abandoned listing is left alone, and each type is checked in its mode',
 
 test("a Go constructor over the plugin's own user type is read from the workflow", () => {
     const plugin = 'linkchecker.New[linkchecker.CheckUser]';
-    assert.equal(callOf(workflow(job('go', 'go', GO, plugin)), GO)?.plugin, plugin);
+    assert.equal(callOf(workflow(job('go', 'go', GO, plugin)), GO, 'plugin')?.plugin, plugin);
+});
+
+test("a plugin's job may ask for the panel mode, and no other", () => {
+    const asked = (mode: string) =>
+        `${workflow(job('php', 'php', PHP, 'Acme\\Drafts\\CheckDrafts::on'))}      mode: ${mode}\n`;
+    assert.equal(callOf(asked('panel'), PHP, 'plugin')?.mode, 'panel');
+    assert.equal(callOf(asked('theme'), PHP, 'plugin')?.mode, 'plugin');
+    assert.equal(callOf(asked('panel'), PHP, 'theme')?.mode, 'theme');
 });
 
 test("only a call of the directory's check for the package counts", () => {
-    assert.equal(callOf(called, 'halogen-other'), undefined);
-    assert.equal(callOf(called.replaceAll('halogenhq/plugins', 'eve/plugins'), GO), undefined);
-    assert.equal(callOf('jobs: [', GO), undefined);
-    assert.equal(callOf('', GO), undefined);
-    assert.equal(callOf('jobs:\n  a:\n  b: 1\n', GO), undefined);
+    assert.equal(callOf(called, 'halogen-other', 'plugin'), undefined);
+    assert.equal(callOf(called.replaceAll('halogenhq/plugins', 'eve/plugins'), GO, 'plugin'), undefined);
+    assert.equal(callOf('jobs: [', GO, 'plugin'), undefined);
+    assert.equal(callOf('', GO, 'plugin'), undefined);
+    assert.equal(callOf('jobs:\n  a:\n  b: 1\n', GO, 'plugin'), undefined);
 });

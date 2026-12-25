@@ -69,7 +69,7 @@ caption = "On a phone"
 
 | Key | Value |
 |---|---|
-| `id` | The package's name without a leading `halogen-`, which is also the plugin's ID in a panel and the folder's name |
+| `id` | The package's name without a leading `halogen-`, which is also the plugin's ID in a panel and the folder's name. For `acme/halogen-seo` in PHP, it's `acme-halogen-seo` or `seo` |
 | `type` | `plugin`, `theme`, `icon-set` or `kit` |
 | `name` | At most 50 characters |
 | `description` | At most 120 characters of plain text |
@@ -89,12 +89,12 @@ You don't write versions, licenses, stars or downloads. They come from the regis
 
 ### Types
 
-| Type | `[languages.rust]` | `[languages.go]` | Also |
-|---|---|---|---|
-| `plugin` | `crate` | `module` | `categories` |
-| `theme` | `crate` | `module` | `[theme] contract`, and the screenshots `dashboard`, `list` and `form` |
-| `icon-set` | `crate` | `module` | |
-| `kit` | `starter`, the GitHub repository of its application | `starter` | |
+| Type | `[languages.rust]` | `[languages.go]` | `[languages.php]` | Also |
+|---|---|---|---|---|
+| `plugin` | `crate` | `module` | `package`, as `vendor/name` | `categories` |
+| `theme` | `crate` | `module` | `package` | `[theme] contract`, and the screenshots `dashboard`, `list` and `form` |
+| `icon-set` | `crate` | `module` | `package` | |
+| `kit` | `starter`, the GitHub repository of its application | `starter` | `starter` | |
 
 A theme's three screenshots show a dashboard, a list and a form in that theme, from [The Forge](https://demo.halogenhq.dev) or your own application.
 
@@ -150,10 +150,10 @@ node tools/cover/render.ts crop-light.png crop-dark.png listings/link-checker
 
 ### What the checks ask
 
-- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` if the name is specific. Use the same one in every language. It can't look like an official listing, and the ID can't be `authors`.
-- **Package:** it's on crates.io or pkg.go.dev, and its latest release depends on Halogen and isn't yanked, retracted or deprecated.
+- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` if the name is specific. In PHP it's `<vendor>/halogen-<name>`. Use the same name in every language. It can't look like an official listing, and the ID can't be `authors`.
+- **Package:** it's on crates.io, pkg.go.dev or Packagist, and its latest release depends on Halogen and isn't yanked, retracted, deprecated or abandoned. The tags of a Composer package are semantic versions.
 - **Owner of a crate:** you're an owner on crates.io with your own account, not through a team.
-- **Owner of a module or a kit:** the repository is yours, or `CODEOWNERS` on its default branch names you for `*` or for the module's directory. A team doesn't count.
+- **Owner of a module, a Composer package or a kit:** the repository is yours, or `CODEOWNERS` on its default branch names you for `*` or for the module's directory. A team doesn't count. A Composer package's repository is the source of its latest release on Packagist.
 - **Versions:** the latest releases in every language have the same major and minor version.
 - **License:** a free listing has a public repository and a license that the OSI approves.
 - **Build:** your repository runs [the directory's check](docs/checks.md) in `.github/workflows/compatibility.yml`, and your latest release passes it. A kit needs no workflow.
@@ -205,7 +205,7 @@ affected = [{ introduced = "0.2.0", fixed = "0.2.4" }]
 | `plugin` | The plugin's ID, listed or not |
 | `summary` | One sentence without its full stop, at most 200 characters |
 | `severity` | `low`, `medium`, `high` or `critical` |
-| `languages` | `rust` or `go`. Every language without it. Languages with different fixes take an entry each, under one ID |
+| `languages` | `rust`, `go` or `php`. Every language without it. Languages with different fixes take an entry each, under one ID |
 | `affected` | Ranges in order. No `introduced` means every earlier version, and no `fixed` means that no release has the fix |
 
 Write a version as `major.minor.patch`, with a prerelease if it has one, and without a leading `v`.

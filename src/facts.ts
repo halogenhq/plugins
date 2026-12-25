@@ -1,4 +1,4 @@
-import { HALOGEN, goRequirement } from './packages.ts';
+import { HALOGEN, goRequirement, licensesOf } from './packages.ts';
 import { latest, type Registries } from './registries.ts';
 
 // What the registries say of a listing's packages. A package that its registry doesn't have is `null`.
@@ -6,6 +6,7 @@ export interface Facts {
     archived: boolean | null;
     rust?: CrateFacts | null;
     go?: ModuleFacts | null;
+    php?: PackageFacts | null;
 }
 
 export interface CrateFacts {
@@ -25,6 +26,15 @@ export interface ModuleFacts {
     deprecated: boolean;
     repository: string | null;
     versions: { version: string; published: string; halogen: string | null; retracted: boolean }[];
+}
+
+export interface PackageFacts {
+    package: string;
+    latest: string | null;
+    license: string | null;
+    abandoned: boolean;
+    repository: string | null;
+    versions: { version: string; published: string | null; halogen: string | null }[];
 }
 
 export async function crateFacts(registries: Registries, crate: string): Promise<CrateFacts | null> {
@@ -66,5 +76,23 @@ export async function moduleFacts(registries: Registries, module: string): Promi
         deprecated: found.deprecated,
         repository: newest ? ((await registries.goOrigin(module, newest))?.URL ?? null) : null,
         versions,
+    };
+}
+
+export async function packageFacts(registries: Registries, name: string): Promise<PackageFacts | null> {
+    const versions = await registries.packageVersions(name);
+    if (!versions) {
+        return null;
+    }
+    const newest = latest(versions, () => false);
+    return {
+        package: name,
+        latest: newest?.version ?? null,
+        license: newest ? (licensesOf(newest)[0] ?? null) : null,
+        abandoned: versions.some((version) => version.abandoned),
+        repository: newest?.source?.url ?? null,
+        versions: versions.map(({ version, published, requires }) => {
+            return { version, published: published ?? null, halogen: requires[HALOGEN.php] ?? null };
+        }),
     };
 }

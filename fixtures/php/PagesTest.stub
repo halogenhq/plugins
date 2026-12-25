@@ -1,0 +1,31 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** The package in an application of its own, on one renderer, on the database that the environment names. */
+class {{ class }}PagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_home_and_the_pages_of_the_navigation_answer(): void
+    {
+        $this->actingAs({{ user }});
+
+        $home = $this->followingRedirects()->get('/{{ id }}');
+        $this->assertLessThan(500, $home->getStatusCode(), 'The home fails.');
+        if (! $home->isOk()) {
+            return;
+        }
+
+        foreach ($home->inertiaProps('panel.navigation') as $group) {
+            foreach ($group['items'] as $item) {
+                foreach ([$item, ...$item['children'] ?? []] as ['url' => $url]) {
+                    $this->assertLessThan(500, $this->get($url)->getStatusCode(), "{$url} fails.");
+                }
+            }
+        }
+    }
+}

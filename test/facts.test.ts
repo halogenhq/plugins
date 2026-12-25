@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { crateFacts, moduleFacts } from '../src/facts.ts';
-import { GO, missing, ok, published, registriesOf } from './support.ts';
+import { crateFacts, moduleFacts, packageFacts } from '../src/facts.ts';
+import { GO, missing, ok, PHP, published, registriesOf } from './support.ts';
 
 test("the facts are the registries' answers, and a lost package is null", async () => {
     const answers = { ...published(), [`https://proxy.golang.org/${GO}/@v/v0.2.0.mod`]: ok(`module ${GO}\n`) };
@@ -18,6 +18,18 @@ test("the facts are the registries' answers, and a lost package is null", async 
         module.versions.map(({ halogen }) => halogen),
         ['v0.4.0', null],
     );
+    assert.deepEqual(await packageFacts(registries, PHP), {
+        package: PHP,
+        latest: '0.2.0',
+        license: 'MIT',
+        abandoned: false,
+        repository: 'https://github.com/acme/halogen-link-checker.git',
+        versions: [
+            { version: '0.2.0', published: '2026-12-10T00:05:00+00:00', halogen: '^0.6' },
+            { version: '0.1.0', published: '2026-12-08T00:00:00+00:00', halogen: '^0.6' },
+        ],
+    });
+    assert.equal(await packageFacts(registries, 'halogen/no-such-package'), null);
     const lost = registriesOf({ ...answers, 'https://index.crates.io/ha/lo/halogen-link-checker': missing });
     assert.equal(await crateFacts(lost, 'halogen-link-checker'), null);
 });

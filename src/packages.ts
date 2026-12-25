@@ -6,7 +6,7 @@ import { ownershipProblem, starterProblem } from './ownership.ts';
 import { githubSlug, latest, type Registries } from './registries.ts';
 import type { Listing } from './toml.ts';
 
-export const HALOGEN = { rust: 'halogen', go: 'halogenhq.dev/halogen' } as const;
+export const HALOGEN = { rust: 'halogen', go: 'halogenhq.dev/halogen', php: 'halogen/halogen' } as const;
 
 export interface Release {
     version: string;
@@ -93,7 +93,7 @@ export async function ownerProblems(registries: Registries, listing: Listing, lo
     return problems;
 }
 
-const REGISTRY: Record<Language, string> = { rust: 'crates.io', go: 'pkg.go.dev' };
+const REGISTRY: Record<Language, string> = { rust: 'crates.io', go: 'pkg.go.dev', php: 'Packagist' };
 
 // Neither key is set when the registry has no such package.
 export async function releaseOf(
@@ -101,7 +101,7 @@ export async function releaseOf(
     language: Language,
     name: string,
 ): Promise<{ release?: Release; problem?: string }> {
-    return { rust: crateRelease, go: moduleRelease }[language](registries, name);
+    return { rust: crateRelease, go: moduleRelease, php: packageRelease }[language](registries, name);
 }
 
 async function crateRelease(registries: Registries, name: string): Promise<{ release?: Release; problem?: string }> {
@@ -139,6 +139,30 @@ async function moduleRelease(registries: Registries, name: string): Promise<{ re
     }
     const licenses = (module.licenses ?? []).flatMap((license) => license.types);
     return { release: { version: release.version, halogen, licenses } };
+}
+
+// Composer reads several licenses as a choice between them.
+export function licensesOf({ licenses }: { licenses: string[] }): string[] {
+    return licenses.length > 1 ? [licenses.map((license) => `(${license})`).join(' OR ')] : licenses;
+}
+
+async function packageRelease(registries: Registries, name: string): Promise<{ release?: Release; problem?: string }> {
+    const versions = await registries.packageVersions(name);
+    if (!versions) {
+        return {};
+    }
+    if (versions.some((version) => version.abandoned)) {
+        return { problem: `\`${name}\` is abandoned` };
+    }
+    const release = latest(versions, () => false);
+    if (!release) {
+        return { problem: `\`${name}\` has no tag that is a semantic version` };
+    }
+    const halogen = release.requires[HALOGEN.php];
+    if (!halogen) {
+        return { problem: `\`${name}\` ${release.version} doesn't require \`${HALOGEN.php}\`` };
+    }
+    return { release: { version: release.version, halogen, licenses: licensesOf(release) } };
 }
 
 export function goRequirement(goMod: string, module: string): string | undefined {

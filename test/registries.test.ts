@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { githubSlug, latest } from '../src/registries.ts';
-import { ok, registriesOf } from './support.ts';
+import { ok, packagist, registriesOf } from './support.ts';
 
 const registries = registriesOf();
 
@@ -59,6 +59,45 @@ test("the module proxy's paths write a capital as it asks", async () => {
     const origin = await registries.goOrigin('github.com/BurntSushi/toml', 'v1.6.0');
     assert.equal(origin?.URL, 'https://github.com/BurntSushi/toml');
     assert.match((await registries.goMod('github.com/BurntSushi/toml', 'v1.6.0')) ?? '', /^module github\.com/);
+});
+
+test("Packagist gives a package's tagged versions, its source and its installs in 30 days", async () => {
+    const versions = await registries.packageVersions('composer/metadata-minifier');
+    assert.deepEqual(
+        versions?.map(({ version, published, licenses }) => [version, published, licenses]),
+        [
+            ['1.0.1', '2026-06-30T11:37:18+00:00', ['MIT']],
+            ['1.0.0', '2021-04-07T13:39:25+00:00', ['MIT']],
+        ],
+    );
+    assert.equal(versions?.[0]?.source?.url, 'https://github.com/composer/metadata-minifier.git');
+    assert.deepEqual(versions?.[1]?.requires, { php: '^5.3.2 || ^7.0 || ^8.0' });
+    assert.ok(((await registries.packageDownloads('composer/metadata-minifier')) ?? 0) > 1_000_000);
+    assert.deepEqual(await registries.packageVersions('halogen/halogen'), []);
+    assert.equal(await registries.packageVersions('halogen/no-such-package'), undefined);
+    assert.deepEqual(await registries.packageDependents('halogen/halogen'), []);
+});
+
+test('a version of Packagist drops what it unsets, and a tag that is no semantic version is left out', async () => {
+    const minified = registriesOf(
+        packagist(
+            'acme/x',
+            { version: 'v2.0.0', require: { php: '^8.4' }, abandoned: 'acme/y' },
+            { version: '1.0.0.1' },
+            { version: '1.0.0', require: '__unset' },
+        ),
+    );
+    assert.deepEqual(
+        (await minified.packageVersions('acme/x'))?.map(({ version, requires, abandoned }) => [
+            version,
+            requires,
+            abandoned,
+        ]),
+        [
+            ['2.0.0', { php: '^8.4' }, true],
+            ['1.0.0', {}, true],
+        ],
+    );
 });
 
 test("importers are read page by page and counted once by module, without Halogen's own", async () => {

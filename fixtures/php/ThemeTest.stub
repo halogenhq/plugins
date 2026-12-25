@@ -1,0 +1,17 @@
+<?php
+
+namespace Tests\Feature;
+
+use Halogen\Testing\InteractsWithPanels;
+use Tests\TestCase;
+
+/** The theme against the version of the theme contract that it targets, over one renderer's stylesheet. */
+class {{ class }}ThemeTest extends TestCase
+{
+    use InteractsWithPanels;
+
+    public function test_the_theme_conforms(): void
+    {
+        $this->assertThemeConforms(\{{ constructor }}(), \{{ renderer }}::class);
+    }
+}

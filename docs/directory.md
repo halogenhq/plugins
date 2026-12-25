@@ -21,7 +21,7 @@ The code is TypeScript that Node runs without a build:
 
 ```shell
 npm ci
-npm test              # the unit tests, on recorded answers of the registries
+npm test              # the unit tests, on recorded answers of the registries, which need composer too
 npm run check         # the listings, the authors, the advisories and built-in.toml, offline
 npm run types:check
 npm run format
@@ -60,12 +60,12 @@ It records each result in `checks.json`, with a link to the job. A package that 
 | `index.json` | The listings, authors, built-in features and advisories. `index.schema.json` beside it describes it |
 | `media/<id>/` | Each listing's cover and screenshots |
 | `authors/<login>/avatar.*` | Each author's avatar, or GitHub's |
-| `readmes/<id>/<language>.md` | The README of the latest release in each language: from the crate, the module's zip or a kit's repository |
+| `readmes/<id>/<language>.md` | The README of the latest release in each language: from the crate, the module's zip, the Composer package's repository or a kit's. In PHP, `php/README.md` goes before `README.md` |
 | `changelogs/<id>.md` | `CHANGELOG.md` at the commit of the latest release |
 | `checks.json` | Every result of the nightly checks |
 
-- **Numbers** are GitHub's stars, crates.io's downloads in the last 90 days and pkg.go.dev's importers. Each has the day it was read, `as_of`.
+- **Numbers** are GitHub's stars, crates.io's downloads in the last 90 days, pkg.go.dev's importers and Packagist's installs in the last 30 days. Each has the day it was read, `as_of`.
 - **A source that fails** keeps its last value, and the run warns about it.
-- **Official** means that the `halogenhq` team owns every crate on crates.io, and that every module is under `github.com/halogenhq/` or `halogenhq.dev/`.
+- **Official** means that the `halogenhq` team owns every crate on crates.io, that every module is under `github.com/halogenhq/` or `halogenhq.dev/`, and that every Composer package is under `halogen/`.
 - **Labels** are Abandoned, Archived, Yanked, Advisory (on the latest release), and Possibly unmaintained (no release across two of Halogen's minors).
 - **The day it was listed** is when its `listing.toml` reached `main`.

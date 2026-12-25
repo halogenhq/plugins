@@ -25,6 +25,7 @@ body:
       options:
         - Rust
         - Go
+        - PHP
     validations:
       required: true
   - type: input

@@ -48,7 +48,7 @@
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,
-                    "items": { "enum": ["rust", "go"] }
+                    "items": { "enum": ["rust", "go", "php"] }
                 }
             }
         }

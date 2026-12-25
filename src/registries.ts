@@ -43,6 +43,17 @@ export interface Origin {
     Hash?: string;
 }
 
+// A tagged release on Packagist, without the `v` of its tag.
+export interface PackageVersion {
+    version: string;
+    published: string | undefined;
+    requires: Record<string, string>;
+    licenses: string[];
+    source: { url: string; reference: string } | undefined;
+    // Packagist marks the whole package, some with the name of the one that replaces it.
+    abandoned: boolean;
+}
+
 export interface Repository {
     full_name: string;
     private: boolean;
@@ -57,6 +68,16 @@ interface IndexLine {
     yanked: boolean;
     pubtime?: string;
     deps: { name: string; package?: string; req: string; kind?: string }[];
+}
+
+interface ComposerVersion {
+    version: string;
+    time?: string;
+    'published-time'?: string;
+    require?: Record<string, string>;
+    license?: string[] | null;
+    source?: { url: string; reference: string } | null;
+    abandoned?: boolean | string | null;
 }
 
 interface Page<T> {
@@ -169,6 +190,50 @@ export class Registries {
         return (await this.http.json<{ Origin?: Origin }>(url))?.Origin;
     }
 
+    // Composer's own metadata, whose file has the tagged releases alone. A tag that isn't a semantic version is left
+    // out, since a listing's versions are compared across the registries.
+    async packageVersions(name: string): Promise<PackageVersion[] | undefined> {
+        const answer = await this.http.json<{ packages: Record<string, Partial<ComposerVersion>[]> }>(
+            `https://repo.packagist.org/p2/${name}.json`,
+        );
+        return (
+            answer &&
+            expanded(answer.packages[name] ?? []).flatMap((found) => {
+                const version = semver.valid(found.version);
+                return version
+                    ? [
+                          {
+                              version,
+                              published: found['published-time'] ?? found.time,
+                              requires: found.require ?? {},
+                              licenses: found.license ?? [],
+                              source: found.source ?? undefined,
+                              abandoned: Boolean(found.abandoned),
+                          },
+                      ]
+                    : [];
+            })
+        );
+    }
+
+    // The installs of the last 30 days.
+    async packageDownloads(name: string): Promise<number | undefined> {
+        const url = `https://packagist.org/packages/${name}/stats.json`;
+        return (await this.http.json<{ downloads: { monthly: number } }>(url))?.downloads.monthly;
+    }
+
+    async packageDependents(name: string): Promise<string[]> {
+        const found: string[] = [];
+        let next: string | undefined =
+            `https://packagist.org/packages/${name}/dependents.json?order_by=none&requires=require`;
+        while (next) {
+            const page: { packages: string[]; next?: string } | undefined = await this.http.json(next);
+            found.push(...(page?.packages ?? []));
+            next = page?.next;
+        }
+        return found;
+    }
+
     async repository(slug: string): Promise<Repository | undefined> {
         return this.http.json(`https://api.github.com/repos/${slug}`);
     }
@@ -220,6 +285,15 @@ export class Registries {
         } while (token);
         return items;
     }
+}
+
+// Packagist writes each version as what changed since the one before it, as composer/metadata-minifier reads it.
+function expanded(versions: Partial<ComposerVersion>[]): ComposerVersion[] {
+    let known: Record<string, unknown> = {};
+    return versions.map((changes) => {
+        known = Object.fromEntries(Object.entries({ ...known, ...changes }).filter(([, value]) => value !== '__unset'));
+        return known as unknown as ComposerVersion;
+    });
 }
 
 export function latest<T extends { version: string }>(

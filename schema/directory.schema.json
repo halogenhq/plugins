@@ -133,8 +133,8 @@
             ],
             "properties": {
                 "kind": {
-                    "description": "A crate, a module, or a kit's starter repository.",
-                    "enum": ["crate", "module", "starter"]
+                    "description": "A crate, a Go module, a Composer package, or a kit's starter repository.",
+                    "enum": ["crate", "module", "package", "starter"]
                 },
                 "package": { "type": "string" },
                 "install": { "type": ["string", "null"] },
@@ -149,7 +149,7 @@
                 "latest": { "type": ["string", "null"] },
                 "releases": { "description": "Newest first.", "type": "array", "items": { "$ref": "#/$defs/Release" } },
                 "usage": {
-                    "description": "Downloads in 90 days from crates.io, or importers from pkg.go.dev.",
+                    "description": "Downloads in 90 days from crates.io, importers from pkg.go.dev, or installs in 30 days from Packagist.",
                     "$ref": "#/$defs/Count"
                 },
                 "licence": { "type": ["string", "null"] },
@@ -193,7 +193,7 @@
                 "categories": { "type": "array", "items": { "type": "string" } },
                 "authors": { "type": "array", "items": { "type": "string" } },
                 "official": {
-                    "description": "Every crate has the `halogenhq` organization's team among its owners, and every module is under `github.com/halogenhq/` or `halogenhq.dev/`.",
+                    "description": "Every crate has the `halogenhq` organization's team among its owners, every module is under `github.com/halogenhq/` or `halogenhq.dev/`, and every Composer package has the vendor `halogen`.",
                     "type": "boolean"
                 },
                 "repository": { "type": "string" },
@@ -207,7 +207,11 @@
                 "languages": {
                     "type": "object",
                     "additionalProperties": false,
-                    "properties": { "rust": { "$ref": "#/$defs/Language" }, "go": { "$ref": "#/$defs/Language" } }
+                    "properties": {
+                        "rust": { "$ref": "#/$defs/Language" },
+                        "go": { "$ref": "#/$defs/Language" },
+                        "php": { "$ref": "#/$defs/Language" }
+                    }
                 },
                 "changelog": {
                     "description": "Its repository's CHANGELOG.md at the latest release.",
@@ -270,7 +274,7 @@
                 "categories": { "type": "array", "items": { "type": "string" } },
                 "description": { "type": "string" },
                 "docs": { "description": "Its page in each language's docs.", "type": "string" },
-                "languages": { "type": "array", "items": { "enum": ["rust", "go"] } }
+                "languages": { "type": "array", "items": { "enum": ["rust", "go", "php"] } }
             }
         },
         "Advisory": {
@@ -283,7 +287,7 @@
                 "summary": { "type": "string" },
                 "severity": { "enum": ["low", "medium", "high", "critical"] },
                 "url": { "type": "string" },
-                "languages": { "type": "array", "items": { "enum": ["rust", "go"] } },
+                "languages": { "type": "array", "items": { "enum": ["rust", "go", "php"] } },
                 "affected": {
                     "type": "array",
                     "items": {

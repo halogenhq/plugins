@@ -1,0 +1,31 @@
+<?php
+
+namespace Tests\Feature;
+
+use Halogen\Testing\InteractsWithPanels;
+use Tests\TestCase;
+
+/**
+ * The icon set against the rules of a set and every place where this release's panel shows an icon of its own, and in a
+ * panel on one renderer, which draws each icon that it names.
+ */
+class {{ class }}IconSetTest extends TestCase
+{
+    use InteractsWithPanels;
+
+    public function test_the_icon_set_conforms(): void
+    {
+        $this->assertIconSetConforms(\{{ constructor }}());
+    }
+
+    public function test_the_panel_draws_the_sets_icons(): void
+    {
+        $page = $this->get('/{{ id }}/login')->assertOk();
+        $drawn = $page->inertiaProps('panel.iconNodes');
+
+        $this->assertNotEmpty($page->inertiaProps('panel.icons'));
+        foreach ($page->inertiaProps('panel.icons') as $place => $icon) {
+            $this->assertArrayHasKey($icon, $drawn, "The page doesn't draw the icon of {$place}.");
+        }
+    }
+}
