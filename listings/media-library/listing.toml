@@ -16,6 +16,9 @@ crate = "halogen-media-library"
 [languages.go]
 module = "github.com/halogenhq/halogen-media-library/go"
 
+[languages.php]
+package = "halogen/media-library"
+
 [disclosures]
 network = false
 external_services = []

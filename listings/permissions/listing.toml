@@ -16,6 +16,9 @@ crate = "halogen-permissions"
 [languages.go]
 module = "github.com/halogenhq/halogen-permissions/go"
 
+[languages.php]
+package = "halogen/permissions"
+
 [disclosures]
 network = false
 external_services = []
