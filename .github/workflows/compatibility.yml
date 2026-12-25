@@ -5,15 +5,15 @@ on:
   workflow_call:
     inputs:
       language:
-        description: '`rust` or `go`.'
+        description: '`rust`, `go` or `php`.'
         type: string
         required: true
       package:
-        description: The crate, the module's path, or a kit's repository as `owner/name`.
+        description: The crate, the module's path, the Composer package, or a kit's repository as `owner/name`.
         type: string
         required: true
       plugin:
-        description: The plugin's type, such as `halogen_link_checker::LinkChecker` or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]`, or its constructor, such as `linkchecker.New` or `linkchecker.New[linkchecker.CheckUser]`. A theme's type or constructor. None for a kit.
+        description: The plugin's type, such as `halogen_link_checker::LinkChecker` or `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]`, or its constructor, such as `linkchecker.New` or `linkchecker.New[linkchecker.CheckUser]`. In PHP, its class and the static method that makes it, such as `Acme\LinkChecker\LinkChecker::make` or `Acme\LinkChecker\LinkChecker::make[Acme\LinkChecker\CheckUser]`. A theme's type or constructor. None for a kit.
         type: string
         default: ''
       renderers:
@@ -25,7 +25,7 @@ on:
         type: string
         default: ''
       mode:
-        description: '`plugin`, `theme`, `icon-set` or `kit`.'
+        description: '`plugin`, `panel`, `theme`, `icon-set` or `kit`. In `panel`, for PHP alone, `plugin` is a static method that takes the panel and returns it, such as `Acme\Drafts\CheckDrafts::on`.'
         type: string
         default: plugin
       engines:
@@ -108,7 +108,7 @@ jobs:
     # doesn't start, and a theme or an icon set needs none.
     services:
       postgres:
-        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'postgres') && 'postgres:19' || '' }}
+        image: ${{ contains(fromJSON('["plugin", "panel", "kit"]'), inputs.mode) && contains(inputs.engines, 'postgres') && 'postgres:19' || '' }}
         env:
           POSTGRES_PASSWORD: password
           POSTGRES_DB: plugin
@@ -120,7 +120,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       mysql:
-        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'mysql') && 'mysql:9.7' || '' }}
+        image: ${{ contains(fromJSON('["plugin", "panel", "kit"]'), inputs.mode) && contains(inputs.engines, 'mysql') && 'mysql:9.7' || '' }}
         env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: plugin
@@ -132,7 +132,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
       mariadb:
-        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'mariadb') && 'mariadb:12.3' || '' }}
+        image: ${{ contains(fromJSON('["plugin", "panel", "kit"]'), inputs.mode) && contains(inputs.engines, 'mariadb') && 'mariadb:12.3' || '' }}
         env:
           MARIADB_ROOT_PASSWORD: password
           MARIADB_DATABASE: plugin
@@ -167,6 +167,14 @@ jobs:
           package-manager-cache: false
       - run: npm ci --omit=dev
         working-directory: directory
+      # Composer writes PHP's application.
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        if: ${{ inputs.language == 'php' }}
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_pgsql, pdo_sqlite
+          coverage: none
+          tools: composer:v2
       - name: Write the application
         if: ${{ inputs.mode != 'kit' }}
         run: node directory/src/bin/fixture.ts

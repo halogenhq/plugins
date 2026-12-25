@@ -12,7 +12,11 @@ export interface Source {
     halogen: string;
 }
 
-const MANIFEST: Record<Language, string> = { rust: 'Cargo.toml', go: 'go.mod' };
+const MANIFEST: Record<Language, string> = {
+    rust: 'Cargo.toml',
+    go: 'go.mod',
+    php: 'composer.json',
+};
 
 export function findSource(root: string, language: Language, name: string): Source {
     const manifest = MANIFEST[language];
@@ -26,10 +30,12 @@ export function findSource(root: string, language: Language, name: string): Sour
     if (!found) {
         throw new Error(`the repository has no ${manifest} of \`${name}\``);
     }
-    const halogen =
-        language === 'rust'
-            ? cargoRequirement(join(root, found), name)
-            : goRequirement(readFileSync(join(root, found), 'utf8'), HALOGEN.go);
+    const text = readFileSync(join(root, found), 'utf8');
+    const halogen = {
+        rust: () => cargoRequirement(join(root, found), name),
+        go: () => goRequirement(text, HALOGEN.go),
+        php: () => (JSON.parse(text) as { require?: Record<string, string> }).require?.[HALOGEN.php],
+    }[language]();
     if (!halogen) {
         throw new Error(`${found} doesn't depend on \`${HALOGEN[language]}\``);
     }
@@ -39,6 +45,9 @@ export function findSource(root: string, language: Language, name: string): Sour
 function declares(language: Language, manifest: string, name: string): boolean {
     if (language === 'go') {
         return /^module\s+"?([^\s"]+)/m.exec(manifest)?.[1] === name;
+    }
+    if (language === 'php') {
+        return (JSON.parse(manifest) as { name?: string }).name === name;
     }
     const { package: declared } = parse(manifest) as { package?: { name?: string } };
     return declared?.name === name;

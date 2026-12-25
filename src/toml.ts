@@ -19,6 +19,11 @@ export interface Module extends Package {
     module: string;
 }
 
+// A package of Packagist, by its vendor and its name.
+export interface ComposerPackage extends Package {
+    package: string;
+}
+
 // A kit's application, which isn't a package.
 export interface Starter extends Package {
     starter: string;
@@ -45,7 +50,7 @@ export interface Listing {
     docs: string;
     authors: string[];
     price: Price;
-    languages: { rust?: Crate | Starter; go?: Module | Starter };
+    languages: { rust?: Crate | Starter; go?: Module | Starter; php?: ComposerPackage | Starter };
     disclosures: { network: boolean; external_services: string[]; telemetry: boolean };
     cover: { alt: string };
     screenshots: Screenshot[];

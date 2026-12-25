@@ -62,5 +62,25 @@
     "https://pkg.go.dev/v1/imported-by/github.com/BurntSushi/toml?limit=1": {
         "status": 200,
         "body": "{\"modulePath\":\"github.com/BurntSushi/toml\",\"version\":\"latest\",\"importedBy\":{\"items\":[\"0xacab.org/jstuczyn/CoconutGo/client/config\"],\"total\":38240,\"nextPageToken\":\"fb87e61f817086e04ef9af785472bd346921954bcda260b99b54283ff285aaee3090285ae6fb5d6b76ee77e7bb9431c93fa2711d02e0881335c30c738bd81c144be44e8f22577cebe71ede73aa225acce16aec0caa25ec75af\"}}\n"
+    },
+    "https://repo.packagist.org/p2/composer/metadata-minifier.json": {
+        "status": 200,
+        "body": "{\"minified\":\"composer/2.0\",\"packages\":{\"composer/metadata-minifier\":[{\"name\":\"composer/metadata-minifier\",\"description\":\"Small utility library that handles metadata minification and expansion.\",\"keywords\":[\"compression\",\"composer\"],\"homepage\":\"\",\"version\":\"1.0.1\",\"version_normalized\":\"1.0.1.0\",\"license\":[\"MIT\"],\"authors\":[{\"name\":\"Jordi Boggiano\",\"email\":\"j.boggiano@seld.be\",\"homepage\":\"http://seld.be\"}],\"source\":{\"url\":\"https://github.com/composer/metadata-minifier.git\",\"type\":\"git\",\"reference\":\"8e86142e3ade750b837d55e55f0cdc786d8da006\"},\"dist\":{\"url\":\"https://api.github.com/repos/composer/metadata-minifier/zipball/8e86142e3ade750b837d55e55f0cdc786d8da006\",\"type\":\"zip\",\"shasum\":\"\",\"reference\":\"8e86142e3ade750b837d55e55f0cdc786d8da006\"},\"type\":\"library\",\"support\":{\"issues\":\"https://github.com/composer/metadata-minifier/issues\",\"source\":\"https://github.com/composer/metadata-minifier/tree/1.0.1\"},\"funding\":[{\"url\":\"https://packagist.com\",\"type\":\"custom\"},{\"url\":\"https://github.com/composer\",\"type\":\"github\"}],\"time\":\"2026-06-30T11:34:59+00:00\",\"published-time\":\"2026-06-30T11:37:18+00:00\",\"autoload\":{\"psr-4\":{\"Composer\\\\MetadataMinifier\\\\\":\"src\"}},\"extra\":{\"branch-alias\":{\"dev-main\":\"1.x-dev\"}},\"require\":{\"php\":\"^5.3.2 || ^7.0 || ^8.0\"},\"require-dev\":{\"symfony/phpunit-bridge\":\"^4.2 || ^5 || ^6 || ^7\",\"phpstan/phpstan\":\"^1\",\"composer/composer\":\"^2\"}},{\"version\":\"1.0.0\",\"version_normalized\":\"1.0.0.0\",\"source\":{\"url\":\"https://github.com/composer/metadata-minifier.git\",\"type\":\"git\",\"reference\":\"c549d23829536f0d0e984aaabbf02af91f443207\"},\"dist\":{\"url\":\"https://api.github.com/repos/composer/metadata-minifier/zipball/c549d23829536f0d0e984aaabbf02af91f443207\",\"type\":\"zip\",\"shasum\":\"\",\"reference\":\"c549d23829536f0d0e984aaabbf02af91f443207\"},\"support\":{\"issues\":\"https://github.com/composer/metadata-minifier/issues\",\"source\":\"https://github.com/composer/metadata-minifier/tree/1.0.0\"},\"funding\":[{\"url\":\"https://packagist.com\",\"type\":\"custom\"},{\"url\":\"https://github.com/composer\",\"type\":\"github\"},{\"url\":\"https://tidelift.com/funding/github/packagist/composer/composer\",\"type\":\"tidelift\"}],\"time\":\"2021-04-07T13:37:33+00:00\",\"published-time\":\"2021-04-07T13:39:25+00:00\",\"require-dev\":{\"symfony/phpunit-bridge\":\"^4.2 || ^5\",\"phpstan/phpstan\":\"^0.12.55\",\"composer/composer\":\"^2\"}}]},\"security-advisories\":[]}"
+    },
+    "https://repo.packagist.org/p2/halogen/halogen.json": {
+        "status": 200,
+        "body": "{\"minified\":\"composer/2.0\",\"packages\":{\"halogen/halogen\":[]},\"security-advisories\":[]}"
+    },
+    "https://repo.packagist.org/p2/halogen/no-such-package.json": {
+        "status": 404,
+        "body": "\"404 not found, no packages here\"\n\n"
+    },
+    "https://packagist.org/packages/composer/metadata-minifier/stats.json": {
+        "status": 200,
+        "body": "{\"downloads\":{\"total\":148939614,\"monthly\":5504550,\"daily\":192390},\"versions\":[\"dev-main\",\"1.0.1\",\"1.0.0\"],\"average\":\"monthly\",\"date\":\"2021-04-07\"}"
+    },
+    "https://packagist.org/packages/halogen/halogen/dependents.json?order_by=none&requires=require": {
+        "status": 200,
+        "body": "{\"packages\":[],\"unordered\":\"https:\\/\\/packagist.org\\/packages\\/halogen\\/halogen\\/dependents.json?order_by=none\\u0026requires=require\",\"ordered_by_downloads\":\"https:\\/\\/packagist.org\\/packages\\/halogen\\/halogen\\/dependents.json?order_by=downloads\\u0026requires=require\"}"
     }
 }

@@ -95,12 +95,41 @@ export const PAID = {
     url: 'https://acme.example.com/buy',
 } as const;
 
+export const PHP = 'acme/halogen-link-checker';
+
+// The commit that Packagist read the invented release from.
+export const PHP_COMMIT = '0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f60718293';
+
 export const GO = 'github.com/acme/halogen-link-checker/go';
+
+// Packagist's answer, with each version as given: what a version leaves out is as in the one before it.
+export function packagist(name: string, ...versions: Record<string, unknown>[]): Record<string, Answer> {
+    return {
+        [`https://repo.packagist.org/p2/${name}.json`]: ok({
+            minified: 'composer/2.0',
+            packages: { [name]: versions },
+            'security-advisories': [],
+        }),
+    };
+}
 
 // Invented answers in the recordings' shapes: no plugin is published yet.
 export function published(): Record<string, Answer> {
     const repository = { full_name: 'acme/halogen-link-checker', private: false, archived: false };
     return {
+        ...packagist(
+            PHP,
+            {
+                name: PHP,
+                version: 'v0.2.0',
+                time: '2026-12-10T00:00:00+00:00',
+                'published-time': '2026-12-10T00:05:00+00:00',
+                license: ['MIT'],
+                source: { type: 'git', url: 'https://github.com/acme/halogen-link-checker.git', reference: PHP_COMMIT },
+                require: { php: '^8.4', 'halogen/halogen': '^0.6' },
+            },
+            { version: 'v0.1.0', time: '2026-12-08T00:00:00+00:00', 'published-time': '__unset' },
+        ),
         'https://index.crates.io/ha/lo/halogen-link-checker': ok(
             [indexLine('0.1.0'), indexLine('0.2.0'), indexLine('0.3.0', { yanked: true })].join('\n'),
         ),

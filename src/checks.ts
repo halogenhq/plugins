@@ -54,7 +54,7 @@ export async function planChecks(
             }
             const slug = await repositoryOf(registries, language, name, release.version);
             const workflow = slug && (await registries.repositoryFile(slug, '.github/workflows/compatibility.yml'));
-            const call = workflow ? callOf(workflow, name) : undefined;
+            const call = workflow ? callOf(workflow, name, mode) : undefined;
             if (!call) {
                 notices.push(
                     `${listing.id}: the repository of \`${name}\` has no workflow that calls the check for it`,
@@ -76,7 +76,6 @@ export async function planChecks(
                         package: name,
                         ...call,
                         version: release.version,
-                        mode,
                         halogen,
                         laravel,
                     };

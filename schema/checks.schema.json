@@ -9,7 +9,8 @@
         "additionalProperties": false,
         "properties": {
             "rust": { "$ref": "#/$defs/Runs" },
-            "go": { "$ref": "#/$defs/Runs" }
+            "go": { "$ref": "#/$defs/Runs" },
+            "php": { "$ref": "#/$defs/Runs" }
         }
     },
     "$defs": {

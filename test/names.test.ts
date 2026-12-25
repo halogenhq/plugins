@@ -1,19 +1,33 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { idOf, nameProblems, sharedName } from '../src/names.ts';
+import { idOf, idsOf, nameProblems, sharedNames } from '../src/names.ts';
 import { listingOf } from './support.ts';
 
 test('the languages share a name', () => {
-    assert.equal(sharedName('rust', 'acme-halogen-seo'), 'acme-halogen-seo');
-    assert.equal(sharedName('go', 'github.com/acme/acme-halogen-seo/go'), 'acme-halogen-seo');
-    assert.equal(sharedName('go', 'github.com/acme/acme-halogen-seo/go/v2'), 'acme-halogen-seo');
-    assert.equal(sharedName('go', 'github.com/acme/acme-halogen-seo'), 'acme-halogen-seo');
+    assert.deepEqual(sharedNames('rust', 'acme-halogen-seo'), ['acme-halogen-seo']);
+    assert.deepEqual(sharedNames('go', 'github.com/acme/acme-halogen-seo/go'), ['acme-halogen-seo']);
+    assert.deepEqual(sharedNames('go', 'github.com/acme/acme-halogen-seo/go/v2'), ['acme-halogen-seo']);
+    assert.deepEqual(sharedNames('go', 'github.com/acme/acme-halogen-seo'), ['acme-halogen-seo']);
+    assert.deepEqual(sharedNames('php', 'halogen/health'), ['halogen-health']);
+    assert.deepEqual(sharedNames('php', 'acme/acme-halogen-seo'), ['acme-halogen-seo']);
 });
 
 test("the ID is the package's name without Halogen's", () => {
     assert.equal(idOf('rust', 'halogen-link-checker'), 'link-checker');
     assert.equal(idOf('rust', 'acme-halogen-seo'), 'acme-halogen-seo');
+});
+
+test("a Composer package's vendor stands for the prefix, and may be left out of the ID", () => {
+    assert.equal(idOf('php', 'halogen/health'), 'health');
+    assert.deepEqual(idsOf('php', 'acme/halogen-seo'), ['acme-halogen-seo', 'seo']);
+    const listed = (id: string, path: string) =>
+        nameProblems(listingOf({ id, languages: { php: { package: path } } })).join();
+    assert.equal(listed('link-checker', 'acme/halogen-link-checker'), '');
+    assert.equal(listed('acme-halogen-link-checker', 'acme/halogen-link-checker'), '');
+    assert.match(listed('checker', 'acme/halogen-link-checker'), /is `acme-halogen-link-checker` or `link-checker`/);
+    assert.match(listed('link-checker', 'acme/link-checker'), /isn't named `<vendor>\/halogen-<name>`/);
+    assert.match(listed('halogenhq-halogen-seo', 'halogenhq/halogen-seo'), /official/);
 });
 
 test('a listing that follows the rules has no problem', () => {

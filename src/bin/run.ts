@@ -1,17 +1,26 @@
 // Runs the check on each engine in turn, after one build, and writes each engine's result, for compatibility.yml.
 // The fixture's or the kit's code runs here, in a job that holds no secret.
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { ENGINES, LARAVEL, targetOfRun, type EngineId, type Target } from '../compatibility.ts';
+import { databaseOf, ENGINES, LARAVEL, targetOfRun, type EngineId, type Target } from '../compatibility.ts';
 import { resultOf } from '../checks.ts';
 import type { Language } from '../names.ts';
 import { HALOGEN } from '../packages.ts';
 import { fail, variable } from '../report.ts';
 
 type Results = Record<string, 'passed' | 'failed'>;
+
+// A file, since the application migrates and serves in two processes.
+const KIT_SQLITE = {
+    rust: 'sqlite://storage/app/check.sqlite?mode=rwc',
+    go: 'sqlite:storage/app/check.sqlite',
+};
+
+// Laravel's server takes the environment along only when it doesn't watch `.env`.
+const SERVE: Record<Language, string[]> = { rust: [], go: [], php: ['serve', '--no-reload'] };
 
 try {
     const target = targetOfRun();
@@ -52,54 +61,70 @@ function fixture(target: Target, halogen: string, laravel: string): Results {
             }
         }
         env.PLUGIN_DIR = output('go', ['list', '-m', '-f', '{{.Dir}}', target.name], cwd);
+    } else if (target.language === 'php') {
+        must('composer', ['update', '--no-interaction', '--no-progress'], cwd);
+        if (target.mode === 'plugin' || target.mode === 'panel') {
+            must('php', ['artisan', 'make:notifications-table'], cwd);
+            must('php', ['artisan', 'check:publish-migrations'], cwd);
+        }
     } else {
         must('cargo', ['test', '--no-run'], cwd);
     }
     const test = (extra: Record<string, string>) =>
-        target.language === 'go'
-            ? run('go', ['test', '-count=1', './...'], cwd, { ...env, ...extra })
-            : run('cargo', ['test', '--no-fail-fast'], cwd, extra);
+        ({
+            rust: () => run('cargo', ['test', '--no-fail-fast'], cwd, extra),
+            go: () => run('go', ['test', '-count=1', './...'], cwd, { ...env, ...extra }),
+            php: () => run('php', ['vendor/bin/phpunit', 'tests/Feature'], cwd, extra),
+        })[target.language]();
     if (target.mode === 'theme') {
         return { contract: test({}) };
     }
     if (target.mode === 'icon-set') {
         return { icons: test({}) };
     }
-    return Object.fromEntries(target.engines.map((engine) => [engine, test({ DATABASE_URL: ENGINES[engine].url })]));
+    const database = (engine: EngineId): Record<string, string> =>
+        target.language === 'php' ? databaseOf(engine, ':memory:') : { DATABASE_URL: ENGINES[engine].url };
+    return Object.fromEntries(target.engines.map((engine) => [engine, test(database(engine))]));
 }
 
 // A kit's application, from its repository: it builds, migrates and serves its first page on each engine.
 async function kit(target: Target): Promise<Results> {
     const cwd = variable('PLUGIN_ROOT');
+    if (target.language === 'php') {
+        must('composer', ['install', '--no-interaction', '--no-progress'], cwd);
+        if (!existsSync(join(cwd, '.env'))) {
+            copyFileSync(join(cwd, '.env.example'), join(cwd, '.env'));
+        }
+    }
     if (spawnSync('test', ['-f', 'package.json'], { cwd }).status === 0) {
         must('npm', ['ci'], cwd);
         must('npm', ['run', 'build'], cwd);
     }
-    const binary = { rust: ['cargo', 'run', '--quiet', '--'], go: ['./app'] }[target.language];
+    const binary = { rust: ['cargo', 'run', '--quiet', '--'], go: ['./app'], php: ['php', 'artisan'] }[target.language];
     if (target.language === 'go') {
         must('go', ['build', '-o', 'app', '.'], cwd);
-    } else {
+    } else if (target.language === 'rust') {
         must('cargo', ['build'], cwd);
     }
     must(binary[0]!, [...binary.slice(1), 'key:generate'], cwd);
     mkdirSync(join(cwd, 'storage/app'), { recursive: true });
     const results: Results = {};
     for (const engine of target.engines) {
-        const env = { DATABASE_URL: kitDatabase(target, engine), SERVER_PORT: '8001' };
+        const env = { ...kitDatabase(target.language, engine, cwd), SERVER_PORT: '8001' };
         const migrated = run(binary[0]!, [...binary.slice(1), 'migrate', '--force'], cwd, env) === 'passed';
-        results[engine] = migrated && (await serves(binary, cwd, env)) ? 'passed' : 'failed';
+        results[engine] =
+            migrated && (await serves([...binary, ...SERVE[target.language]], cwd, env)) ? 'passed' : 'failed';
     }
     return results;
 }
 
-// A file, since the application migrates and serves in two processes.
-const KIT_SQLITE: Record<Language, string> = {
-    rust: 'sqlite://storage/app/check.sqlite?mode=rwc',
-    go: 'sqlite:storage/app/check.sqlite',
-};
-
-function kitDatabase(target: Target, engine: EngineId): string {
-    return engine === 'sqlite' ? KIT_SQLITE[target.language] : ENGINES[engine].url;
+function kitDatabase(language: Language, engine: EngineId, cwd: string): Record<string, string> {
+    if (language === 'php') {
+        const file = resolve(cwd, 'storage/app/check.sqlite');
+        writeFileSync(file, '', { flag: 'a' });
+        return databaseOf(engine, file);
+    }
+    return { DATABASE_URL: engine === 'sqlite' ? KIT_SQLITE[language] : ENGINES[engine].url };
 }
 
 async function serves(binary: string[], cwd: string, env: Record<string, string>): Promise<boolean> {
@@ -118,6 +143,10 @@ async function serves(binary: string[], cwd: string, env: Record<string, string>
         return false;
     } finally {
         server.kill();
+        // Laravel's server stops the one that it started first, and the next engine takes the port.
+        while (server.exitCode === null && server.signalCode === null) {
+            await sleep(100);
+        }
     }
 }
 

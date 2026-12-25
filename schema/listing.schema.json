@@ -97,7 +97,7 @@
             "type": "object",
             "additionalProperties": false,
             "minProperties": 1,
-            "properties": { "rust": true, "go": true }
+            "properties": { "rust": true, "go": true, "php": true }
         },
         "disclosures": {
             "type": "object",
@@ -177,7 +177,11 @@
                 "properties": {
                     "languages": {
                         "type": "object",
-                        "properties": { "rust": { "$ref": "#/$defs/Starter" }, "go": { "$ref": "#/$defs/Starter" } }
+                        "properties": {
+                            "rust": { "$ref": "#/$defs/Starter" },
+                            "go": { "$ref": "#/$defs/Starter" },
+                            "php": { "$ref": "#/$defs/Starter" }
+                        }
                     }
                 }
             },
@@ -185,7 +189,11 @@
                 "properties": {
                     "languages": {
                         "type": "object",
-                        "properties": { "rust": { "$ref": "#/$defs/Crate" }, "go": { "$ref": "#/$defs/Module" } }
+                        "properties": {
+                            "rust": { "$ref": "#/$defs/Crate" },
+                            "go": { "$ref": "#/$defs/Module" },
+                            "php": { "$ref": "#/$defs/Package" }
+                        }
                     }
                 }
             }
@@ -277,6 +285,21 @@
                     "type": "string",
                     "maxLength": 200,
                     "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(/[A-Za-z0-9]([A-Za-z0-9._~-]*[A-Za-z0-9])?)+$"
+                },
+                "level": { "$ref": "#/$defs/Level" },
+                "notes": { "$ref": "#/$defs/Notes" }
+            }
+        },
+        "Package": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["package"],
+            "properties": {
+                "package": {
+                    "description": "The Composer package, by its vendor and its name.",
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[a-z0-9]+([_.-][a-z0-9]+)*/[a-z0-9]+(([_.]|-{1,2})[a-z0-9]+)*$"
                 },
                 "level": { "$ref": "#/$defs/Level" },
                 "notes": { "$ref": "#/$defs/Notes" }

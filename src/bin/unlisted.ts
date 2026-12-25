@@ -12,7 +12,9 @@ try {
     const { listings } = readDirectory(filesOfDisk(process.cwd()));
     const unlisted = await unlistedPackages(new Registries(new Http()), listings);
     writeFileSync(variable('OUTPUT'), issueOf(unlisted));
-    console.log(`${unlisted.crates.length} crates and ${unlisted.modules.length} Go modules have no listing.`);
+    console.log(
+        `${unlisted.crates.length} crates, ${unlisted.modules.length} Go modules and ${unlisted.packages.length} Composer packages have no listing.`,
+    );
 } catch (error) {
     fail(error);
 }
