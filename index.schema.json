@@ -325,10 +325,11 @@
             ],
             "properties": {
                 "kind": {
-                    "description": "A crate, a module, or a kit's starter repository.",
+                    "description": "A crate, a Go module, a Composer package, or a kit's starter repository.",
                     "enum": [
                         "crate",
                         "module",
+                        "package",
                         "starter"
                     ]
                 },
@@ -385,7 +386,7 @@
                     }
                 },
                 "usage": {
-                    "description": "Downloads in 90 days from crates.io, or importers from pkg.go.dev.",
+                    "description": "Downloads in 90 days from crates.io, importers from pkg.go.dev, or installs in 30 days from Packagist.",
                     "$ref": "#/$defs/Count"
                 },
                 "licence": {
@@ -468,7 +469,7 @@
                     }
                 },
                 "official": {
-                    "description": "Every crate has the `halogenhq` organization's team among its owners, and every module is under `github.com/halogenhq/` or `halogenhq.dev/`.",
+                    "description": "Every crate has the `halogenhq` organization's team among its owners, every module is under `github.com/halogenhq/` or `halogenhq.dev/`, and every Composer package has the vendor `halogen`.",
                     "type": "boolean"
                 },
                 "repository": {
@@ -511,6 +512,9 @@
                             "$ref": "#/$defs/Language"
                         },
                         "go": {
+                            "$ref": "#/$defs/Language"
+                        },
+                        "php": {
                             "$ref": "#/$defs/Language"
                         }
                     }
@@ -669,7 +673,8 @@
                     "items": {
                         "enum": [
                             "rust",
-                            "go"
+                            "go",
+                            "php"
                         ]
                     }
                 }
@@ -712,7 +717,8 @@
                     "items": {
                         "enum": [
                             "rust",
-                            "go"
+                            "go",
+                            "php"
                         ]
                     }
                 },

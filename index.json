@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-25T08:28:45Z",
+    "generated_at": "2026-12-25T16:31:21Z",
     "listings": [
         {
             "id": "backup",
@@ -47,7 +47,6 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "package": "halogen-backup",
                     "install": "cargo add halogen-backup",
                     "registry": {
                         "name": "crates.io",
@@ -57,6 +56,7 @@
                         "name": "docs.rs",
                         "url": "https://docs.rs/halogen-backup"
                     },
+                    "package": "halogen-backup",
                     "public": true,
                     "latest": "0.2.0",
                     "releases": [
@@ -74,7 +74,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 50,
+                        "value": 58,
                         "as_of": "2026-12-25"
                     },
                     "licence": "MIT",
@@ -152,13 +152,13 @@
                 },
                 "go": {
                     "kind": "module",
-                    "package": "github.com/halogenhq/halogen-backup/go",
                     "install": "go get github.com/halogenhq/halogen-backup/go",
                     "registry": {
                         "name": "pkg.go.dev",
                         "url": "https://pkg.go.dev/github.com/halogenhq/halogen-backup/go"
                     },
                     "api_docs": null,
+                    "package": "github.com/halogenhq/halogen-backup/go",
                     "public": true,
                     "latest": "v0.2.0",
                     "releases": [
@@ -306,7 +306,6 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "package": "halogen-health",
                     "install": "cargo add halogen-health",
                     "registry": {
                         "name": "crates.io",
@@ -316,6 +315,7 @@
                         "name": "docs.rs",
                         "url": "https://docs.rs/halogen-health"
                     },
+                    "package": "halogen-health",
                     "public": true,
                     "latest": "0.2.0",
                     "releases": [
@@ -333,7 +333,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 48,
+                        "value": 56,
                         "as_of": "2026-12-25"
                     },
                     "licence": "MIT",
@@ -411,13 +411,13 @@
                 },
                 "go": {
                     "kind": "module",
-                    "package": "github.com/halogenhq/halogen-health/go",
                     "install": "go get github.com/halogenhq/halogen-health/go",
                     "registry": {
                         "name": "pkg.go.dev",
                         "url": "https://pkg.go.dev/github.com/halogenhq/halogen-health/go"
                     },
                     "api_docs": null,
+                    "package": "github.com/halogenhq/halogen-health/go",
                     "public": true,
                     "latest": "v0.2.0",
                     "releases": [
@@ -567,7 +567,6 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "package": "halogen-media-library",
                     "install": "cargo add halogen-media-library",
                     "registry": {
                         "name": "crates.io",
@@ -577,6 +576,7 @@
                         "name": "docs.rs",
                         "url": "https://docs.rs/halogen-media-library"
                     },
+                    "package": "halogen-media-library",
                     "public": true,
                     "latest": "0.2.0",
                     "releases": [
@@ -594,7 +594,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 49,
+                        "value": 57,
                         "as_of": "2026-12-25"
                     },
                     "licence": "MIT",
@@ -672,13 +672,13 @@
                 },
                 "go": {
                     "kind": "module",
-                    "package": "github.com/halogenhq/halogen-media-library/go",
                     "install": "go get github.com/halogenhq/halogen-media-library/go",
                     "registry": {
                         "name": "pkg.go.dev",
                         "url": "https://pkg.go.dev/github.com/halogenhq/halogen-media-library/go"
                     },
                     "api_docs": null,
+                    "package": "github.com/halogenhq/halogen-media-library/go",
                     "public": true,
                     "latest": "v0.2.0",
                     "releases": [
@@ -836,7 +836,6 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "package": "halogen-operations",
                     "install": "cargo add halogen-operations",
                     "registry": {
                         "name": "crates.io",
@@ -846,6 +845,7 @@
                         "name": "docs.rs",
                         "url": "https://docs.rs/halogen-operations"
                     },
+                    "package": "halogen-operations",
                     "level": "partial",
                     "notes": "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go retries them, until Laravel for Rust has a public retry.",
                     "public": true,
@@ -865,7 +865,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 49,
+                        "value": 57,
                         "as_of": "2026-12-25"
                     },
                     "licence": "MIT",
@@ -943,13 +943,13 @@
                 },
                 "go": {
                     "kind": "module",
-                    "package": "github.com/halogenhq/halogen-operations/go",
                     "install": "go get github.com/halogenhq/halogen-operations/go",
                     "registry": {
                         "name": "pkg.go.dev",
                         "url": "https://pkg.go.dev/github.com/halogenhq/halogen-operations/go"
                     },
                     "api_docs": null,
+                    "package": "github.com/halogenhq/halogen-operations/go",
                     "public": true,
                     "latest": "v0.2.0",
                     "releases": [
@@ -1107,7 +1107,6 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "package": "halogen-permissions",
                     "install": "cargo add halogen-permissions",
                     "registry": {
                         "name": "crates.io",
@@ -1117,6 +1116,7 @@
                         "name": "docs.rs",
                         "url": "https://docs.rs/halogen-permissions"
                     },
+                    "package": "halogen-permissions",
                     "public": true,
                     "latest": "0.2.0",
                     "releases": [
@@ -1140,7 +1140,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 52,
+                        "value": 60,
                         "as_of": "2026-12-25"
                     },
                     "licence": "MIT",
@@ -1218,13 +1218,13 @@
                 },
                 "go": {
                     "kind": "module",
-                    "package": "github.com/halogenhq/halogen-permissions/go",
                     "install": "go get github.com/halogenhq/halogen-permissions/go",
                     "registry": {
                         "name": "pkg.go.dev",
                         "url": "https://pkg.go.dev/github.com/halogenhq/halogen-permissions/go"
                     },
                     "api_docs": null,
+                    "package": "github.com/halogenhq/halogen-permissions/go",
                     "public": true,
                     "latest": "v0.2.0",
                     "releases": [
@@ -1378,7 +1378,6 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "package": "halogen-settings",
                     "install": "cargo add halogen-settings",
                     "registry": {
                         "name": "crates.io",
@@ -1388,6 +1387,7 @@
                         "name": "docs.rs",
                         "url": "https://docs.rs/halogen-settings"
                     },
+                    "package": "halogen-settings",
                     "public": true,
                     "latest": "0.2.0",
                     "releases": [
@@ -1405,7 +1405,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 48,
+                        "value": 56,
                         "as_of": "2026-12-25"
                     },
                     "licence": "MIT",
@@ -1483,13 +1483,13 @@
                 },
                 "go": {
                     "kind": "module",
-                    "package": "github.com/halogenhq/halogen-settings/go",
                     "install": "go get github.com/halogenhq/halogen-settings/go",
                     "registry": {
                         "name": "pkg.go.dev",
                         "url": "https://pkg.go.dev/github.com/halogenhq/halogen-settings/go"
                     },
                     "api_docs": null,
+                    "package": "github.com/halogenhq/halogen-settings/go",
                     "public": true,
                     "latest": "v0.2.0",
                     "releases": [
@@ -1639,7 +1639,6 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "package": "halogen-tags",
                     "install": "cargo add halogen-tags",
                     "registry": {
                         "name": "crates.io",
@@ -1649,6 +1648,7 @@
                         "name": "docs.rs",
                         "url": "https://docs.rs/halogen-tags"
                     },
+                    "package": "halogen-tags",
                     "public": true,
                     "latest": "0.2.0",
                     "releases": [
@@ -1666,7 +1666,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 49,
+                        "value": 57,
                         "as_of": "2026-12-25"
                     },
                     "licence": "MIT",
@@ -1744,13 +1744,13 @@
                 },
                 "go": {
                     "kind": "module",
-                    "package": "github.com/halogenhq/halogen-tags/go",
                     "install": "go get github.com/halogenhq/halogen-tags/go",
                     "registry": {
                         "name": "pkg.go.dev",
                         "url": "https://pkg.go.dev/github.com/halogenhq/halogen-tags/go"
                     },
                     "api_docs": null,
+                    "package": "github.com/halogenhq/halogen-tags/go",
                     "public": true,
                     "latest": "v0.2.0",
                     "releases": [
@@ -1899,7 +1899,6 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "package": "halogen-translatable",
                     "install": "cargo add halogen-translatable",
                     "registry": {
                         "name": "crates.io",
@@ -1909,6 +1908,7 @@
                         "name": "docs.rs",
                         "url": "https://docs.rs/halogen-translatable"
                     },
+                    "package": "halogen-translatable",
                     "public": true,
                     "latest": "0.2.0",
                     "releases": [
@@ -1926,7 +1926,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 49,
+                        "value": 57,
                         "as_of": "2026-12-25"
                     },
                     "licence": "MIT",
@@ -2004,13 +2004,13 @@
                 },
                 "go": {
                     "kind": "module",
-                    "package": "github.com/halogenhq/halogen-translatable/go",
                     "install": "go get github.com/halogenhq/halogen-translatable/go",
                     "registry": {
                         "name": "pkg.go.dev",
                         "url": "https://pkg.go.dev/github.com/halogenhq/halogen-translatable/go"
                     },
                     "api_docs": null,
+                    "package": "github.com/halogenhq/halogen-translatable/go",
                     "public": true,
                     "latest": "v0.2.0",
                     "releases": [
