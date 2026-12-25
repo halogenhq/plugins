@@ -2,9 +2,9 @@
 
 ## List a plugin
 
-The directory opens to outside authors with Halogen 0.5.0. Until then it holds Halogen's own listings, and a pull request from anyone else waits for that release.
+You can list a plugin, a theme, an icon set or a kit, which is a starter application. It can be free or paid.
 
-A listing is a plugin, a theme, an icon set or a kit, which is a starter application. Any of them is free or paid. Open a pull request that adds its folder, and your author's folder if the directory doesn't have it yet:
+Open a pull request that adds a folder for it. The first time, add a folder for yourself too:
 
 ```
 listings/link-checker/
@@ -21,7 +21,7 @@ authors/ada/
   avatar.webp
 ```
 
-The pull request changes nothing outside `listings/` and `authors/`.
+Don't change anything outside `listings/` and `authors/`.
 
 ### The listing
 
@@ -85,7 +85,7 @@ caption = "On a phone"
 | `theme` | A theme's `contract`, the version of the theme contract that it targets |
 | `abandoned`, `successor` | `abandoned = true` once nobody maintains it, and the ID of the listing that replaces it |
 
-Versions, licenses, owners, what each release requires of Halogen, stars and downloads come from the registries and GitHub, so a release needs no pull request.
+You don't write versions, licenses, stars or downloads. They come from the registries and GitHub, so a release needs no pull request.
 
 ### Types
 
@@ -96,9 +96,9 @@ Versions, licenses, owners, what each release requires of Halogen, stars and dow
 | `icon-set` | `crate` | `module` | |
 | `kit` | `starter`, the GitHub repository of its application | `starter` | |
 
-A theme's three screenshots show The Forge's or your own application's dashboard, a list and a form in the theme, so that themes compare side by side.
+A theme's three screenshots show a dashboard, a list and a form in that theme, from [The Forge](https://demo.halogenhq.dev) or your own application.
 
-The Laravel CLI starts an application from Laravel's own starter kit alone, so a kit's README says how to start from its repository.
+A kit's README says how to start an application from its repository.
 
 ### The author
 
@@ -119,11 +119,11 @@ url = "https://acme.example.com"
 | `bio` | At most 160 characters of plain text |
 | `links` | Up to four, each a `label` and a `url`. The directory links GitHub by itself |
 
-Only that login, or a public member of that organization, opens a pull request that adds or changes an author's folder. Without `avatar.webp`, the directory shows the login's GitHub avatar.
+Only you can add or change your folder. For an organization, any public member can. Without `avatar.webp`, the directory shows your GitHub avatar.
 
 ### The images
 
-Every listing has a cover and its screenshots, each in a light and a dark variant, Halogen's own listings too.
+Give each image in a light and a dark variant:
 
 | File | Pixels | Format | At most |
 |---|---|---|---|
@@ -132,143 +132,61 @@ Every listing has a cover and its screenshots, each in a light and a dark varian
 | `screenshots/<name>-light.webp`, `-dark.webp` of a `phone` screenshot | Exactly 1170 × 2532, a 390 × 844 screen at 3x | WebP | 400,000 bytes |
 | `authors/<login>/avatar.webp` | Exactly 512 × 512 | WebP | 100,000 bytes |
 
-The check reads the format from the file's bytes and the size from its header, and refuses a missing variant or any other file in the folder.
+A good cover:
 
-What the maintainer looks at before merging:
+- shows your own screen, cropped to what the listing adds
+- is readable at 400 pixels wide
+- has no logo, slogan or name, since the card shows the name already
+- shows no other application and no real person's data
+- shows the same thing in both variants
 
-- **The cover shows the listing's own screen,** cropped to what it adds and readable at 400 pixels wide.
-- **No logo, slogan or text** that the card already shows, such as the name.
-- **No other application,** and no personal data: seed your screens with made-up people.
-- **Both variants show the same thing,** in the panel's light and dark modes.
-
-`tools/cover` holds the template that Halogen's own covers use: the telling part of the screen in a frame, on the site's ground, running off the right and bottom edges. Take a 640 × 400 crop of your screen at 3x in each mode, then render both variants into the listing's folder:
+To make one in the style of Halogen's own covers, take a 640 × 400 crop of your screen at 3x in each mode, then run:
 
 ```shell
+npm ci
 npx playwright install chromium
 node tools/cover/render.ts crop-light.png crop-dark.png listings/link-checker
 ```
 
-The template is a choice, not a rule: any cover that meets the spec and the guidelines is fine.
-
 ### What the checks ask
 
-- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` when the name is specific. The packages in every language share it, and nothing in it suggests an official listing. The ID isn't `authors`, which is a page of the directory.
-- **Package:** it's on crates.io or pkg.go.dev, its latest release depends on Halogen, and that release isn't yanked, retracted or deprecated.
-- **Owner of a crate:** you're one of its owners on crates.io by your own account, whose username is your GitHub login. A team doesn't count.
-- **Owner of a module or a kit's repository:** the repository is yours, or its `CODEOWNERS` on the default branch names you, not a team, for `*` or for the module's directory.
+- **Name:** `<vendor>-halogen-<name>`, or `halogen-<name>` if the name is specific. Use the same one in every language. It can't look like an official listing, and the ID can't be `authors`.
+- **Package:** it's on crates.io or pkg.go.dev, and its latest release depends on Halogen and isn't yanked, retracted or deprecated.
+- **Owner of a crate:** you're an owner on crates.io with your own account, not through a team.
+- **Owner of a module or a kit:** the repository is yours, or `CODEOWNERS` on its default branch names you for `*` or for the module's directory. A team doesn't count.
 - **Versions:** the latest releases in every language have the same major and minor version.
 - **License:** a free listing has a public repository and a license that the OSI approves.
-- **Authors:** each login of `authors` has its folder, which its own login or organization added.
-- **Images:** each is there, in its two variants, to the spec above.
-- **Build:** the repository's `.github/workflows/compatibility.yml` calls the [directory's check](README.md#check-a-plugin-in-its-own-ci), and the package passes it on its latest release, in the mode of its type: `plugin`, `theme` or `icon-set`. A kit's starter is checked from its repository, with no workflow of yours.
+- **Build:** your repository runs [the directory's check](docs/checks.md) in `.github/workflows/compatibility.yml`, and your latest release passes it. A kit needs no workflow.
 
-A paid package that isn't public skips the registry's checks and the build, and the directory shows it as not checked.
+A paid package that isn't public skips the build and the checks of the registries. The directory shows it as not checked.
 
-After the listing is merged, the directory runs the same check each night on every Halogen release that your latest release allows and each engine, and shows the results on its page.
-
-`listing` needs no approval. `build` waits for a maintainer's on your first pull request.
-
-### Check a plugin that needs the host's types
-
-The check's application has a user of its own, the plugin's tables, the test kit's database notifications, which a queued action needs, and nothing else of a host. A plugin that asks the host for an ability of its user, or for a resource, exports types for the check that answer it. Its `compatibility.yml` names them.
-
-In Rust, the crate exports a user type that implements `Authenticatable` and the plugin's trait, and `plugin` names it in brackets. The check signs in its `Default`. An alias fills a type parameter with a resource of the crate's own, here `Posts`. A user type of the crate's own needs Halogen 0.5 or later, whose test kit takes any user.
-
-```rust
-#[doc(hidden)]
-pub mod check {
-    use laravel::auth::Authenticatable;
-    use laravel::hash::PasswordHash;
-    use serde::{Deserialize, Serialize};
-
-    #[derive(Clone, Debug, Default, Serialize, Deserialize)]
-    pub struct CheckUser {
-        pub id: i64,
-    }
-
-    impl Authenticatable for CheckUser {
-        type Id = i64;
-
-        fn auth_id(&self) -> i64 {
-            self.id
-        }
-
-        fn auth_password(&self) -> Option<&PasswordHash> {
-            None
-        }
-
-        fn remember_token(&self) -> Option<&str> {
-            None
-        }
-    }
-
-    impl crate::RedirectsUser for CheckUser {
-        fn can_keep_links(&self) -> bool {
-            true
-        }
-
-        fn can_read_links(&self) -> bool {
-            true
-        }
-    }
-
-    pub type Checked = crate::Redirects<Posts>;
-}
-```
-
-```yaml
-plugin: halogen_redirects::check::Checked[halogen_redirects::check::CheckUser]
-```
-
-A plugin that asks nothing of the user leaves the brackets out, and the check signs in the test kit's `FixtureUser`.
-
-A plugin without a type parameter needs no alias, and `plugin` stays its type.
-
-In Go, the module exports a user type with the methods that the plugin asks for, and `plugin` names it in brackets. It has an `ID` field, by which Halogen's queued work keeps the user, and its zero value signs in. A constructor without arguments gives the plugin a resource of the module's own.
-
-```go
-type CheckUser struct{ ID int64 }
-
-func (CheckUser) AuthIdentifier() string    { return "1" }
-func (CheckUser) AuthPassword() string      { return "" }
-func (CheckUser) AuthRememberToken() string { return "" }
-func (CheckUser) CanKeepLinks() bool        { return true }
-func (CheckUser) CanReadLinks() bool        { return true }
-
-func NewCheck[U User]() *Plugin[U] {
-	return New[U](checkPosts[U](), checkLinks{})
-}
-```
-
-```yaml
-plugin: redirects.NewCheck[redirects.CheckUser]
-```
-
-A plugin whose `New` takes no argument needs no second constructor: `announcements.New[announcements.CheckUser]`. One that takes a resource and asks nothing of the user leaves the brackets out.
-
-These types read no table but the plugin's, since the check's database has no other. What a host's model would answer, such as the slugs of its posts, they answer with fixed values.
+On your first pull request, a maintainer has to start the build.
 
 ### The review
 
-A maintainer reads each pull request that passes and merges it by hand. The listing describes what it lists truthfully, it isn't spam or an impersonation, its images follow the guidelines above, and its docs are in order. Nobody reviews the code.
+A maintainer reads each pull request that passes, and merges it by hand. They check that the listing is true, isn't spam and doesn't pose as someone else's, and that the images and the docs are in order. Nobody reviews your code.
 
-An owner changes or removes a listing the same way.
+To change or remove your listing, open another pull request.
+
+### Check a plugin that needs the host's types
+
+If your plugin asks the user model for a method, or takes a resource, the check needs types to stand in for them. See [types for the check](docs/checks.md#types-for-the-check).
 
 ## What a plugin should do
 
-- Put its routes behind the panel's authentication and its own policy. No route without them reads private data or writes.
-- Ask for consent before any tracking. Load no remote code, and don't update itself.
-- Disclose what the code does, and change the listing when that changes.
-- Style with Halogen's tokens, in light and dark mode, with no axe violation.
-- Take its labels from a catalog.
-- Have a test that boots it in a panel, and tests of its routes.
-- Ship a README, a changelog, a table of the Halogen versions that it supports, and screenshots in both modes.
+- Keep its routes behind the panel's authentication and its own policy, if they read private data or write.
+- Ask before it tracks anyone. Load no remote code, and don't update itself.
+- Say in the listing what the code does, and change the listing when that changes.
+- Use Halogen's design tokens, work in light and dark mode, and have no axe violation.
+- Take its labels from a translation catalog.
+- Have a test that starts it in a panel, and tests of its routes.
+- Have a README, a changelog, a table of the Halogen versions it supports, and screenshots in both modes.
 
-A reported listing that breaks these is labeled, and removed when it's malicious.
+If someone reports a listing that breaks these, the directory labels it. A malicious one is removed.
 
 ## Publish an advisory
 
-Report a vulnerability to the plugin's maintainers in private. Once a release has the fix, or the problem is public, add an entry to `advisories.toml` in a pull request, or open an [issue](https://github.com/halogenhq/plugins/issues/new?template=advisory.yml).
+First report the vulnerability in private to the people who maintain the plugin. Once a release has the fix, or the problem is public, add it to `advisories.toml` in a pull request, or open an [issue](https://github.com/halogenhq/plugins/issues/new?template=advisory.yml). `halogen:doctor --advisories` then warns applications on an affected version.
 
 ```toml
 [[advisory]]
@@ -290,7 +208,7 @@ affected = [{ introduced = "0.2.0", fixed = "0.2.4" }]
 | `languages` | `rust` or `go`. Every language without it. Languages with different fixes take an entry each, under one ID |
 | `affected` | Ranges in order. No `introduced` means every earlier version, and no `fixed` means that no release has the fix |
 
-A version is `major.minor.patch` with an optional prerelease, and no leading `v` or build metadata.
+Write a version as `major.minor.patch`, with a prerelease if it has one, and without a leading `v`.
 
 ## Takedowns and appeals
 
@@ -298,4 +216,4 @@ Open an issue with the [takedown](https://github.com/halogenhq/plugins/issues/ne
 
 ## Change the checks
 
-A pull request that changes the code touches no listing, no author and no advisory. [README.md](README.md#work-on-the-checks) has the commands.
+[Work on the checks](docs/directory.md#work-on-the-checks) has the commands. Don't change a listing, an author or an advisory in the same pull request.
