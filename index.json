@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-25T16:31:21Z",
+    "generated_at": "2026-12-25T17:09:57Z",
     "listings": [
         {
             "id": "backup",
@@ -251,6 +251,37 @@
                             "checked_at": "2026-12-23T01:30:08Z"
                         }
                     ]
+                },
+                "php": {
+                    "kind": "package",
+                    "install": "composer require halogen/backup",
+                    "registry": {
+                        "name": "Packagist",
+                        "url": "https://packagist.org/packages/halogen/backup"
+                    },
+                    "api_docs": null,
+                    "package": "halogen/backup",
+                    "public": true,
+                    "latest": "0.3.0",
+                    "releases": [
+                        {
+                            "version": "0.3.0",
+                            "published": "2026-12-25T16:56:34+00:00",
+                            "halogen": "^0.7",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 1,
+                        "as_of": "2026-12-25"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/backup/php.md",
+                        "links": "https://github.com/halogenhq/halogen-backup/blob/e5d154314f1c7d53d7bbff534e578e96a630d0f8/php/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-backup/e5d154314f1c7d53d7bbff534e578e96a630d0f8/php/"
+                    },
+                    "checks": []
                 }
             },
             "changelog": "changelogs/backup.md",
@@ -510,6 +541,37 @@
                             "checked_at": "2026-12-23T01:30:03Z"
                         }
                     ]
+                },
+                "php": {
+                    "kind": "package",
+                    "install": "composer require halogen/health",
+                    "registry": {
+                        "name": "Packagist",
+                        "url": "https://packagist.org/packages/halogen/health"
+                    },
+                    "api_docs": null,
+                    "package": "halogen/health",
+                    "public": true,
+                    "latest": "0.3.0",
+                    "releases": [
+                        {
+                            "version": "0.3.0",
+                            "published": "2026-12-25T16:56:35+00:00",
+                            "halogen": "^0.7",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 1,
+                        "as_of": "2026-12-25"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/health/php.md",
+                        "links": "https://github.com/halogenhq/halogen-health/blob/183a62da540fae9a66f9fa7ec37ab8bfcde4793a/php/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-health/183a62da540fae9a66f9fa7ec37ab8bfcde4793a/php/"
+                    },
+                    "checks": []
                 }
             },
             "changelog": "changelogs/health.md",
@@ -771,6 +833,37 @@
                             "checked_at": "2026-12-23T01:29:59Z"
                         }
                     ]
+                },
+                "php": {
+                    "kind": "package",
+                    "install": "composer require halogen/media-library",
+                    "registry": {
+                        "name": "Packagist",
+                        "url": "https://packagist.org/packages/halogen/media-library"
+                    },
+                    "api_docs": null,
+                    "package": "halogen/media-library",
+                    "public": true,
+                    "latest": "0.3.0",
+                    "releases": [
+                        {
+                            "version": "0.3.0",
+                            "published": "2026-12-25T16:56:32+00:00",
+                            "halogen": "^0.7",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 1,
+                        "as_of": "2026-12-25"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/media-library/php.md",
+                        "links": "https://github.com/halogenhq/halogen-media-library/blob/a5178ef6ec4048ff234082a76a62c4df46f486df/php/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-media-library/a5178ef6ec4048ff234082a76a62c4df46f486df/php/"
+                    },
+                    "checks": []
                 }
             },
             "changelog": "changelogs/media-library.md",
@@ -847,7 +940,7 @@
                     },
                     "package": "halogen-operations",
                     "level": "partial",
-                    "notes": "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go retries them, until Laravel for Rust has a public retry.",
+                    "notes": "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go and PHP retry them, until Laravel for Rust has a public retry.",
                     "public": true,
                     "latest": "0.2.0",
                     "releases": [
@@ -1042,6 +1135,37 @@
                             "checked_at": "2026-12-23T01:29:46Z"
                         }
                     ]
+                },
+                "php": {
+                    "kind": "package",
+                    "install": "composer require halogen/operations",
+                    "registry": {
+                        "name": "Packagist",
+                        "url": "https://packagist.org/packages/halogen/operations"
+                    },
+                    "api_docs": null,
+                    "package": "halogen/operations",
+                    "public": true,
+                    "latest": "0.3.0",
+                    "releases": [
+                        {
+                            "version": "0.3.0",
+                            "published": "2026-12-25T16:56:35+00:00",
+                            "halogen": "^0.7",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 1,
+                        "as_of": "2026-12-25"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/operations/php.md",
+                        "links": "https://github.com/halogenhq/halogen-operations/blob/9e0b1b2e263b902cc9d6522a98e110d8e508ff40/php/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-operations/9e0b1b2e263b902cc9d6522a98e110d8e508ff40/php/"
+                    },
+                    "checks": []
                 }
             },
             "changelog": "changelogs/operations.md",
@@ -1323,6 +1447,37 @@
                             "checked_at": "2026-12-23T01:30:23Z"
                         }
                     ]
+                },
+                "php": {
+                    "kind": "package",
+                    "install": "composer require halogen/permissions",
+                    "registry": {
+                        "name": "Packagist",
+                        "url": "https://packagist.org/packages/halogen/permissions"
+                    },
+                    "api_docs": null,
+                    "package": "halogen/permissions",
+                    "public": true,
+                    "latest": "0.3.0",
+                    "releases": [
+                        {
+                            "version": "0.3.0",
+                            "published": "2026-12-25T16:56:33+00:00",
+                            "halogen": "^0.7",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 1,
+                        "as_of": "2026-12-25"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/permissions/php.md",
+                        "links": "https://github.com/halogenhq/halogen-permissions/blob/56ccf1fd82341e8b32ad668f5d2bec63116dc346/php/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-permissions/56ccf1fd82341e8b32ad668f5d2bec63116dc346/php/"
+                    },
+                    "checks": []
                 }
             },
             "changelog": "changelogs/permissions.md",
@@ -1582,6 +1737,37 @@
                             "checked_at": "2026-12-23T01:29:27Z"
                         }
                     ]
+                },
+                "php": {
+                    "kind": "package",
+                    "install": "composer require halogen/settings",
+                    "registry": {
+                        "name": "Packagist",
+                        "url": "https://packagist.org/packages/halogen/settings"
+                    },
+                    "api_docs": null,
+                    "package": "halogen/settings",
+                    "public": true,
+                    "latest": "0.3.0",
+                    "releases": [
+                        {
+                            "version": "0.3.0",
+                            "published": "2026-12-25T16:56:32+00:00",
+                            "halogen": "^0.7",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 1,
+                        "as_of": "2026-12-25"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/settings/php.md",
+                        "links": "https://github.com/halogenhq/halogen-settings/blob/e8435039113e24c0874bed2299451c385eee6f82/php/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-settings/e8435039113e24c0874bed2299451c385eee6f82/php/"
+                    },
+                    "checks": []
                 }
             },
             "changelog": "changelogs/settings.md",
@@ -1843,6 +2029,37 @@
                             "checked_at": "2026-12-23T01:29:48Z"
                         }
                     ]
+                },
+                "php": {
+                    "kind": "package",
+                    "install": "composer require halogen/tags",
+                    "registry": {
+                        "name": "Packagist",
+                        "url": "https://packagist.org/packages/halogen/tags"
+                    },
+                    "api_docs": null,
+                    "package": "halogen/tags",
+                    "public": true,
+                    "latest": "0.3.0",
+                    "releases": [
+                        {
+                            "version": "0.3.0",
+                            "published": "2026-12-25T16:56:31+00:00",
+                            "halogen": "^0.7",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 1,
+                        "as_of": "2026-12-25"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/tags/php.md",
+                        "links": "https://github.com/halogenhq/halogen-tags/blob/0f11c627fdf00d8b1ac86c519ca61c7fc683097d/php/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-tags/0f11c627fdf00d8b1ac86c519ca61c7fc683097d/php/"
+                    },
+                    "checks": []
                 }
             },
             "changelog": "changelogs/tags.md",
@@ -2103,6 +2320,37 @@
                             "checked_at": "2026-12-23T01:30:16Z"
                         }
                     ]
+                },
+                "php": {
+                    "kind": "package",
+                    "install": "composer require halogen/translatable",
+                    "registry": {
+                        "name": "Packagist",
+                        "url": "https://packagist.org/packages/halogen/translatable"
+                    },
+                    "api_docs": null,
+                    "package": "halogen/translatable",
+                    "public": true,
+                    "latest": "0.3.0",
+                    "releases": [
+                        {
+                            "version": "0.3.0",
+                            "published": "2026-12-25T16:56:34+00:00",
+                            "halogen": "^0.7",
+                            "withdrawn": false
+                        }
+                    ],
+                    "usage": {
+                        "value": 1,
+                        "as_of": "2026-12-25"
+                    },
+                    "licence": "MIT",
+                    "readme": {
+                        "path": "readmes/translatable/php.md",
+                        "links": "https://github.com/halogenhq/halogen-translatable/blob/cb5ed5f3eab2ed48a241754148d160fbe69e4140/php/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-translatable/cb5ed5f3eab2ed48a241754148d160fbe69e4140/php/"
+                    },
+                    "checks": []
                 }
             },
             "changelog": "changelogs/translatable.md",
