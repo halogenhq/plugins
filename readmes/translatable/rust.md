@@ -1,18 +1,20 @@
-# halogen-translatable
+# Halogen Translatable for Laravel Rust
 
-A [Halogen](https://github.com/halogenhq/halogen) panel's translatable fields, columns and entries over Spatie's [laravel-translatable](https://spatie.be/docs/laravel-translatable-rust). Each locale's value goes through the model's own mutator, accessor and fallback, and Spatie's `TranslationHasBeenSetEvent` reaches your listeners.
+Edit your translated models in a [Halogen](https://halogenhq.dev) panel, with Spatie's [laravel-translatable](https://spatie.be/docs/laravel-translatable-rust).
 
-## Installation
+Halogen has [translatable fields](https://halogenhq.dev/rust/docs/0.x/forms/translatable-fields) of its own. Use this plugin when your models already use Spatie's package. The panel then reads and writes each translation through your model, with its mutators, accessors and fallback.
 
-The crate requires Halogen 0.6 on Laravel 0.5:
+## Install
+
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 cargo add halogen-translatable
 ```
 
-Make the model translatable as Spatie's [installation](https://spatie.be/docs/laravel-translatable-rust/v1/installation-setup) says: a `Json<Value>` column for each translatable attribute, and an `impl HasTranslations` that names them in `TRANSLATABLE`.
+Make the model translatable as [Spatie's guide](https://spatie.be/docs/laravel-translatable-rust/v1/installation-setup) shows: a `Json<Value>` column for each translated attribute, and an `impl HasTranslations` that names them in `TRANSLATABLE`.
 
-Then name the panel's content locales and the models that the plugin translates, in `src/admin/mod.rs`:
+Then name the languages of your content and the models to translate, in `src/admin/mod.rs`:
 
 ```rust
 use halogen_translatable::Translatable;
@@ -23,53 +25,55 @@ Panel::new(AdminPolicy::view_panel)
     .plugin_with(Translatable::new().model::<Meetup>())
 ```
 
-Mark the fields, columns and entries over those columns with `translatable()`, as Halogen's [guide](https://halogenhq.dev/rust/docs/0.x/forms/translatable-fields) shows. The panel brings laravel-translatable's service provider, with its settings, so your application lists no provider of it. A panel that gives its own `translation_driver` beside the plugin fails to boot, and so does a translatable field over a column that its model's `TRANSLATABLE` leaves out.
+The plugin registers Spatie's service provider, so don't add it yourself.
+
+## Use it
+
+Call `translatable()` on the fields, columns and entries of those attributes. The form gets a **Content language** switcher, and [Halogen's guide](https://halogenhq.dev/rust/docs/0.x/forms/translatable-fields) shows the rest, such as required languages and a filter for missing translations.
+
+The panel doesn't start if a translatable field's column isn't in `TRANSLATABLE`, or if the panel has a `translation_driver` of its own too.
 
 ## What a save does
 
-Halogen hands the plugin each locale that a save changes, and the plugin sets it with Spatie's `set_translation`, or removes a blank one with `forget_translation`, on a copy of the record:
+- Each language that changed goes through the model's `mutate_translation`, and your listeners get `TranslationHasBeenSetEvent`.
+- An empty value removes the translation. Spatie then sets the remaining ones again, so their events come again too.
+- A language that didn't change isn't set again.
+- A language that the panel doesn't list keeps its value.
 
-- The model's `mutate_translation` runs on the value, and Spatie dispatches `TranslationHasBeenSetEvent`.
-- A locale whose value is unchanged isn't set again, so the mutator never runs twice on a value that it gave.
-- A locale that the panel doesn't list keeps its value, such as `fr` that another part of your application wrote.
-- Spatie removes a locale by setting the ones that stay again, so their events come again too.
+A new record is first inserted with empty translations, then updated with yours, in one transaction. So the model's `creating` hook, a `Created` listener and the resource's `create_record` see no translations. Listen to `Updated` instead.
 
-An edit sets the locales after the resource's `before_save`, on a copy of the stored record. A create inserts `{}` in each translatable column, then sets the locales on the created record and writes them with an update, in the create's transaction, since laravel-rust has no unsaved model for Spatie to change. So a `Created` listener and the model's `creating` hook see the empty maps, and the `Updated` that follows carries the translations. A replaced create, such as the resource's `create_record`, receives the empty maps too.
+## What shows when a translation is missing
 
-## What a list shows
+A list and the record page show the value in the fallback language, with a mark that names it. The fallback language is the first of these that is set:
 
-A list, the View page and an export read each value with Spatie's `get_translation`, through the model's `access_translation`. A list and the View page fall back as Spatie does: to the model's `get_fallback_locale`, else `TRANSLATABLE_FALLBACK_LOCALE`, else `APP_FALLBACK_LOCALE`, then with `TRANSLATABLE_FALLBACK_ANY` to the first locale that the record holds. They mark a value that came from another locale with it. A model whose `use_fallback_locale` is `false` shows no fallback. An export writes each locale's value without one. The edit form shows what the column stores, since the accessor's output saved back would go through the mutator.
+1. the model's `get_fallback_locale`
+2. `TRANSLATABLE_FALLBACK_LOCALE`
+3. `APP_FALLBACK_LOCALE`
 
-A search looks in the shown locale and in the package's fallback, else the application's, since it reads no record and so no model's own fallback.
+If the record has no value in that language either, `TRANSLATABLE_FALLBACK_ANY` shows the first language that has one.
 
-## Configuration
+A model whose `use_fallback_locale` is `false` shows nothing instead.
 
-laravel-translatable reads its settings from the environment: `TRANSLATABLE_FALLBACK_LOCALE`, `TRANSLATABLE_FALLBACK_ANY`, `TRANSLATABLE_ALLOW_NULL`, `TRANSLATABLE_ALLOW_EMPTY_STRING` and `APP_FALLBACK_LOCALE`, which its [documentation](https://spatie.be/docs/laravel-translatable-rust) describes.
+- A search looks in the shown language and in the fallback language from the environment. It doesn't use a model's own fallback.
+- An export writes each language as it is, without a fallback.
+- The edit form shows the stored text, without the model's `access_translation`.
+
+## Options
+
+laravel-translatable reads its settings from the environment: `TRANSLATABLE_FALLBACK_LOCALE`, `TRANSLATABLE_FALLBACK_ANY`, `TRANSLATABLE_ALLOW_NULL`, `TRANSLATABLE_ALLOW_EMPTY_STRING` and `APP_FALLBACK_LOCALE`. [Its documentation](https://spatie.be/docs/laravel-translatable-rust) explains each one.
 
 ## Compatibility
 
 | halogen | halogen-translatable |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each Halogen release that the crate allows.
+## Help
 
-## Development
-
-The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd rust
-cargo clippy --all-targets --features database-sqlite -- -D warnings
-cargo test
-DATABASE_URL=postgres://127.0.0.1/translatable cargo test
-DATABASE_URL=mysql://root@127.0.0.1/translatable cargo test
-DATABASE_URL=mariadb://root@127.0.0.1/translatable cargo test
-```
-
-halogen enables laravel-rust's `database` feature, which compiles only beside a driver, and leaves the driver to the application. The tests take SQLite's, PostgreSQL's and MySQL's, which serves MariaDB too, from the dev-dependencies, and a check of the crate alone takes SQLite's through the `database-sqlite` feature, as its workflows and docs.rs do.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-translatable/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-translatable/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+[MIT](LICENSE)

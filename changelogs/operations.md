@@ -4,6 +4,16 @@ All notable changes to `halogen-operations` are documented in this file. The for
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Halogen for Laravel PHP: `composer require halogen/operations`, with the Queues, Failed jobs, Batches and Schedule pages.
+
+### Changed
+
+- The plugin requires Halogen 0.7.
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed
@@ -31,6 +41,7 @@ All notable changes to `halogen-operations` are documented in this file. The for
 - The catalog speaks English and Vietnamese in the request's locale, and `catalog_translations::<OperationsText>` (`CatalogTranslations(operations.Catalog, ...)`) rewords it or adds a locale.
 - The panel lists the plugin's checks among its abilities by the same names in both languages: `OperationsPolicy` for the three resources and the two pages, and each action's own `authorize`.
 
-[Unreleased]: https://github.com/halogenhq/halogen-operations/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-operations/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/halogenhq/halogen-operations/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/halogenhq/halogen-operations/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-operations/releases/tag/v0.1.0

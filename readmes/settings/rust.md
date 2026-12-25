@@ -1,16 +1,16 @@
-# halogen-settings
+# Halogen Settings for Laravel Rust
 
-Typed groups of settings for a [Halogen](https://github.com/halogenhq/halogen) panel's settings page and your application's own code, in one table behind the application's cache, with their secrets encrypted.
+Keep your application's settings in a typed struct, edit them on a page of your [Halogen](https://halogenhq.dev) panel and read them in your code with one call.
 
-## Installation
+## Install
 
-The crate requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 cargo add halogen-settings
 ```
 
-Add the plugin to the panel, in `src/admin/mod.rs`. It brings the `halogen_settings` table's migration, which `migrate` runs with yours:
+Add the plugin to the panel, in `src/admin/mod.rs`:
 
 ```rust
 use halogen_settings::Settings;
@@ -18,9 +18,11 @@ use halogen_settings::Settings;
 Panel::new(AdminPolicy::view_panel).plugin::<Settings>()
 ```
 
-## A group
+Then run `migrate`, which creates the `halogen_settings` table.
 
-A group is a struct of yours that derives `halogen::Input`, with its defaults in `Default`:
+## Describe a group of settings
+
+A group is a struct that derives `halogen::Input`. `Default` holds its values until someone saves the page, and `NAME` is its key in the table:
 
 ```rust
 use halogen::Input;
@@ -44,13 +46,13 @@ impl halogen_settings::Group for PaymentSettings {
 }
 ```
 
-The group is one row, whose values are the struct's JSON. A field that the row doesn't hold takes its default, in a nested struct too, so a field that you add needs no migration. A value that the struct doesn't declare stays in the row, for a release that you roll back.
+You can add a field later without a migration. It has its default until someone saves another value. If you remove a field, its value stays in the table, so you can roll a release back.
 
-A `Secret` is stored encrypted with the application's key, in the table and in the cache, and decrypted with a key of `APP_PREVIOUS_KEYS` too, wherever the group holds it: under an `Option`, in a list, in a tuple, in a map, in an enum or in a nested struct. A nested struct or enum that isn't an `Input` derives `schemars::JsonSchema`, as `Input` asks of such a member. Your code reads a secret with `expose()`.
+A nested struct or enum that isn't an `Input` derives `schemars::JsonSchema`.
 
-## The page
+## Edit it on a page
 
-A schema page edits the group through its `Store`, and keeps its own policy, form and actions:
+Give a page the group's `Store`. The page has its own policy, form and actions:
 
 ```rust
 use halogen::form::{Form, TextInput};
@@ -68,24 +70,15 @@ impl halogen::Page for PaymentsPage {
 }
 ```
 
-The page reads the group's row, never the cache, and each save is checked against the row's revision, read with the row locked. A save that another overtook writes nothing, and the form merges the other save's values with the user's. The page never sends the key to the browser, a blank input keeps it, and the activity log records each save with the key masked.
-
-## Tenants
-
-Under a panel with tenants, `TenantStore` gives each tenant a group of its own, which starts from the struct's defaults:
+Add the page to the panel:
 
 ```rust
-#[halogen::page(policy = PublicationPolicy::view_settings, store = TenantStore<PaymentSettings, Publication>)]
-impl halogen::Page for PublicationPaymentsPage {
-    // ..
-}
+Panel::new(AdminPolicy::view_panel).plugin::<Settings>().page::<PaymentsPage>()
 ```
 
-A request under no tenant is an error, and reads and writes no group.
+If two people save at the same time, the second save doesn't overwrite the first. The form brings in the other person's changes, and asks which value to keep in a field that both changed.
 
-`Store` on a panel with tenants edits the application's group, which every tenant shares. Give its page a policy that admits the application's own staff alone, never a tenant's admin.
-
-## In your code
+## Read it in your code
 
 ```rust
 use halogen_settings::Group;
@@ -94,34 +87,46 @@ let payments = PaymentSettings::load().await?;
 let client = Gateway::new(&payments.provider, payments.api_key.expose());
 ```
 
-`load` reads the group from the cache, once a request, and the database only when the cache lacks it. A save puts the group in the cache once its transaction commits, and a read fills a missing entry without replacing one, so a read that raced a save can't bring old values back. A cache that refuses the save's entry is reported, and the save stands.
+`load` reads from the cache, at most once in a request. A save on the page updates the cache.
 
-`load_tenant(publication.id)` reads a tenant's group, and `save` and `save_tenant` write one.
+To change a group from your code, call `save` on it.
+
+## Keep a secret
+
+Use `Secret` for an API key or a password:
+
+- The page never sends it to the browser. A blank input keeps the stored one.
+- It's encrypted with your application's key, in the table and in the cache. After you change the key, `APP_PREVIOUS_KEYS` still reads it.
+- The activity log hides it.
+- Your code reads it with `expose()`.
+
+## Tenants
+
+`TenantStore` gives each tenant its own values, which start from the defaults:
+
+```rust
+#[halogen::page(policy = PublicationPolicy::view_settings, store = TenantStore<PaymentSettings, Publication>)]
+impl halogen::Page for PublicationPaymentsPage {
+    // ..
+}
+```
+
+In your code, `load_tenant(publication.id)` reads a tenant's group and `save_tenant` writes it. The page's store returns an error when the request has no tenant.
+
+`Store` keeps one set of values for the whole application, on a panel with tenants too. Open such a page only to your own staff, since a change there applies to every tenant.
 
 ## Compatibility
 
 | halogen | halogen-settings |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each Halogen release that the crate allows.
+## Help
 
-## Development
-
-The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd rust
-cargo clippy --all-targets --features database-sqlite -- -D warnings
-cargo test
-DATABASE_URL=postgres://127.0.0.1/settings cargo test
-DATABASE_URL=mysql://root@127.0.0.1/settings cargo test
-DATABASE_URL=mariadb://root@127.0.0.1/settings cargo test
-```
-
-halogen enables laravel-rust's `database` feature, which compiles only beside a driver, and leaves the driver to the application. The tests take SQLite's, PostgreSQL's and MySQL's, which serves MariaDB too, from the dev-dependencies, and a check of the crate alone takes SQLite's through the `database-sqlite` feature, as its workflows and docs.rs do.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-settings/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-settings/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+[MIT](LICENSE)

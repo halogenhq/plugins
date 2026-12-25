@@ -1,16 +1,16 @@
-# halogen-health
+# Halogen Health for Laravel Rust
 
-The application's health checks on a page of a [Halogen](https://github.com/halogenhq/halogen) panel, over Spatie's [laravel-health](https://spatie.be/docs/laravel-health-rust). Each check has a card with its last result, a table keeps the runs before it, and **Run checks** runs them again. The sidebar counts the checks that need attention, and so does a card on the home dashboard.
+See the health checks of your application in your [Halogen](https://halogenhq.dev) panel and run them again, with Spatie's [laravel-health](https://spatie.be/docs/laravel-health-rust).
 
-## Installation
+## Install
 
-The crate requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 cargo add halogen-health
 ```
 
-Say who sees the results, which name your services and may quote their errors, and who runs the checks:
+Say who may see the results and who may run the checks:
 
 ```rust
 impl halogen_health::HealthUser for User {
@@ -24,9 +24,9 @@ impl halogen_health::HealthUser for User {
 }
 ```
 
-The checks are the whole application's, whatever the panel's tenant, so answer for your own staff, never for a tenant's admin.
+The checks are about the whole application, and a result can show an error of your services. Allow only your own staff, not the admins of a tenant.
 
-Then add the plugin to the panel with your checks, in `src/admin/mod.rs`:
+Add the plugin to the panel with your checks, in `src/admin/mod.rs`:
 
 ```rust
 use halogen_health::Health;
@@ -45,46 +45,51 @@ Panel::new(AdminPolicy::view_panel).plugin_with(
 )
 ```
 
-The panel brings laravel-health's service provider, with its commands and its `health_history` table, so your application lists no provider of it. Run `laravel migrate` to create the table.
+[Spatie's documentation](https://spatie.be/docs/laravel-health-rust) lists all the checks.
 
-## Grant the checks to roles
-
-The panel lists the plugin's checks among its abilities, under the names that a roles plugin keeps its grants by. The Go module gives them the same names.
-
-| Ability | Decides | Asks |
-|---|---|---|
-| `HealthPolicy::view` | Who opens the Health page and sees the home dashboard's card | `can_view_health` |
-| `RunHealthChecks::authorize` | Who runs **Run checks** | `can_run_health_checks` |
-
-`Panel::abilities` lists `HealthPolicy::view` twice, for the panel, whose home dashboard shows the card, and for the Health page, with `RunHealthChecks::authorize` under the page. The panel's `authorize_with` hooks answer each check before `HealthUser` does, so a role that holds `HealthPolicy::view` opens the page whatever `can_view_health` says.
-
-The names are the plugin's: give a check of your own an owner other than `HealthPolicy`, since one grant would answer both.
+Run `laravel migrate`, which creates the `health_history` table. The plugin registers laravel-health, so don't add its provider yourself.
 
 ## Schedule the checks
 
-The page shows what the last run found. Schedule the runs in your application:
+The page shows what the last run found, so run the checks every minute:
 
 ```rust
 .with_schedule(|schedule, _| halogen_health::spatie_health::integration::register_schedule(schedule))
 ```
 
-This runs `health:check` each minute, with the heartbeats that the queue's and the schedule's checks read.
+This also runs the heartbeats that the queue check and the schedule check need.
 
-## Run the checks from the page
+## The Health page
 
-**Run checks** runs every check and keeps the run, as `health:check` does, and sends the same notifications. Each user runs it five times a minute at most, since each run calls every check, and a sixth run waits with a toast that says how long. A run while the checks are paused says so, and runs nothing. A run that fails, such as one whose store refuses its results, is reported to your application's error reporting, and its toast says that the checks didn't finish.
+- Each check has a card with its last result.
+- A table lists the runs of the last five days.
+- **Run checks** runs every check and sends the same notifications as a scheduled run. Each user can do it five times a minute. While the checks are paused, it runs nothing and says so.
 
-## Configuration
+The sidebar and a card on the panel's home dashboard show how many checks need attention.
 
-laravel-health reads its settings from the environment, such as `HEALTH_NOTIFICATIONS_ENABLED` and `HEALTH_TO_ADDRESS`, and its [documentation](https://spatie.be/docs/laravel-health-rust) lists them with the checks.
+## Options
 
-The table of runs reads `health_history`, the table of laravel-health's database store, which is its first store unless you configure others, and keeps five days. With stores of your own and none of them the database store, the table is empty, and the cards show what your first store holds.
+- `navigation_group("Administration")` puts the page in this sidebar group.
+- `cluster::<C>()` puts it in your cluster instead.
+- `widgets.without::<HealthSummary<User>>()` on your home dashboard removes the card.
+- laravel-health reads its own settings from the environment, such as `HEALTH_NOTIFICATIONS_ENABLED` and `HEALTH_TO_ADDRESS`.
 
-`Health::cluster::<C>()` files the page in a cluster instead of a sidebar group. A home dashboard leaves the card out with `widgets.without::<HealthSummary<User>>()`.
+If you configure laravel-health's stores yourself, keep the database store among them. Without it, the table of runs is empty. The cards show the results of your first store.
+
+## Roles
+
+If you give abilities to roles, with [Halogen Permissions](https://halogenhq.dev/plugins/permissions) or `Panel::authorize_with`, these are the plugin's:
+
+| Ability | Allows | Without roles |
+|---|---|---|
+| `HealthPolicy::view` | Opening the page and seeing the dashboard's card | `can_view_health` |
+| `RunHealthChecks::authorize` | **Run checks** | `can_run_health_checks` |
+
+Don't name a policy of your own `HealthPolicy`. One ability would answer for both.
 
 ## Languages
 
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/rust/docs/0.x/localization):
 
 ```json
 {
@@ -92,34 +97,22 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 }
 ```
 
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
 
-A check that laravel-health builds in shows its name and what it finds in the reader's language, such as **Disk space used** and **The disk is almost full (82% used).** for `UsedDiskSpaceCheck`. A check that you label shows its label. A check that you name, and a check of your own, shows the label that it registers with and what it finds in its own words.
+The names and results of laravel-health's own checks are translated too, such as **Disk space used** for `UsedDiskSpaceCheck`. A check of your own shows its label and its message as you write them.
 
 ## Compatibility
 
 | halogen | halogen-health |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each Halogen release that the crate allows. The check signs in `CheckUser`, which sees the results and runs the checks.
+## Help
 
-## Development
-
-The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd rust
-cargo clippy --all-targets --features database-sqlite -- -D warnings
-cargo test
-DATABASE_URL=postgres://127.0.0.1/health cargo test
-DATABASE_URL=mysql://root@127.0.0.1/health cargo test
-DATABASE_URL=mariadb://root@127.0.0.1/health cargo test
-```
-
-halogen enables laravel-rust's `database` feature, which compiles only beside a driver, and leaves the driver to the application. The tests take SQLite's, PostgreSQL's and MySQL's, which serves MariaDB too, from the dev-dependencies, and a check of the crate alone takes SQLite's through the `database-sqlite` feature, as its workflows and docs.rs do.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-health/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-health/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+[MIT](LICENSE)

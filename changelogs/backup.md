@@ -4,6 +4,16 @@ All notable changes to `halogen-backup` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Halogen for Laravel PHP: `composer require halogen/backup`, on Spatie's laravel-backup.
+
+### Changed
+
+- The plugin requires Halogen 0.7.
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed
@@ -29,6 +39,7 @@ All notable changes to `halogen-backup` are documented in this file. The format 
 - The catalog speaks English and Vietnamese, and `catalog_translations::<BackupText>` (`CatalogTranslations(backup.Catalog, ...)`) rewords it or adds a locale.
 - The panel lists the plugin's checks among its abilities by the same names in both languages: `BackupPolicy::view_any`, `view`, `create`, `update` and `delete`, `DownloadArchive::authorize` and `BackUpNow::authorize`.
 
-[Unreleased]: https://github.com/halogenhq/halogen-backup/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-backup/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/halogenhq/halogen-backup/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/halogenhq/halogen-backup/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-backup/releases/tag/v0.1.0

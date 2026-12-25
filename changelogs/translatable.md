@@ -4,6 +4,16 @@ All notable changes to `halogen-translatable` are documented in this file. The f
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Halogen for Laravel PHP: `composer require halogen/translatable`, on Spatie's laravel-translatable. It works for every model with `HasTranslations`.
+
+### Changed
+
+- The plugin requires Halogen 0.7.
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed
@@ -19,6 +29,7 @@ All notable changes to `halogen-translatable` are documented in this file. The f
 - The plugin brings Spatie's settings, which the environment fills, such as `TRANSLATABLE_FALLBACK_LOCALE`, so the application lists no provider of the package.
 - `Translatable::model` names each model whose `HasTranslations` columns the panel translates, and a Go model is translated by the `translatable.Model` methods that it implements.
 
-[Unreleased]: https://github.com/halogenhq/halogen-translatable/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-translatable/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/halogenhq/halogen-translatable/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/halogenhq/halogen-translatable/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-translatable/releases/tag/v0.1.0

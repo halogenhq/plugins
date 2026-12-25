@@ -1,16 +1,16 @@
-# halogen-permissions
+# Halogen Permissions for Laravel Rust
 
-Roles and permissions in a [Halogen](https://github.com/halogenhq/halogen) panel, over Spatie's [laravel-permission](https://spatie.be/docs/laravel-permission-rust). A roles page grants the abilities that the panel checks, by their names, and **Roles** on your users resource gives users roles. The [repository's README](../README.md) says what the plugin does and leaves out.
+Give roles to the users of your [Halogen](https://halogenhq.dev) panel and choose what each role may do, with Spatie's [laravel-permission](https://spatie.be/docs/laravel-permission-rust).
 
-## Installation
+## Install
 
-The crate requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5. Your panel's user is a model with an integer key and a morph alias.
 
 ```shell
 cargo add halogen-permissions
 ```
 
-Your panel's user is a model with an integer key, which Spatie's tables keep by its morph alias. Add the plugin to the panel, in `src/admin/mod.rs`:
+Add the plugin to the panel, in `src/admin/mod.rs`:
 
 ```rust
 use halogen_permissions::Permissions;
@@ -18,18 +18,24 @@ use halogen_permissions::Permissions;
 Panel::new(AdminPolicy::view_panel).plugin_with(Permissions::new().navigation_group("Staff"))
 ```
 
-The panel brings laravel-permission's service provider, with its commands and its tables, so your application lists no provider of it. Run `laravel migrate` to create the tables.
+Create the tables:
+
+```shell
+laravel migrate
+```
+
+The plugin registers laravel-permission with its commands and its tables, so don't add its provider yourself.
 
 ## Give the first super admin a role
 
-What no role holds is denied, so the panel lets nobody through anything that it names until a user holds a role. Create the super-admin role in the panel's guard, which is the panel's ID, `admin` for `Panel::new`, and give it to your first admin with Spatie's commands:
+With the plugin on, a user can do only what one of their roles allows. Nobody has a role at first, so give your first admin the `super-admin` role before you sign in:
 
 ```shell
 laravel permission:create-role super-admin admin
 laravel permission:assign-role super-admin 1 admin
 ```
 
-Or from a seeder, with Spatie's registrar:
+`1` is the user's ID and `admin` is the panel's ID. To do the same in a seeder:
 
 ```rust
 use halogen_permissions::spatie_permission::{PermissionRegistrar, Subject};
@@ -42,42 +48,59 @@ registrar
     .await?;
 ```
 
-`Permissions::super_admin("Editor-in-chief")` names another role. Only a super admin gives it or edits it, nobody renames or deletes it, and its last holder keeps it.
+A super admin holds every ability, but your policies still apply: if a policy refuses to delete a published post, a super admin can't delete it either.
 
-## Grant abilities to roles
+- Only a super admin can give the role to someone or edit it.
+- Nobody can rename or delete it, and the last user who has it keeps it.
+- `Permissions::super_admin("Editor-in-chief")` uses another name for it.
 
-The roles page, at `/admin/roles`, lists the panel's roles with how many abilities each grants and how many users hold it. A role's form has its name and its abilities, which `Panel::abilities` lists: the panel's own, then each resource's, then each page's, under their labels. The usual methods read in words, such as **Edit** for `PostPolicy::update`, an action's `authorize` reads as the action, such as **Publish post**, and every option shows its full name below it.
+## Choose what a role may do
 
-- A note beside **Abilities** says that they are what the policies may allow the role's holders, not what they will.
-- An ability that the editor's roles don't hold shows, and can't be checked.
-- A save writes what changed, and keeps the grants that the editor doesn't hold.
-- A name that the role stores and the panel doesn't check, such as one of a renamed resource, shows under **No longer checked**, where any editor of the role unchecks it.
+The Roles page is at `/admin/roles`. A role has a name and a list of the abilities that your panel checks, grouped by resource and page. For example, `PostPolicy::update` shows as **Edit**, with its full name below.
 
-The hook answers each named check before its policy: a super admin holds every ability, and the policy still decides, so a policy's state and owner rules hold for everyone. A user whose roles don't hold an ability is denied it, and the policy decides the rest. A check that you pass without `halogen::ability!`, or a closure, has no name, so no role grants it and the hook leaves it alone. The [authorization guide](https://halogenhq.dev/rust/docs/0.x/users/authorization#list-the-abilities-that-the-panel-checks) says how to name one. The panel's own access is one of them when `Panel::new` takes a named ability, and in a panel without tenants a user then enters the panel only through a role that holds it.
+A role never overrides a policy:
+
+| The user's roles | What happens |
+|---|---|
+| Don't hold the ability | The user is refused |
+| Hold the ability | Your policy decides, with its own rules on the record's owner or state |
+
+- You can check only the abilities that you hold yourself. The others stay as they are when you save.
+- A change applies from the user's next request.
+- If you rename a resource, its old abilities show under **No longer checked** in each role that has them. Uncheck them there.
+
+The checks of a resource's policy have names already. Name a check that you pass yourself with `halogen::ability!`. A function or a closure without it has no name, so roles don't affect it. See [the abilities that the panel checks](https://halogenhq.dev/rust/docs/0.x/users/authorization#list-the-abilities-that-the-panel-checks).
+
+The panel's own access is an ability too when you name it, as in `Panel::new(ability!(AdminPolicy::view_panel))`. In a panel without tenants, each user then needs a role with that ability to get in.
 
 ## Give users roles
 
-**Roles** shows on each row of the resource whose model is the panel's user, and as a bulk action. Its modal gives roles and takes others, among the roles of the panel, and needs the users policy's `update`. The editor gives and takes only the roles whose abilities they all hold, and only a super admin gives or takes the super-admin role. The list gets a **Roles** column and a **Roles** filter. Each run records who gave whom which role in the activity log.
+The resource of your panel's user model gets:
 
-## Who manages roles
+- **Roles**, an action on each row and on a selection, for users who pass the `update` of your users policy
+- a **Roles** column and a **Roles** filter
 
-The roles page's policy is `RolePolicy`, whose abilities a role grants like any other:
+You can give or take a role only if you hold each of its abilities. The activity log records who gave which role to whom.
+
+## Let others manage roles
+
+At first only a super admin can open the Roles page. To let others in, give their role these abilities:
 
 | Ability | Lets a user |
 |---|---|
-| `RolePolicy::view_any` | Open the roles page |
+| `RolePolicy::view_any` | Open the Roles page |
 | `RolePolicy::view` | View a role |
 | `RolePolicy::create` | Create a role |
-| `RolePolicy::update` | Edit a role, except the super-admin role and, under a tenant, the application's roles, which are a super admin's |
-| `RolePolicy::delete` | Delete a role whose abilities the user holds each, except the super-admin role, which nobody deletes, and, under a tenant, the application's roles |
+| `RolePolicy::update` | Edit a role, except the super-admin role |
+| `RolePolicy::delete` | Delete a role, except the super-admin role, if they hold each of its abilities |
 
-The Go module names them the same. Give a policy of your own another owner than `RolePolicy`, since one grant would answer both.
+Don't name a policy of your own `RolePolicy`. One ability would answer for both.
 
 ## Panels and tenants
 
-Each panel keeps its roles under a guard named for its ID, so two panels of one user type keep their roles apart.
+Each panel has its own roles, even when two panels share a user model.
 
-A panel with tenants keeps each tenant's roles through Spatie's teams. Set `PERMISSION_TEAMS=true` and add `Permissions::teams()`, whose roles are Spatie's `TeamRole`s:
+In a panel with tenants, each tenant has its own roles too. Set `PERMISSION_TEAMS=true` and add the plugin with `Permissions::teams()`. The tenant needs an integer key.
 
 ```rust
 Panel::new(PortalPolicy::view_portal)
@@ -85,21 +108,29 @@ Panel::new(PortalPolicy::view_portal)
     .plugin_with(Permissions::teams())
 ```
 
-A role that the roles page creates belongs to the request's tenant. A role without a team, such as the super-admin role, is the application's: it shows on every tenant's page, marked **Whole application**, and only a super admin changes it. **Roles** gives a role under the request's tenant, so a user holds it in each tenant where it was given. `permission:assign-role` takes the tenant's key as `--team-id`, and `permission:create-role` creates the super-admin role without one.
+- A role that you create on the Roles page belongs to the current tenant.
+- A user has a role only in the tenants where it was given.
+- The super-admin role belongs to no tenant. It shows in every tenant as **Whole application**, and only a super admin can change it.
+- Outside a tenant, your policies decide alone. This covers the panel's access and the page that registers a tenant.
 
-Every role is given under a tenant, so a check outside one is its policy's alone: the panel's access rule, which runs before the tenant is known, and the pages outside a tenant, such as the one that registers a tenant.
+Pass the tenant's key to give a role from the command line:
 
-The boot fails when the panel's tenants and Spatie's teams don't match: a panel with tenants and teams off, or teams on in a panel without tenants, under which Spatie gives no role. It fails too when Spatie's wildcards are on.
+```shell
+laravel permission:create-role super-admin portal
+laravel permission:assign-role super-admin 1 portal --team-id 3
+```
 
-## Configuration
+The panel doesn't start when it has tenants and teams are off, or when teams are on and it has no tenants.
 
-laravel-permission reads its settings from the environment, such as `PERMISSION_TEAMS`, `PERMISSION_EVENTS` and `PERMISSION_CACHE_STORE`, and its [documentation](https://spatie.be/docs/laravel-permission-rust) lists them. Leave `PERMISSION_WILDCARD` unset.
+## Options
 
-`Permissions::cluster::<C>()` files the roles page in a cluster instead of a sidebar group.
+- `navigation_group("Staff")` places the Roles page in your sidebar.
+- `cluster::<C>()` puts it in your cluster instead.
+- laravel-permission reads its own settings from the environment, such as `PERMISSION_EVENTS` and `PERMISSION_CACHE_STORE`. [Its documentation](https://spatie.be/docs/laravel-permission-rust) lists them.
 
 ## Languages
 
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/rust/docs/0.x/localization):
 
 ```json
 {
@@ -107,32 +138,27 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 }
 ```
 
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
+
+## Limits
+
+- Permissions that Spatie's package gives directly to a user aren't read or shown. Use a role.
+- Wildcard permissions aren't supported. The panel doesn't start with `PERMISSION_WILDCARD` on.
+- Super admins also manage the **Whole application** roles, which apply to every tenant. Give the super-admin role only to your own staff.
+- Keep at least one super admin's account: refuse its deletion in your users policy.
 
 ## Compatibility
 
 | halogen | halogen-permissions |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each Halogen release that the crate allows. The check signs in `CheckUser`.
+## Help
 
-## Development
-
-The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd rust
-cargo clippy --all-targets --features database-sqlite -- -D warnings
-cargo test
-DATABASE_URL=postgres://127.0.0.1/permissions cargo test
-DATABASE_URL=mysql://root@127.0.0.1/permissions cargo test
-DATABASE_URL=mariadb://root@127.0.0.1/permissions cargo test
-```
-
-halogen enables laravel-rust's `database` feature, which compiles only beside a driver, and leaves the driver to the application. The tests take SQLite's, PostgreSQL's and MySQL's, which serves MariaDB too, from the dev-dependencies, and a check of the crate alone takes SQLite's through the `database-sqlite` feature, as its workflows and docs.rs do.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-permissions/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-permissions/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+[MIT](LICENSE)

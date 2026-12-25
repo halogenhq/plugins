@@ -1,16 +1,16 @@
-# halogen-operations
+# Halogen Operations for Laravel Rust
 
-What an application does outside its requests, in a [Halogen](https://github.com/halogenhq/halogen) panel: how much waits on its queues, the jobs that failed for good, the batches, the runs of the workflows and the scheduled tasks. The [repository's README](https://github.com/halogenhq/halogen-operations#readme) says what each page shows, what it keeps out and where Rust and Go differ.
+See the queues, failed jobs, batches, workflows and scheduled tasks of your application in your [Halogen](https://halogenhq.dev) panel.
 
-## Installation
+## Install
 
-The crate requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 cargo add halogen-operations
 ```
 
-Say who sees the queued work and who changes it. The queue serves every tenant, so answer for your own staff:
+Say who may see the pages, and who may retry, cancel and delete:
 
 ```rust
 impl halogen_operations::OperationsUser for User {
@@ -24,9 +24,9 @@ impl halogen_operations::OperationsUser for User {
 }
 ```
 
-Managing it forgets a failed job, cancels a batch or a run, and retries a run, which does its work again. A hook of `Panel::authorize_with` answers these checks first, by [their names](https://github.com/halogenhq/halogen-operations#who-sees-it), such as `OperationsPolicy::view_any`, which a role grants.
+The pages show the work of every tenant, so allow only your own staff.
 
-Then add the plugin to the panel, in `src/admin/mod.rs`:
+Add the plugin to the panel, in `src/admin/mod.rs`:
 
 ```rust
 use halogen_operations::Operations;
@@ -34,32 +34,38 @@ use halogen_operations::Operations;
 Panel::new(AdminPolicy::view_panel).plugin::<Operations>()
 ```
 
-The pages read the tables that your application has: the failed jobs and the batches where `config.queue` keeps them, and the runs in the workflows' store.
+The plugin reads the tables that your application has already.
 
-## Settings
+## The pages
+
+| Page | What you see and do |
+|---|---|
+| Queues | How many jobs wait, are delayed and are running on each queue, and when the oldest one was queued. It refreshes every 10 seconds |
+| Failed jobs | The jobs that failed for good. Open one to see its error and the `queue:retry` command that runs it again. Delete one, or a selection |
+| Batches | Each batch's progress and failed jobs. Cancel a batch, or copy the `queue:retry-batch` command for its failed jobs |
+| Workflows | The newest 500 runs, with their steps. Retry or cancel one |
+| Schedule | Each scheduled task, with its last run, its next run and whether it's healthy. [Turn it on](#the-schedule-page) first |
+
+The sidebar shows the number of failed jobs, and of scheduled tasks that failed or are late.
+
+- A queue that can't be read has a red card. Your application's log has the error.
+- SQS gives estimated counts, and doesn't tell when the oldest job was queued. The `sync` and `discard` connections keep no jobs, so they have no card.
+- The run of a panel's own import has no **Retry** or **Cancel**. Its owner resumes it from the panel's notifications.
+
+A job's payload and a workflow's input and output never show, since they may hold a token or a customer's data. An error can quote them, so it shows only on the page of its own job or run.
+
+## Options
 
 | Setter | What it does |
 |---|---|
-| `navigation_group("Administration")` | Files the pages in your sidebar group, in place of Operations |
-| `cluster::<C>()` | Files them in your cluster |
-| `queues([("redis", "mail")])` | Counts the jobs of these queues too, each with its connection, beside the default connection's own |
+| `queues([("redis", "mail")])` | Shows these queues too, each with its connection. Without it, the page shows only the default connection's own queue |
 | `schedule_monitor(monitor)` | Adds the Schedule page |
-
-## Languages
-
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
-
-```json
-{
-    "Failed jobs": "Trabajos fallidos"
-}
-```
-
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+| `navigation_group("Administration")` | Puts the pages in this sidebar group instead of Operations |
+| `cluster::<C>()` | Puts them in your cluster |
 
 ## The Schedule page
 
-Build one monitor, give it to the plugin and register your tasks with it, as [its documentation](https://spatie.be/docs/laravel-schedule-monitor-rust) describes:
+The page uses Spatie's [schedule monitor](https://spatie.be/docs/laravel-schedule-monitor-rust), which records each run of a task. Build one monitor with the tasks to follow, give it to the plugin, and register the same tasks with it as its documentation shows:
 
 ```rust
 use halogen_operations::Operations;
@@ -73,7 +79,7 @@ pub fn monitor() -> ScheduleMonitor {
 Panel::new(AdminPolicy::view_panel).plugin_with(Operations::default().schedule_monitor(monitor()))
 ```
 
-The plugin brings the monitor's service provider, with its commands. Create its tables from a migration of your own, which takes the connection rather than a transaction, since MySQL commits a transaction at the first table it creates:
+Create the monitor's tables in a migration of your own:
 
 ```rust
 // database/migrations/2026_12_17_000000_create_schedule_monitor_tables.rs
@@ -84,32 +90,55 @@ pub async fn migrate(_connection: &Connection) -> laravel::Result<()> {
 }
 ```
 
-Run `schedule-monitor:sync` after each deploy: until then, a task is "Not synced" and the sidebar counts it.
+Run `schedule-monitor:sync` after each deploy. Until then, a task shows as "Not synced".
+
+## Roles
+
+If you give abilities to roles, with [Halogen Permissions](https://halogenhq.dev/plugins/permissions) or `Panel::authorize_with`, these are the plugin's:
+
+| Ability | Allows | Without roles |
+|---|---|---|
+| `OperationsPolicy::view_any` | Opening the pages | `can_view_operations` |
+| `OperationsPolicy::view` | Opening a job, a batch or a run, with its error | `can_view_operations` |
+| `OperationsPolicy::delete` | Deleting failed jobs | `can_manage_operations` |
+| `CancelBatch::authorize` | Cancelling a batch | `can_manage_operations` |
+| `RetryRun::authorize` | Retrying a workflow run | `can_manage_operations` |
+| `CancelRun::authorize` | Cancelling a workflow run | `can_manage_operations` |
+
+`OperationsPolicy::create` and `OperationsPolicy::update` are in the list too, but nothing uses them.
+
+If your panel has an [activity log](https://halogenhq.dev/rust/docs/0.x/resources/activity-log), it records who did each of these.
+
+## Languages
+
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/rust/docs/0.x/localization):
+
+```json
+{
+    "Failed jobs": "Trabajos fallidos"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
+
+## Limits
+
+- The panel can't put a failed job back on the queue. Run the command that it shows.
+- Failed jobs show only if your application keeps them in the database.
+- Workflow runs older than the newest 500 aren't listed. Run `laravel workflow:list` to see them.
 
 ## Compatibility
 
 | halogen | halogen-operations |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on each of these Halogen releases.
+## Help
 
-## Development
-
-The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd rust
-cargo clippy --all-targets --features database-sqlite -- -D warnings
-cargo test
-DATABASE_URL=postgres://127.0.0.1/operations cargo test
-DATABASE_URL=mysql://root@127.0.0.1/operations cargo test
-DATABASE_URL=mariadb://root@127.0.0.1/operations cargo test
-```
-
-halogen enables laravel-rust's `database` feature, which compiles only beside a driver, and leaves the driver to the application. The tests take SQLite's, PostgreSQL's and MySQL's, which serves MariaDB too, from the dev-dependencies, and a check of the crate alone takes SQLite's through the `database-sqlite` feature, as its workflows and docs.rs do.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-operations/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-operations/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+[MIT](LICENSE)

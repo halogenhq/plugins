@@ -4,6 +4,16 @@ All notable changes to `halogen-settings` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Halogen for Laravel PHP: `composer require halogen/settings`, on Spatie's laravel-settings. A page edits a settings class, and `PerTenant` gives each tenant its own values.
+
+### Changed
+
+- The plugin requires Halogen 0.7.
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed
@@ -26,6 +36,7 @@ All notable changes to `halogen-settings` are documented in this file. The forma
 - A field that the stored group lacks takes its default, in a nested struct too, so an added field needs no migration.
 - A `Secret` is stored encrypted with the application's key, in the table and in the cache, at any depth of the group.
 
-[Unreleased]: https://github.com/halogenhq/halogen-settings/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-settings/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/halogenhq/halogen-settings/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/halogenhq/halogen-settings/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-settings/releases/tag/v0.1.0

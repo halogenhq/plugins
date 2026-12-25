@@ -4,6 +4,17 @@ All notable changes to `halogen-media-library` are documented in this file. The 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Halogen for Laravel PHP: `composer require halogen/media-library`, on Spatie's laravel-medialibrary.
+
+### Changed
+
+- The plugin requires Halogen 0.7.
+- The field, the thumbnails and the crop editor follow the sizes and colors of the 0.7 panel.
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed
@@ -29,6 +40,7 @@ All notable changes to `halogen-media-library` are documented in this file. The 
 - The catalog speaks English and Vietnamese, and `catalog_translations::<MediaLibraryText>` (`CatalogTranslations(medialibrary.Catalog, ...)`) rewords it or adds a locale.
 - The panel lists the plugin's checks among its abilities by the same names in both languages: `MediaPolicy::view_any`, `view`, `create`, `update` and `delete`, `DownloadMedia::authorize`, `RenameMedia::authorize` and `RegenerateConversions::authorize`.
 
-[Unreleased]: https://github.com/halogenhq/halogen-media-library/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/halogenhq/halogen-media-library/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/halogenhq/halogen-media-library/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/halogenhq/halogen-media-library/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/halogenhq/halogen-media-library/releases/tag/v0.1.0

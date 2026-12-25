@@ -1,16 +1,16 @@
-# halogen-tags
+# Halogen Tags for Laravel Rust
 
-Spatie's tags in a [Halogen](https://github.com/halogenhq/halogen) panel, over [laravel-tags](https://github.com/spatie/laravel-tags-rust). A field writes the tags of one type of a record, a column, an entry and a filter read them, and a page of each type lists its tags. The [repository's README](https://github.com/halogenhq/halogen-tags#readme) says what it does differently from Filament's plugin, how it keeps tenants apart and where Rust and Go differ.
+Add tags to the records of your [Halogen](https://halogenhq.dev) panel, with Spatie's [laravel-tags](https://github.com/spatie/laravel-tags-rust).
 
-## Installation
+## Install
 
-The crate requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 cargo add halogen-tags
 ```
 
-A model that carries tags has a morph alias and implements laravel-tags' `HasTags`, which the crate re-exports:
+Give each model that carries tags a morph alias, and implement `HasTags` for it:
 
 ```rust
 use halogen_tags::spatie_tags::{HasTags, Tag};
@@ -26,7 +26,7 @@ impl HasTags for Meetup {
 }
 ```
 
-Say who manages the tags on their pages:
+Say who may open the Tags pages:
 
 ```rust
 impl halogen_tags::TagsUser for User {
@@ -36,23 +36,28 @@ impl halogen_tags::TagsUser for User {
 }
 ```
 
-Then add the plugin to the panel, in `src/admin/mod.rs`, with a page for each type and each model whose tags a field writes:
+Add the plugin to the panel, in `src/admin/mod.rs`:
 
 ```rust
 use halogen_tags::{TagsPage, TagsPlugin};
 
 Panel::new(AdminPolicy::view_panel).plugin_with(
     TagsPlugin::default()
-        .page(TagsPage::of_type("topic").plural_model_label("Topics"))
+        .page(TagsPage::of_type("topic").navigation_label("Topics"))
         .owner::<Meetup>(),
 )
 ```
 
-The plugin brings laravel-tags' service provider, its `tags` and `taggables` tables and an index of the tags' order, which the Tags pages sort by, and `migrate` runs them with yours. An application that has the tables already marks the migration `2026_12_17_000000_create_tags_tables` as run. The plugin reads the assignments' table from laravel-tags' `Config`, so set `TAGS_TABLE` and `TAGS_MORPH_NAME`, or the section in `with_config`, once for both.
+- `page` adds a page for one type of tags.
+- `owner` takes the tags off a record when it's deleted. Name every model that has tags.
 
-## A type of tags
+Then run `migrate`, which creates the `tags` and `taggables` tables. If your application has these tables already, mark the migration `2026_12_17_000000_create_tags_tables` as run first.
 
-`Tags` names one type of a model's tags, or the untyped ones with `Tags::untyped()`:
+To use another table or column name for the assignments, set `TAGS_TABLE` and `TAGS_MORPH_NAME`, or the tags section in `with_config`.
+
+## Use tags in a resource
+
+A tag belongs to a type, such as `topic`. Name the type once, then use it in the form, the table and the record page:
 
 ```rust
 use halogen_tags::Tags;
@@ -66,30 +71,52 @@ table.columns((topics().column("topic_names"),)).filters((topics().filter::<User
 infolist.components((topics().entry("topic_names"),))
 ```
 
-- `input(name)` is a field with every setter of a field. Its value is `[{ "id": 3, "name": "Rust" }]`, and a new tag is `{ "name": "ai" }`, which a save creates in the saving user's locale for a user whom `creates_tags_for` allows. It refuses a tag of another type, and a new tag from anyone else, at the tag's place, `topics.0`, as the user types and on save.
-- The field searches its type's tags in the reader's locale, and writes its type alone through laravel-tags' `sync_with_type`.
-- `column(name)` and `entry(name)` show the names of the type's tags as badges, read for a page's records at once.
-- A `ReplicateAction` gives the copy the source's tags, and an import column takes a cell of names separated by commas, each the type's tag of that name or slug, or a new one.
+`Tags::untyped()` uses the tags that have no type.
 
-## The filter
+| Method | What you get |
+|---|---|
+| `input(name)` | A field that searches the tags and picks them. It takes every setter of a field |
+| `column(name)` | The tags' names as badges in a list |
+| `entry(name)` | The tags' names as badges on the record page |
+| `filter::<User>(name)` | A filter that keeps the records with any of the chosen tags. `User` is your panel's user |
+| `filter_matching_all::<User>(name)` | A filter that keeps the records with all of them |
 
-`filter::<User>(name)` keeps the records with any of the chosen tags, through laravel-tags' `with_any_tags`, and `filter_matching_all::<User>(name)` those with every one of them, through `with_all_tags`. `User` is the panel's user. A filter offers the type's tags as the user types, and a tag of another type in the URL filters by nothing.
+### Who can create a tag
+
+Without `creates_tags_for`, everyone picks from the tags that exist. With it, a user who has the ability can also type a tag that doesn't exist, and the save creates it in that user's language.
+
+### What the field sends
+
+The value is a list, such as `[{ "id": 3, "name": "Rust" }]`. A tag to create has no `id`: `{ "name": "ai" }`.
+
+The field changes the tags of its own type and leaves the others alone. A tag of another type, or one that the user may not create, gets a validation error at its place, such as `topics.0`.
+
+### Copy and import
+
+- `ReplicateAction` gives the copy the same tags.
+- An import column takes names separated by commas. Each finds a tag of the type by its name or slug, or creates one if the user may.
 
 ## The Tags pages
 
-`TagsPage::of_type("topic")` lists the type's tags at `{panel}/topic-tags`, named "topic tags", with how many records carry each, in the order that laravel-tags keeps, which a drag changes. A search finds a tag by its name in the reader's locale. **Rename** names a tag in each language, and refuses a name that another tag of the type has in that language. **Delete** removes a tag, and laravel-tags' foreign key takes it off every record. The users whom `TagsUser::can_manage_tags` lets open the page, and nobody else.
+`TagsPage::of_type("topic")` is at `{panel}/topic-tags`. It lists the type's tags with the number of records that have each one. Users whom `can_manage_tags` allows can:
+
+- search the tags in their own language
+- rename a tag in each language. Two tags of a type can't share a name
+- drag the tags into another order
+- delete a tag, which takes it off every record
 
 | Setter | What it does |
 |---|---|
-| `TagsPage::untyped()` | The page of the untyped tags, at `{panel}/tags` |
-| `slug("topics")` | Serves the page at `{panel}/topics` |
-| `model_label(..)`, `plural_model_label(..)` | Names a tag and the tags, in English |
-| `navigation_group(..)`, `navigation_sort(2)` | Files the page in your sidebar group, at its place |
-| `cluster::<C>()` | Files it in your cluster instead |
+| `TagsPage::untyped()` | A page for the tags without a type, at `{panel}/tags` |
+| `slug("topics")` | Moves the page to `{panel}/topics` |
+| `model_label("topic")`, `plural_model_label("topics")` | Names a tag and the tags, in English |
+| `navigation_label("Topics")` | Names the page in your sidebar and in its heading |
+| `navigation_group(..)`, `navigation_sort(2)` | Places the page in your sidebar |
+| `cluster::<C>()` | Puts the page in your cluster |
 
 ## Tenants
 
-Under a tenant, each type is the tenant's own, stored as `topic:Publication:3` from `halogen::tenancy::id()`, and the untyped tags under `Publication:3`. `shared_type("language")` keeps one set of a type's tags for every tenant, and `shared_untyped()` the untyped ones:
+Each tenant has its own tags. To share one type between all tenants, name it with `shared_type`. For tags without a type, call `shared_untyped()`.
 
 ```rust
 TagsPlugin::default()
@@ -97,13 +124,13 @@ TagsPlugin::default()
     .shared_type("language")
 ```
 
-## A deleted owner
+The page of a shared type changes the tags of every tenant. If you add one, let `can_manage_tags` allow only your own staff.
 
-`owner::<Meetup>()` registers laravel-tags' listener of `Meetup`'s `Deleted` event, which takes a deleted meetup's tags off it. Name each model whose tags a field writes. A delete of a query bypasses it, as it does every model event.
+In the `tags` table, a tenant's type has the tenant's model and key in it, such as `topic:Publication:3`. Tags without a type are under `Publication:3`. Use these names if your own code reads a tenant's tags.
 
 ## Your own tag model
 
-An application that keeps its tags in a model of its own, as laravel-tags' custom models do, implements `TagsModel` for it beside laravel-tags' `TagModel`, with the model's own `delete`, and names it with `tag_model`. The Tags pages then list, rename, order and delete its tags:
+If your tags are in a model of your own, implement `TagsModel` for it beside laravel-tags' `TagModel`, and name it with `tag_model`. The Tags pages then work on that model.
 
 ```rust
 impl TagsModel for Label {
@@ -119,7 +146,7 @@ TagsPlugin::default()
 
 ## Languages
 
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/rust/docs/0.x/localization):
 
 ```json
 {
@@ -127,28 +154,26 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 }
 ```
 
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
+
+## Limits
+
+- Two tags can't be merged into one.
+- Two users who create the same tag at the same moment may make it twice.
+- A record deleted by a query, without its model event, keeps its rows in `taggables`.
 
 ## Compatibility
 
 | halogen | halogen-tags |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-## Development
+## Help
 
-The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd rust
-cargo clippy --all-targets --features database-sqlite -- -D warnings
-cargo test
-DATABASE_URL=postgres://127.0.0.1/tags cargo test
-```
-
-`dist`, `lang` and `resources/js` are what `ui/` builds, so change them there.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-tags/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-tags/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+[MIT](LICENSE)

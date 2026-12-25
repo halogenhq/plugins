@@ -1,18 +1,18 @@
-# halogen-media-library
+# Halogen Media Library for Laravel Rust
 
-Spatie's [laravel-medialibrary](https://github.com/spatie/laravel-medialibrary-rust) in a [Halogen](https://github.com/halogenhq/halogen) panel. A field uploads, orders, renames, crops and deletes the media of one collection of a record. Thumbnails show them on the View page and in a list. A Media page lists the media of every collection.
+Upload images and files to the records of your [Halogen](https://halogenhq.dev) panel, with Spatie's [laravel-medialibrary](https://github.com/spatie/laravel-medialibrary-rust).
 
-## Installation
+## Install
 
-The crate requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 cargo add halogen-media-library
 ```
 
-Add `--features s3` for a collection on an S3 disk.
+If your files are on S3, add `--features s3`.
 
-Say who sees the Media page and who changes the media there:
+Say who may open the Media page, and who may rename and delete files there:
 
 ```rust
 impl halogen_media_library::MediaUser for User {
@@ -26,9 +26,9 @@ impl halogen_media_library::MediaUser for User {
 }
 ```
 
-The page lists the media of every record and every tenant, so answer for the application's own staff, never for a tenant's administrators. A panel with tenants takes the plugin with `across_tenants()` alone, as [the Media page](https://github.com/halogenhq/halogen-media-library/blob/main/rust/README.md#the-media-page) says. A grant hook answers before these, as [Roles](https://github.com/halogenhq/halogen-media-library/blob/main/rust/README.md#roles) says.
+The page lists the files of every record and every tenant, so allow only your own staff.
 
-Then add the plugin to the panel, in `src/admin/mod.rs`:
+Add the plugin to the panel, in `src/admin/mod.rs`:
 
 ```rust
 use halogen_media_library::MediaLibraryPlugin;
@@ -37,15 +37,19 @@ Panel::new(AdminPolicy::view_panel)
     .plugin_with(MediaLibraryPlugin::default().navigation_group("Events"))
 ```
 
-The panel brings Spatie's service provider, with the `media` table's migration, the library and its commands, so your application lists no provider of it. Don't add `spatie_medialibrary::service_provider()` yourself as well. Run `migrate`, and a worker of the `media` queue, which makes the conversions and removes a deleted media's files:
+Run `migrate`, which creates the `media` table. Then run a worker for the `media` queue. It makes the thumbnails and removes the files of deleted media:
 
 ```shell
 laravel queue:work --queue=media
 ```
 
+The plugin registers Spatie's service provider, so don't add `spatie_medialibrary::service_provider()` yourself.
+
+Thumbnails of WebP, AVIF, SVG, PDF and video files need other programs on the worker's machine. Spatie lists them in the [requirements](https://github.com/spatie/laravel-medialibrary-rust/blob/main/docs/requirements.md).
+
 ## Define a collection
 
-A collection is Spatie's `Collection`. Its MIME types and its `single_file` or `only_keep_latest` limit are the field's rules, so they live in one place. Define it once:
+A collection says which files a record takes and which smaller versions, called conversions, to make of them:
 
 ```rust
 use spatie_medialibrary::{Collection, Conversion};
@@ -57,7 +61,9 @@ pub fn photos() -> Collection {
 }
 ```
 
-The field hands Spatie the definition whenever it writes, so Spatie checks each file against it, stores it on the collection's disk and queues its conversions. Hand Spatie's library the same definition for what runs outside the field, such as `media-library:regenerate` and the Media page's **Regenerate conversions**:
+Always name the types that you accept. A collection without them takes any file.
+
+Register the collection too, for the work done outside the form, such as **Regenerate conversions**:
 
 ```rust
 .with_services(|app| {
@@ -69,7 +75,7 @@ The field hands Spatie the definition whenever it writes, so Spatie checks each 
 
 ## Add the field
 
-`MediaUpload::related` takes the field's name, which no column of the model may have, and the collection:
+Give the field a name that isn't a column of the model, and the collection:
 
 ```rust
 use halogen_media_library::{MediaCollection, MediaUpload};
@@ -84,63 +90,30 @@ form.components((
 ))
 ```
 
-The field has every setter of a field, and the record's policy decides who changes it, as for any field.
+The field takes every setter of a field. Whoever may edit the record may change its files.
 
-| `MediaCollection` | Does |
+| `MediaCollection` | What it does |
 |---|---|
-| `new(collection)` | The collection that Spatie's `Collection` defines |
-| `preview(conversion)` | Previews each media with `conversion` once it exists, and with the original before then for an image that the browser draws |
-| `max_files(count)` | Holds at most `count` media, kept and new together, below the definition's own limit |
-| `max_size(kilobytes)` | Takes files of at most `kilobytes`, which the panel's upload route checks before Spatie's `MEDIA_MAX_FILE_SIZE` |
-| `visibility(FileVisibility)` | Serves the media at a permanent URL, or at links that expire |
-| `reorderable()` | Lets the user reorder the media |
+| `preview(conversion)` | Shows this conversion of each file. Until it's made, an image shows its original |
+| `max_files(count)` | Allows at most `count` files |
+| `max_size(kilobytes)` | Allows files of at most `kilobytes`. `MEDIA_MAX_FILE_SIZE` applies too |
+| `reorderable()` | Lets the user change the order |
 | `image_editor()` | Lets the user crop an image |
+| `visibility(FileVisibility)` | Serves the files at permanent URLs, or at links that expire |
 
-A save keeps the media that the value names, in its order, renames them, applies their crops and deletes the collection's other media. A new file goes through the panel's upload route, named as Spatie names a media, by its file's name without the extension, until the user renames it. The save hands Spatie its contents as a stream, never whole in memory. If the save rolls back, the field removes the files that it wrote.
+The collection's own `single_file` and `only_keep_latest` also limit the field.
 
-The field refuses a UUID that isn't one of the record's media of the collection, at its place, as `photos.1`: any UUID on a create, and another record's on an edit. Its check refuses it before the save writes anything, and on a precognitive request too. The save checks the record's media again, since another save may change them in between. The count is of what stays, the kept media and the new files together.
-
-A crop is the media's own manipulation of every conversion, so the original stays whole and the crop can change.
-
-The edit page's version holds each media's UUID, name and crop, in their order. It leaves out the links, which each read signs again, so only another save's change to the media makes a save from the page a conflict.
-
-## Languages
-
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
-
-```json
-{
-    "No media": "Sin archivos"
-}
-```
-
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
-
-## Previews and private files
-
-A collection on the disk named `public` is public, and one on any other disk is private, as a `FileUpload`'s files are. `visibility(..)` says otherwise.
-
-- A public media shows at its disk's URL.
-- A private media is never served at a permanent URL. Where its disk signs URLs, S3 or a local disk with a mount, each page gets a signed URL. Elsewhere, the plugin's route `/media-library/files/{media}/{conversion?}` streams it, behind a signature that only a page of a reader who may see the media hands out.
-- A link lasts thirty minutes, as a private `FileUpload`'s does.
-- A conversion shows once it exists. Before then, an image that the browser draws shows its original, and any other file shows its name.
-
-Media on another host, such as S3, needs that host in the panel's image sources:
-
-```rust
-Panel::new(AdminPolicy::view_panel)
-    .content_security_policy(Directive::ImgSrc, ["https://media.example.com"])
-```
+A save applies all the changes at once: uploads, names, order, crops and deletions. If the save fails, the uploaded files are removed. A crop changes the conversions and keeps the original, so you can crop again later.
 
 ## Show thumbnails
 
-On a View page, `MediaThumbnails::entry` shows what the field loads, for a user who sees the field:
+On the record page, use the field's name:
 
 ```rust
 infolist.components((TextEntry::new(Meetup::title), MediaThumbnails::entry("photos")))
 ```
 
-In a list, `MediaThumbnails::column` draws a record's media of a collection, which `Thumbnails` reads for a page with one query, through Spatie's `get_media_for_owners`. The column is lazy, as Halogen's related columns are, so give it the field's `visible_for`:
+In a list, name the collection. This one shows up to three thumbnails for each record:
 
 ```rust
 table.columns((
@@ -149,18 +122,46 @@ table.columns((
 ))
 ```
 
+If the field has a `visible_for`, give the column the same one.
+
+## Public and private files
+
+Files on the disk named `public` are public. Files on any other disk are private. `visibility(..)` changes this for one collection.
+
+- A public file shows at its disk's URL.
+- A private file shows at a link that expires after thirty minutes, and only people who can see the record get the link. This works on every disk, also on one that can't sign URLs.
+
+If the files are on another host, such as S3, allow the host as an image source:
+
+```rust
+Panel::new(AdminPolicy::view_panel)
+    .content_security_policy(Directive::ImgSrc, ["https://media.example.com"])
+```
+
 ## The Media page
 
-The Media page, at `/admin/media-library`, lists the media of every collection, newest first, with their owner, collection, type, size and conversions. Its filters keep one owner type, one collection or one type, each offering the values that the media have, and the search finds a media by its name or its file's name. Its actions:
+The Media page, at `/admin/media-library`, lists the files of every collection, newest first. You can search by name, and filter by the kind of record, collection and type. Each file has these actions:
 
-- **Download**, which streams the original from its disk.
-- **Rename**, which keeps the file's name.
-- **Regenerate conversions**, which a worker of the media queue runs with Spatie's `regenerate`. A user runs it three times an hour at most on a media, since the same definitions give the same conversions.
-- **Delete**, which asks for a confirmation, then deletes the row at once and queues the removal of its files.
+- **Download** the original.
+- **Rename** it. The name of the file on the disk stays the same.
+- **Regenerate conversions**, at most three times an hour for each user and file.
+- **Delete** the file.
 
-The page reads Spatie's own `media` table. An application that keeps its media in a model of its own, or in the PHP package's table, has none of them listed.
+| `MediaLibraryPlugin` | What it does |
+|---|---|
+| `navigation_group(group)` | Puts the page in this sidebar group |
+| `navigation_label(label)` | Names the page in the sidebar, "Media" by default |
+| `cluster::<C>()` | Puts the page in a cluster instead of a group |
+| `preview(conversion)` | Chooses the conversion that the page shows |
+| `across_tenants()` | Allows the page in a panel with tenants |
 
-The table keeps no tenant, so in a panel with tenants the page would show one tenant's media to another's staff. Such a panel fails to boot unless the plugin has `across_tenants()`, which a host gives a panel whose users who see the page may see every tenant's media:
+Spatie's own settings, such as `MEDIA_DISK`, `MEDIA_MAX_FILE_SIZE` and `MEDIA_QUEUE`, are in [its documentation](https://github.com/spatie/laravel-medialibrary-rust/tree/main/docs).
+
+## Tenants
+
+A record's files follow the record, so the field and the thumbnails are safe in a panel with tenants.
+
+The Media page isn't split by tenant. A panel with tenants doesn't start until you accept this with `across_tenants()`. Use it only where everyone who can open the page may see the files of every tenant:
 
 ```rust
 Panel::new(PlatformPolicy::view_panel)
@@ -168,65 +169,54 @@ Panel::new(PlatformPolicy::view_panel)
     .plugin_with(MediaLibraryPlugin::default().across_tenants())
 ```
 
-A record's field keeps to its record, whose own scope and policy decide who sees and changes its media, in a panel with tenants or without.
-
 ## Roles
 
-The panel lists the Media page's checks among its abilities, by the names that the Go module gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel::authorize_with`, answers them before `MediaUser` does:
+If you give abilities to roles, with [Halogen Permissions](https://halogenhq.dev/plugins/permissions) or `Panel::authorize_with`, these are the Media page's:
 
-| Ability | Decides | Unless a hook answers |
+| Ability | Allows | Without roles |
 |---|---|---|
-| `MediaPolicy::view_any` | Opening the Media page | `can_view_media` |
-| `MediaPolicy::view` | A media in the list | `can_view_media` |
-| `MediaPolicy::create` | Adding a media, which a record's field does, never the page | Nobody |
-| `MediaPolicy::update` | Editing a media, which the page does through **Rename** alone | Nobody |
+| `MediaPolicy::view_any` | Opening the page | `can_view_media` |
+| `MediaPolicy::view` | Seeing a file in the list | `can_view_media` |
 | `MediaPolicy::delete` | **Delete** | `can_manage_media` |
 | `DownloadMedia::authorize` | **Download** | `can_view_media` |
 | `RenameMedia::authorize` | **Rename** | `can_manage_media` |
 | `RegenerateConversions::authorize` | **Regenerate conversions** | `can_manage_media` |
 
-The field and the thumbnails check nothing of their own: a record's media follow the record's policy. A policy type of your own named `MediaPolicy` stops the boot, since one grant would cover both, so rename it.
+`MediaPolicy::create` and `MediaPolicy::update` are in the list too, but the page doesn't use them.
 
-## Settings
+Don't name a policy of your own `MediaPolicy`. The panel doesn't start with two.
 
-| `MediaLibraryPlugin` | Does |
-|---|---|
-| `navigation_group(group)` | Files the Media page under the sidebar `group` |
-| `navigation_label(label)` | Names the page's item, "Media" by default |
-| `cluster::<C>()` | Files the page in the cluster `C` instead of a group |
-| `preview(conversion)` | The conversion that previews each media of the Media page |
-| `across_tenants()` | Lets the Media page of a panel with tenants list every tenant's media |
+## Languages
 
-Spatie's own settings, such as `MEDIA_DISK`, `MEDIA_MAX_FILE_SIZE` and `MEDIA_QUEUE`, are in its [documentation](https://github.com/spatie/laravel-medialibrary-rust/tree/main/docs).
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/rust/docs/0.x/localization):
 
-The plugin's elements are served at `/vendor/media-library-panel/`, since Spatie's provider serves its own assets at `/vendor/media-library/`, and a second registration of a namespace replaces the first.
+```json
+{
+    "No media": "Sin archivos"
+}
+```
 
-## What it leaves out
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
 
-- An import of the field, which has no file to read in a cell.
-- A restore of deleted files.
-- Media Library Pro's components.
+## Limits
+
+- An import can't fill the field.
+- A deleted file can't be restored.
+- Files kept in a media model of your own, or in the table of Spatie's PHP package, don't show on the Media page.
+- The components of Media Library Pro aren't included.
 
 ## Compatibility
 
 | halogen | halogen-media-library |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-## Development
+## Help
 
-`dist` and `resources/js` are copies of what `ui` builds. The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd rust
-cargo clippy --all-targets --features database-sqlite -- -D warnings
-cargo test
-DATABASE_URL=postgres://127.0.0.1/media cargo test
-```
-
-Their meetup has a photos collection on a public disk and a scans collection on a private disk that signs no URL. They save through the panel's upload route and its write path, and use a user of their own, since a model's resource queues its actions' runs with the user.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-media-library/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-media-library/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+[MIT](LICENSE)

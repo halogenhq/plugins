@@ -1,18 +1,18 @@
-# halogen-backup
+# Halogen Backup for Laravel Rust
 
-The application's backups on a page of a [Halogen](https://github.com/halogenhq/halogen) panel, over Spatie's [laravel-backup](https://spatie.be/docs/laravel-backup-rust). Each monitored destination has a card that says what is wrong with it, and one list has the archives of all of them. **Back up now** makes a backup on the queue, and the page follows it to its end. The [repository's README](https://github.com/halogenhq/halogen-backup#readme) says what the page does and who may see it.
+See your application's backups in your [Halogen](https://halogenhq.dev) panel, download them and make one, with Spatie's [laravel-backup](https://spatie.be/docs/laravel-backup-rust).
 
-## Installation
+## Install
 
-The crate requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 cargo add halogen-backup --features database-postgres
 ```
 
-Enable the feature of your database's driver, and `s3` for a disk on S3. Install the driver's dump tool too, such as `pg_dump`, on the machine that runs the queue.
+Use the feature of your own database: `database-postgres`, `database-mysql` or `database-sqlite`. Add `s3` if you back up to S3. Install your database's dump tool, such as `pg_dump`, on the machine that runs the queue.
 
-Say who sees the backups, who makes them and deletes an archive, and who downloads one:
+Say who may see the backups, who may make and delete them, and who may download one:
 
 ```rust
 impl halogen_backup::BackupUser for User {
@@ -30,7 +30,9 @@ impl halogen_backup::BackupUser for User {
 }
 ```
 
-Then add the plugin to the panel, in `src/admin/mod.rs`. **Back up now** runs on the queue and tells who pressed it how it went in a database notification, so the panel keeps [database notifications](https://halogenhq.dev/rust/docs/0.x/panels/notifications#database):
+A backup holds the data of every tenant, so allow only the people who run the application.
+
+Add the plugin to the panel, in `src/admin/mod.rs`. It needs [database notifications](https://halogenhq.dev/rust/docs/0.x/panels/notifications#database), to tell a user how their backup went:
 
 ```rust
 use halogen_backup::Backup;
@@ -40,16 +42,11 @@ Panel::new(AdminPolicy::view_panel)
     .plugin_with(Backup::default().navigation_group("Administration"))
 ```
 
-The panel brings laravel-backup's service provider, with its commands and its settings, so your application lists no provider of it.
+The plugin registers laravel-backup, so don't add its provider yourself.
 
-## Settings
+## Choose what to back up
 
-| Setter | What it does |
-|---|---|
-| `navigation_group("Administration")` | Files the page in your sidebar group |
-| `cluster::<C>()` | Files it in your cluster instead |
-
-Name the backup, its disks and what it monitors in `with_config`. The page shows the monitored destinations, so monitor each disk that you back up to:
+Set the backup's name and its disks in `with_config`. The page shows only the disks that you monitor, so list each disk in both places:
 
 ```rust
 use halogen_backup::spatie_backup::Config;
@@ -64,21 +61,17 @@ use halogen_backup::spatie_backup::Config;
 })
 ```
 
-laravel-backup's [documentation](https://spatie.be/docs/laravel-backup-rust) has the other settings. Set `BACKUP_ARCHIVE_PASSWORD` to encrypt the archives.
+Set `BACKUP_ARCHIVE_PASSWORD` to encrypt the archives. [Spatie's documentation](https://spatie.be/docs/laravel-backup-rust) has the other settings.
 
-**Back up now** runs on the `backups` queue, where a long backup holds up no other job, so run a worker for it beside your others: `laravel queue:work --queue=backups`. The panel and the workers have to share the default cache store, such as `database` or `redis`, which keeps the reading of the disks and the locks.
+## Run the queue
 
-## Languages
+**Back up now** runs on the `backups` queue, for up to six hours. Give it a worker of its own, so a long backup doesn't hold up your other jobs:
 
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/rust/docs/0.x/localization), which come before the plugin's:
-
-```json
-{
-    "Back up now": "Hacer una copia ahora"
-}
+```shell
+laravel queue:work --queue=backups
 ```
 
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+The panel and the workers must share the default cache store, such as `database` or `redis`.
 
 ## Schedule the backups
 
@@ -90,28 +83,71 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 })
 ```
 
-With `--isolated` a scheduled backup and **Back up now** never run at once. `backup:clean` deletes the old archives, so schedule it wherever people press the button.
+With `--isolated`, a scheduled backup and **Back up now** never run at the same time. `backup:clean` deletes the old archives, so schedule it even if you make backups only from the page.
+
+## The Backups page
+
+- **A card for each destination** says if it's healthy, how old its newest archive is and how much space the archives take. If a check failed, the destination can't be reached or the last run failed, the card says so. The error itself is in your application's log.
+- **The list** has the archives of every destination, newest first. You can search by name, backup or disk.
+- **Back up now** makes a full backup, one at a time and at most five an hour for each user. The page follows it, and a notification tells the user how it went.
+- **Download** asks for the user's password first.
+- **Delete** removes an archive. The newest archive of a destination can't be deleted.
+
+The sidebar shows the number of unhealthy destinations. The page reads the disks at most once a minute.
+
+## Options
+
+| Setter | What it does |
+|---|---|
+| `navigation_group("Administration")` | Puts the page in this sidebar group |
+| `cluster::<C>()` | Puts it in your cluster instead |
+
+## Roles
+
+If you give abilities to roles, with [Halogen Permissions](https://halogenhq.dev/plugins/permissions) or `Panel::authorize_with`, these are the plugin's:
+
+| Ability | Allows | Without roles |
+|---|---|---|
+| `BackupPolicy::view_any` | Opening the page | `can_view_backups` |
+| `BackupPolicy::view` | Seeing an archive in the list | `can_view_backups` |
+| `BackupPolicy::delete` | **Delete** | `can_manage_backups` |
+| `BackUpNow::authorize` | **Back up now** | `can_manage_backups` |
+| `DownloadArchive::authorize` | **Download** | `can_download_backups` |
+
+`BackupPolicy::create` and `BackupPolicy::update` are in the list too, but nothing uses them.
+
+If your panel has an [activity log](https://halogenhq.dev/rust/docs/0.x/resources/activity-log), it records who made, downloaded and deleted a backup.
+
+## Languages
+
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/rust/docs/0.x/localization):
+
+```json
+{
+    "Back up now": "Hacer una copia ahora"
+}
+```
+
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
+
+## Limits
+
+- **Back up now** always backs up everything. A partial backup would hide that a full one is missing.
+- You can't restore a backup from the panel.
+- The panel has no button for `backup:clean`. Use the schedule.
 
 ## Compatibility
 
 | halogen | halogen-backup |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-## Development
+## Help
 
-The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd rust
-cargo clippy --all-targets --features database-sqlite -- -D warnings
-cargo test
-DATABASE_URL=postgres://127.0.0.1/backup cargo test
-```
-
-A download test serves a sparse archive of a tebibyte, and passes because the download streams it.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-backup/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-backup/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+[MIT](LICENSE)
