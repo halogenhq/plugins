@@ -16,6 +16,9 @@ crate = "halogen-health"
 [languages.go]
 module = "github.com/halogenhq/halogen-health/go"
 
+[languages.php]
+package = "halogen/health"
+
 [disclosures]
 network = false
 external_services = []

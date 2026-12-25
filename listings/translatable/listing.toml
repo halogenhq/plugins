@@ -16,6 +16,9 @@ crate = "halogen-translatable"
 [languages.go]
 module = "github.com/halogenhq/halogen-translatable/go"
 
+[languages.php]
+package = "halogen/translatable"
+
 [disclosures]
 network = false
 external_services = []

@@ -13,10 +13,13 @@ model = "free"
 [languages.rust]
 crate = "halogen-operations"
 level = "partial"
-notes = "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go retries them, until Laravel for Rust has a public retry."
+notes = "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go and PHP retry them, until Laravel for Rust has a public retry."
 
 [languages.go]
 module = "github.com/halogenhq/halogen-operations/go"
+
+[languages.php]
+package = "halogen/operations"
 
 [disclosures]
 network = false

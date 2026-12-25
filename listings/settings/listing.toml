@@ -16,6 +16,9 @@ crate = "halogen-settings"
 [languages.go]
 module = "github.com/halogenhq/halogen-settings/go"
 
+[languages.php]
+package = "halogen/settings"
+
 [disclosures]
 network = false
 external_services = []

@@ -16,6 +16,9 @@ crate = "halogen-tags"
 [languages.go]
 module = "github.com/halogenhq/halogen-tags/go"
 
+[languages.php]
+package = "halogen/tags"
+
 [disclosures]
 network = false
 external_services = []

@@ -16,6 +16,9 @@ crate = "halogen-backup"
 [languages.go]
 module = "github.com/halogenhq/halogen-backup/go"
 
+[languages.php]
+package = "halogen/backup"
+
 [disclosures]
 network = false
 external_services = []
