@@ -97,8 +97,8 @@ jobs:
 | `plugin` | The plugin's type, which implements `Default`, or in Go and PHP its constructor, which takes no argument. `halogen_link_checker::LinkChecker[halogen_link_checker::CheckUser]`, `linkchecker.New[linkchecker.CheckUser]` and `Acme\LinkChecker\LinkChecker::make[Acme\LinkChecker\CheckUser]` check it over a user type of the package's own. A theme's type or constructor. None for a kit |
 | `renderers` | The renderers that the plugin has components for, by ID and separated by commas. Every renderer without it |
 | `version` | A published version to check instead of the repository |
-| `mode` | `plugin`, the default, `theme`, `icon-set` or `kit` |
-| `engines` | The engines of a plugin or a kit, separated by commas: `sqlite,postgres,mysql,mariadb` without it |
+| `mode` | `plugin`, the default, `panel`, `theme`, `icon-set` or `kit`. In `panel`, for PHP alone, `plugin` is a static method that takes the panel and returns it |
+| `engines` | The engines of a plugin, a panel or a kit, separated by commas: `sqlite,postgres,mysql,mariadb` without it |
 | `halogen`, `laravel` | One Halogen release, and one Laravel release, to check on instead of every one |
 | `record` | The name that `checks.yml` uploads each result under. Nothing is uploaded without it |
 
@@ -108,6 +108,7 @@ jobs:
 - A crate or a module runs on the Laravel that the Halogen release requires, and on the newest patch of that minor. A Composer package runs on the least Laravel that the Halogen release allows, and on the newest of each major, in Laravel's own skeleton on PHP 8.4.
 - The repository's Composer package is installed as Packagist would archive it, without the files that `.gitattributes` leaves out with `export-ignore`.
 - A PHP application publishes the migrations of the packages that it installs, by the tags that end in `migrations`, as a host does.
+- A PHP application opens the panel's home and each page of its navigation, and fails where one answers 500.
 - The check fails when no Halogen release fits, since nothing was checked.
 - The application has a user of its own, the plugin's tables, the test kit's database notifications, which a queued action needs, and nothing else of a host. A plugin that needs more [brings it](CONTRIBUTING.md#check-a-plugin-that-needs-the-hosts-types), and each of its settings needs a default.
 

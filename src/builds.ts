@@ -47,12 +47,12 @@ export async function planBuilds(
             }
             const slug = await repositoryOf(registries, language, name, release.version);
             const workflow = slug && (await registries.repositoryFile(slug, WORKFLOW));
-            const call = workflow ? callOf(workflow, name) : undefined;
+            const call = workflow ? callOf(workflow, name, mode) : undefined;
             if (!call) {
                 report(`the repository of \`${name}\` has no ${WORKFLOW} that calls the directory's check for it`);
                 continue;
             }
-            const build = { language, package: name, ...call, version: release.version, mode };
+            const build = { language, package: name, ...call, version: release.version };
             try {
                 targetOf(build);
                 builds.push(build);
@@ -65,7 +65,12 @@ export async function planBuilds(
 }
 
 // The names of the registries never meet, so the package alone finds the job.
-export function callOf(workflow: string, name: string): { plugin: string; renderers: string } | undefined {
+// A plugin's job may ask for the mode `panel`, and any other is checked as its listing's type.
+export function callOf(
+    workflow: string,
+    name: string,
+    type: Mode,
+): { plugin: string; renderers: string; mode: Mode } | undefined {
     let jobs: unknown;
     try {
         jobs = (parse(workflow) as { jobs?: unknown } | null)?.jobs;
@@ -75,7 +80,8 @@ export function callOf(workflow: string, name: string): { plugin: string; render
     for (const job of Object.values(jobs ?? {}) as ({ uses?: unknown; with?: Record<string, unknown> } | null)[]) {
         if (typeof job?.uses === 'string' && job.uses.startsWith(CALLED) && job.with?.package === name) {
             const { plugin, renderers } = job.with;
-            return { plugin: String(plugin ?? ''), renderers: String(renderers ?? '') };
+            const mode = type === 'plugin' && job.with.mode === 'panel' ? 'panel' : type;
+            return { plugin: String(plugin ?? ''), renderers: String(renderers ?? ''), mode };
         }
     }
     return undefined;

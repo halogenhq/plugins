@@ -18,8 +18,8 @@ class {{ class }}PanelProvider extends PanelProvider
     {
         $panel = Panel::make('{{ id }}')
             ->renderer(\{{ renderer }}::class)
-            ->accessFor('open-{{ id }}')
-            ->{{ adds }};
+            ->accessFor('open-{{ id }}');
+        $panel = {{ added }};
 
         // A queued action tells its user how it ended, where the user keeps notifications.
         return method_exists(config()->string('auth.providers.users.model'), 'notifications')

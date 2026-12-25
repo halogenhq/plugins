@@ -40,8 +40,9 @@ export function databaseOf(engine: EngineId, sqlite: string): Record<string, str
 
 export type EngineId = keyof typeof ENGINES;
 
-// What a listing of each type is checked for. A theme and an icon set have no tables, so they're checked once.
-export const MODES = ['plugin', 'theme', 'icon-set', 'kit'] as const;
+// What a listing of each type is checked for. A theme and an icon set have no tables, so they're checked once. A package
+// whose application sets up the panel itself, as one of a translation driver, is a plugin's listing checked as a `panel`.
+export const MODES = ['plugin', 'panel', 'theme', 'icon-set', 'kit'] as const;
 
 export type Mode = (typeof MODES)[number];
 
@@ -118,13 +119,18 @@ export function targetOf(inputs: Inputs): Target {
     if (!(MODES as readonly string[]).includes(mode)) {
         throw new Error(`\`mode\` is one of ${MODES.join(', ')}, not ${JSON.stringify(mode)}`);
     }
+    if (mode === 'panel' && language !== 'php') {
+        throw new Error(
+            `\`mode\` is panel for a Composer package alone, and ${JSON.stringify(name)} is a ${language} one`,
+        );
+    }
     const known = Object.keys(ENGINES) as EngineId[];
     const named = engines.split(/[\s,]+/).filter((engine) => engine !== '');
     const stranger = named.find((engine) => !known.includes(engine as EngineId));
     if (stranger) {
         throw new Error(`\`engines\` names ${JSON.stringify(stranger)}, and the check runs ${known.join(', ')}`);
     }
-    const checked = mode === 'plugin' || mode === 'kit' ? (named.length > 0 ? named : known) : [];
+    const checked = mode === 'plugin' || mode === 'panel' || mode === 'kit' ? (named.length > 0 ? named : known) : [];
     if (mode === 'kit') {
         if (!PACKAGE.kit.test(name)) {
             throw new Error(

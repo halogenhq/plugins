@@ -220,6 +220,27 @@ pub mod check {
 plugin: halogen_redirects::check::Checked[halogen_redirects::check::CheckUser]
 ```
 
+A plugin that shows its page only to a user with rows of its own, such as one with a role, writes them in that method, on Laravel's `Authenticated` event.
+
+A package that has no plugin, since its application extends a class of it, has one for the check, which registers a page of that class.
+
+A package that sets what only an application may, such as the panel's `translationDriver()`, has a static method that takes the panel and returns it, and its job has `mode: panel`.
+
+```php
+final class CheckDrafts
+{
+    public static function on(Panel $panel): Panel
+    {
+        return $panel->contentLocale('en', 'English')->translationDriver(DraftsDriver::class);
+    }
+}
+```
+
+```yaml
+plugin: Acme\Drafts\CheckDrafts::on
+mode: panel
+```
+
 A plugin that asks nothing of the user leaves the brackets out, and the check signs in the test kit's `FixtureUser`.
 
 A plugin without a type parameter needs no alias, and `plugin` stays its type.
@@ -281,6 +302,27 @@ final class CheckRedirects
         return Redirects::make();
     }
 }
+```
+
+A plugin that shows its page only to a user with rows of its own, such as one with a role, writes them in that method, on Laravel's `Authenticated` event.
+
+A package that has no plugin, since its application extends a class of it, has one for the check, which registers a page of that class.
+
+A package that sets what only an application may, such as the panel's `translationDriver()`, has a static method that takes the panel and returns it, and its job has `mode: panel`.
+
+```php
+final class CheckDrafts
+{
+    public static function on(Panel $panel): Panel
+    {
+        return $panel->contentLocale('en', 'English')->translationDriver(DraftsDriver::class);
+    }
+}
+```
+
+```yaml
+plugin: Acme\Drafts\CheckDrafts::on
+mode: panel
 ```
 
 A plugin that asks nothing of the user leaves the brackets out, and the check signs in the `App\Models\User` of Laravel's skeleton, which has a row. The panel has database notifications where the user model has Laravel's `Notifiable`, so a plugin with a queued action uses it on its own. The model and the method are in the released package, outside what `export-ignore` leaves out.

@@ -63,7 +63,7 @@ function fixture(target: Target, halogen: string, laravel: string): Results {
         env.PLUGIN_DIR = output('go', ['list', '-m', '-f', '{{.Dir}}', target.name], cwd);
     } else if (target.language === 'php') {
         must('composer', ['update', '--no-interaction', '--no-progress'], cwd);
-        if (target.mode === 'plugin') {
+        if (target.mode === 'plugin' || target.mode === 'panel') {
             must('php', ['artisan', 'make:notifications-table'], cwd);
             must('php', ['artisan', 'check:publish-migrations'], cwd);
         }

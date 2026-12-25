@@ -25,7 +25,7 @@ on:
         type: string
         default: ''
       mode:
-        description: '`plugin`, `theme`, `icon-set` or `kit`.'
+        description: '`plugin`, `panel`, `theme`, `icon-set` or `kit`. In `panel`, for PHP alone, `plugin` is a static method that takes the panel and returns it, such as `Acme\Drafts\CheckDrafts::on`.'
         type: string
         default: plugin
       engines:
@@ -108,7 +108,7 @@ jobs:
     # doesn't start, and a theme or an icon set needs none.
     services:
       postgres:
-        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'postgres') && 'postgres:19' || '' }}
+        image: ${{ contains(fromJSON('["plugin", "panel", "kit"]'), inputs.mode) && contains(inputs.engines, 'postgres') && 'postgres:19' || '' }}
         env:
           POSTGRES_PASSWORD: password
           POSTGRES_DB: plugin
@@ -120,7 +120,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       mysql:
-        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'mysql') && 'mysql:9.7' || '' }}
+        image: ${{ contains(fromJSON('["plugin", "panel", "kit"]'), inputs.mode) && contains(inputs.engines, 'mysql') && 'mysql:9.7' || '' }}
         env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: plugin
@@ -132,7 +132,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
       mariadb:
-        image: ${{ (inputs.mode == 'plugin' || inputs.mode == 'kit') && contains(inputs.engines, 'mariadb') && 'mariadb:12.3' || '' }}
+        image: ${{ contains(fromJSON('["plugin", "panel", "kit"]'), inputs.mode) && contains(inputs.engines, 'mariadb') && 'mariadb:12.3' || '' }}
         env:
           MARIADB_ROOT_PASSWORD: password
           MARIADB_DATABASE: plugin

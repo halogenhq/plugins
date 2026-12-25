@@ -142,11 +142,26 @@ export function phpFixture(
             files.set(`tests/Feature/${name}ThemeTest.php`, render('php/ThemeTest', shared));
             continue;
         }
-        const adds = target.mode === 'icon-set' ? `iconSet(\\${constructor}())` : `plugins([\\${constructor}()])`;
-        files.set(`app/Providers/${name}PanelProvider.php`, render('php/PanelProvider', { ...shared, adds }));
+        const added = {
+            plugin: `$panel->plugins([\\${constructor}()])`,
+            panel: `\\${constructor}($panel)`,
+            'icon-set': `$panel->iconSet(\\${constructor}())`,
+        }[target.mode as 'plugin' | 'panel' | 'icon-set'];
+        files.set(`app/Providers/${name}PanelProvider.php`, render('php/PanelProvider', { ...shared, added }));
         providers.push(`    App\\Providers\\${name}PanelProvider::class,`);
         if (target.mode === 'icon-set') {
             files.set(`tests/Feature/${name}IconSetTest.php`, render('php/IconSetTest', shared));
+            continue;
+        }
+        files.set(
+            `tests/Feature/${name}PagesTest.php`,
+            render('php/PagesTest', {
+                ...shared,
+                // The skeleton's own user has a row, and a plugin's needs none.
+                user: user ? `new \\${user}` : '\\App\\Models\\User::factory()->create()',
+            }),
+        );
+        if (target.mode === 'panel') {
             continue;
         }
         files.set(
@@ -157,8 +172,6 @@ export function phpFixture(
                 ids: idsOf('php', target.name)
                     .map((allowed) => `'${allowed}'`)
                     .join(', '),
-                // The skeleton's own user has a row, and a plugin's needs none.
-                user: user ? `new \\${user}` : '\\App\\Models\\User::factory()->create()',
             }),
         );
     }

@@ -96,13 +96,21 @@ test('an abandoned listing is left alone, and each type is checked in its mode',
 
 test("a Go constructor over the plugin's own user type is read from the workflow", () => {
     const plugin = 'linkchecker.New[linkchecker.CheckUser]';
-    assert.equal(callOf(workflow(job('go', 'go', GO, plugin)), GO)?.plugin, plugin);
+    assert.equal(callOf(workflow(job('go', 'go', GO, plugin)), GO, 'plugin')?.plugin, plugin);
+});
+
+test("a plugin's job may ask for the panel mode, and no other", () => {
+    const asked = (mode: string) =>
+        `${workflow(job('php', 'php', PHP, 'Acme\\Drafts\\CheckDrafts::on'))}      mode: ${mode}\n`;
+    assert.equal(callOf(asked('panel'), PHP, 'plugin')?.mode, 'panel');
+    assert.equal(callOf(asked('theme'), PHP, 'plugin')?.mode, 'plugin');
+    assert.equal(callOf(asked('panel'), PHP, 'theme')?.mode, 'theme');
 });
 
 test("only a call of the directory's check for the package counts", () => {
-    assert.equal(callOf(called, 'halogen-other'), undefined);
-    assert.equal(callOf(called.replaceAll('halogenhq/plugins', 'eve/plugins'), GO), undefined);
-    assert.equal(callOf('jobs: [', GO), undefined);
-    assert.equal(callOf('', GO), undefined);
-    assert.equal(callOf('jobs:\n  a:\n  b: 1\n', GO), undefined);
+    assert.equal(callOf(called, 'halogen-other', 'plugin'), undefined);
+    assert.equal(callOf(called.replaceAll('halogenhq/plugins', 'eve/plugins'), GO, 'plugin'), undefined);
+    assert.equal(callOf('jobs: [', GO, 'plugin'), undefined);
+    assert.equal(callOf('', GO, 'plugin'), undefined);
+    assert.equal(callOf('jobs:\n  a:\n  b: 1\n', GO, 'plugin'), undefined);
 });

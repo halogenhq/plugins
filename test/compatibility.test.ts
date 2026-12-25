@@ -175,13 +175,24 @@ test("a PHP fixture is Laravel's skeleton with the package, Halogen and Laravel 
     assert.match(local.get('bootstrap/providers.php') ?? '', /^ {4}App\\Providers\\ReactPanelProvider::class,$/m);
     const conformance = local.get('tests/Feature/ReactConformanceTest.php') ?? '';
     assert.match(conformance, /\['acme-halogen-link-checker', 'link-checker'\]/);
-    assert.match(conformance, /User::factory\(\)->create\(\);/);
+    assert.match(local.get('tests/Feature/ReactPagesTest.php') ?? '', /User::factory\(\)->create\(\)\);/);
 
     const plugin = `${php.plugin}[Acme\\LinkChecker\\CheckUser]`;
     const own = phpFixture(targetOf({ ...php, plugin, version: '0.2.0' }), '0.6.0', '13.47.0', undefined, skeleton);
     assert.match(own.get('composer.json') ?? '', /"acme\/halogen-link-checker": "0\.2\.0"/);
     assert.match(own.get('.env') ?? '', /^AUTH_MODEL=Acme\\LinkChecker\\CheckUser$/m);
-    assert.match(own.get('tests/Feature/ReactConformanceTest.php') ?? '', /= new \\Acme\\LinkChecker\\CheckUser;/);
+    assert.match(own.get('tests/Feature/ReactPagesTest.php') ?? '', /actingAs\(new \\Acme\\LinkChecker\\CheckUser\);/);
+});
+
+test('a package that sets up the panel is checked by its method over the panel', () => {
+    const input = { ...php, plugin: 'Acme\\LinkChecker\\CheckPanel::on', mode: 'panel' };
+    const files = phpFixture(targetOf(input), '0.6.0', '13.47.0', '../plugin', skeleton);
+    const provider = files.get('app/Providers/ReactPanelProvider.php') ?? '';
+    assert.match(provider, /\$panel = \\Acme\\LinkChecker\\CheckPanel::on\(\$panel\);/);
+    assert.ok(files.has('tests/Feature/ReactPagesTest.php'));
+    assert.equal(files.has('tests/Feature/ReactConformanceTest.php'), false);
+    assert.equal(targetOf(input).engines.length, 4);
+    assert.throws(() => targetOf({ ...rust, mode: 'panel' }), /for a Composer package alone/);
 });
 
 test("a PHP theme's and icon set's fixtures run their own checks", () => {
@@ -336,7 +347,7 @@ test('a plugin and a kit run on the engines asked for, and a theme or an icon se
     };
     assert.deepEqual(targetOf(kit).engines.length, 4);
     assert.throws(() => targetOf({ ...rust, engines: 'oracle' }), /`engines` names "oracle"/);
-    assert.throws(() => targetOf({ ...rust, mode: 'widget' }), /`mode` is one of plugin, theme, icon-set, kit/);
+    assert.throws(() => targetOf({ ...rust, mode: 'widget' }), /`mode` is one of plugin, panel, theme, icon-set, kit/);
     assert.throws(() => targetOf({ ...kit, package: 'https://github.com/acme/x' }), /a kit's repository/);
 });
 
