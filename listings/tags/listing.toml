@@ -22,7 +22,7 @@ external_services = []
 telemetry = false
 
 [cover]
-alt = "A post's form: the Tags field holds DevOps, Go, Rust and Vận hành, beside the post's stage and category"
+alt = "A post's form: the Tags field holds DevOps, Go, Rust and Vận hành, beside the post's author and category"
 
 [[screenshots]]
 name = "topics"
