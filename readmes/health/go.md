@@ -1,25 +1,25 @@
-# halogen-health
+# Halogen Health for Laravel Go
 
-The application's health checks on a page of a [Halogen](https://github.com/halogenhq/halogen) panel, over Spatie's [laravel-health for Go](https://spatie.be/docs/laravel-health-go). Each check has a card with its last result, a table keeps the runs before it, and **Run checks** runs them again. The sidebar counts the checks that need attention, and so does a card on the home dashboard.
+See the health checks of your application in your [Halogen](https://halogenhq.dev) panel and run them again, with Spatie's [laravel-health](https://spatie.be/docs/laravel-health-go).
 
-## Installation
+## Install
 
-The module requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 go get github.com/halogenhq/halogen-health/go
 ```
 
-Say who sees the results, which name your services and may quote their errors, and who runs the checks:
+Say who may see the results and who may run the checks:
 
 ```go
 func (u User) CanViewHealth() bool      { return u.IsAdmin() }
 func (u User) CanRunHealthChecks() bool { return u.IsAdmin() }
 ```
 
-The checks are the whole application's, whatever the panel's tenant, so answer for your own staff, never for a tenant's admin.
+The checks are about the whole application, and a result can show an error of your services. Allow only your own staff, not the admins of a tenant.
 
-Then add the plugin to the panel with your checks, in `admin/panel.go`:
+Add the plugin to the panel with your checks, in `admin/panel.go`:
 
 ```go
 import (
@@ -36,24 +36,13 @@ halogen.NewPanel("admin", viewPanel).
 	}).NavigationGroup("Administration"))
 ```
 
-The panel installs laravel-health, with its commands and its `health_check_result_history_items` table, so your application doesn't list the package. Run `laravel migrate` to create the table.
+[Spatie's documentation](https://spatie.be/docs/laravel-health-go) lists all the checks.
 
-## Grant the checks to roles
-
-The panel lists the plugin's checks among its abilities, under the names that a roles plugin keeps its grants by. The Rust crate gives them the same names.
-
-| Ability | Decides | Asks |
-|---|---|---|
-| `HealthPolicy::view` | Who opens the Health page and sees the home dashboard's card | `CanViewHealth` |
-| `RunHealthChecks::authorize` | Who runs **Run checks** | `CanRunHealthChecks` |
-
-`Panel.Abilities` lists `HealthPolicy::view` twice, for the panel, whose home dashboard shows the card, and for the Health page, with `RunHealthChecks::authorize` under the page. The panel's `AuthorizeFunc` hooks answer each check before your user's methods do, so a role that holds `HealthPolicy::view` opens the page whatever `CanViewHealth` says.
-
-The names are the plugin's, and `health.New` declares `HealthPolicy::view`. Give an ability of your own an owner other than `HealthPolicy`, and the policy of a resource over a `Health` model an `Owner`, since one grant would answer both.
+Run `laravel migrate`, which creates the `health_check_result_history_items` table. The plugin installs laravel-health, so don't list that package yourself.
 
 ## Schedule the checks
 
-The page shows what the last run found. Schedule the runs in your application's `Options.Schedule`, with the heartbeats that the queue's and the schedule's checks read:
+The page shows what the last run found, so run the checks every minute. The first two commands are the heartbeats that the queue check and the schedule check need:
 
 ```go
 func Schedule(ctx context.Context, s *schedule.Schedule) {
@@ -63,21 +52,37 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 }
 ```
 
-## Run the checks from the page
+## The Health page
 
-**Run checks** runs every check and keeps the run, as `health:check` does, and sends the same notifications. Each user runs it five times a minute at most, since each run calls every check, and a sixth run waits with a toast that says how long. A run while the checks are paused says so, and runs nothing. A run that fails, such as one whose store refuses its results, is reported to your application's error reporting, and its toast says that the checks didn't finish.
+- Each check has a card with its last result.
+- A table lists the runs of the last five days.
+- **Run checks** runs every check and sends the same notifications as a scheduled run. Each user can do it five times a minute. While the checks are paused, it runs nothing and says so.
 
-## Configuration
+The sidebar and a card on the panel's home dashboard show how many checks need attention.
 
-laravel-health reads its settings from the environment, such as `HEALTH_NOTIFICATIONS_ENABLED`, and its [documentation](https://spatie.be/docs/laravel-health-go) lists them with the checks.
+## Options
 
-The table of runs reads `health_check_result_history_items`, the table of the port's database store, which keeps five days. The port keeps its results in the cache by default, which holds no history, so the plugin makes the database store its first one, as the crate's is. An application that sets `config.Stores` has an empty table of runs unless its stores include `checks.DatabaseStore("")`, and its cards show what its first store holds.
+- `NavigationGroup("Administration")` puts the page in this sidebar group.
+- `Cluster(cluster)` puts it in your cluster instead.
+- `WithoutPanelWidgets("health-summary")` on your home dashboard removes the card.
+- laravel-health reads its own settings from the environment, such as `HEALTH_NOTIFICATIONS_ENABLED`.
 
-`Cluster(cluster)` files the page in a cluster instead of a sidebar group. A home dashboard leaves the card out with `WithoutPanelWidgets("health-summary")`.
+If you set `config.Stores` yourself, include `checks.DatabaseStore("")`. Without it, the table of runs is empty. The cards show the results of your first store.
+
+## Roles
+
+If you give abilities to roles, with [Halogen Permissions](https://halogenhq.dev/plugins/permissions) or `Panel.AuthorizeFunc`, these are the plugin's:
+
+| Ability | Allows | Without roles |
+|---|---|---|
+| `HealthPolicy::view` | Opening the page and seeing the dashboard's card | `CanViewHealth` |
+| `RunHealthChecks::authorize` | **Run checks** | `CanRunHealthChecks` |
+
+Don't use `HealthPolicy` as the owner of an ability of your own. If you have a resource over a model named `Health`, give its policy another `Owner`. One ability would answer for both.
 
 ## Languages
 
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/go/docs/0.x/localization), which come before the plugin's:
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/go/docs/0.x/localization):
 
 ```json
 {
@@ -85,32 +90,22 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 }
 ```
 
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
 
-A check that laravel-health builds in, registered under the name that its README gives it, shows its name and what it finds in the reader's language, such as **Disk space used** and **The disk is almost full (82% used).** for `UsedDiskSpace`. A check with a `Label` shows its label. A check with another name, and a check of your own, shows its label and what it finds in its own words.
+The names and results of laravel-health's own checks are translated too, such as **Disk space used** for `UsedDiskSpace`. Register it under the name that [Spatie's README](https://github.com/spatie/laravel-health-go) uses, as in the sample above. A check of your own shows its label and its message as you write them.
 
 ## Compatibility
 
 | halogen | halogen-health |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on the version that `go.mod` requires. The check signs in `CheckUser`, which sees the results and runs the checks.
+## Help
 
-## Development
-
-The tests run on SQLite in memory, or on the database that `DATABASE_URL` names:
-
-```shell
-cd go
-go vet ./...
-go test ./...
-DATABASE_URL=postgres://127.0.0.1/health go test ./...
-DATABASE_URL=mysql://root@127.0.0.1/health go test ./...
-DATABASE_URL=mariadb://root@127.0.0.1/health go test ./...
-```
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-health/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-health/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](../LICENSE).
+[MIT](../LICENSE)

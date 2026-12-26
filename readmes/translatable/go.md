@@ -1,18 +1,22 @@
-# halogen-translatable
+# Halogen Translatable for Laravel Go
 
-A [Halogen](https://github.com/halogenhq/halogen) panel's translatable fields, columns and entries over Spatie's [laravel-translatable-go](https://github.com/spatie/laravel-translatable-go). Each locale's value goes through the model's own mutator, accessor and fallback, and the package's `TranslationHasBeenSetEvent` reaches your listeners.
+Edit your translated models in a [Halogen](https://halogenhq.dev) panel, with Spatie's [laravel-translatable](https://github.com/spatie/laravel-translatable-go).
 
-## Installation
+Halogen has [translatable fields](https://halogenhq.dev/go/docs/0.x/forms/translatable-fields) of its own. Use this plugin when your models already use Spatie's package. The panel then reads and writes each translation through your model, with its mutators, accessors and fallback.
 
-The module requires Halogen 0.6 on Laravel 0.5:
+## Install
+
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 go get github.com/halogenhq/halogen-translatable/go
 ```
 
-Make the model translatable as the package's README says: a `db.JSON[any]` field for each translatable attribute, and the `translatable.Model` methods, `TranslatableAttributes`, `TranslationAttribute` and `SetTranslationAttribute`, on its pointer. Set the field to a new value in `SetTranslationAttribute` rather than change its map in place, since Halogen hands the package a copy of the stored record.
+Make the model translatable as [Spatie's guide](https://github.com/spatie/laravel-translatable-go) shows: a `db.JSON[any]` field for each translated attribute, and the methods `TranslatableAttributes`, `TranslationAttribute` and `SetTranslationAttribute` on its pointer.
 
-Then name the panel's content locales and add the plugin, in `admin/panel.go`:
+In `SetTranslationAttribute`, assign a changed copy of the map to the field. Don't change the map in place, since the panel works on a copy of the record.
+
+Then name the languages of your content and add the plugin, in `admin/panel.go`:
 
 ```go
 import translatable "github.com/halogenhq/halogen-translatable/go"
@@ -23,49 +27,55 @@ halogen.NewPanel("admin", viewPanel).
 	Plugins(translatable.New[models.User]())
 ```
 
-Mark the fields, columns and entries over those fields with `Translatable`, as Halogen's [guide](https://halogenhq.dev/go/docs/0.x/forms/translatable-fields) shows. The plugin installs the package with its settings, so your application lists no package of it, and `New` takes functions that change them after the environment's. A panel that gives its own `TranslationDriver` beside the plugin fails to boot, and so does a translatable field over a column that its model's `TranslatableAttributes` leaves out.
+The plugin installs Spatie's package, so don't list it yourself.
+
+## Use it
+
+Call `Translatable` on the fields, columns and entries of those attributes. The form gets a **Content language** switcher, and [Halogen's guide](https://halogenhq.dev/go/docs/0.x/forms/translatable-fields) shows the rest, such as required languages and a filter for missing translations.
+
+The panel doesn't start if a translatable field's column isn't in `TranslatableAttributes`, or if the panel has a `TranslationDriver` of its own too.
 
 ## What a save does
 
-Halogen hands the plugin each locale that a save changes, and the plugin sets it with the package's `SetTranslation`, or removes a blank one with `ForgetTranslation`:
+- Each language that changed goes through the model's `MutateTranslation`, and your listeners get `TranslationHasBeenSetEvent`.
+- An empty value removes the translation. Spatie then sets the remaining ones again, so their events come again too.
+- A language that didn't change isn't set again.
+- A language that the panel doesn't list keeps its value.
 
-- The model's `MutateTranslation` runs on the value, and the package dispatches `TranslationHasBeenSetEvent`.
-- A locale whose value is unchanged isn't set again, so the mutator never runs twice on a value that it gave.
-- A locale that the panel doesn't list keeps its value, such as `fr` that another part of your application wrote.
-- The package removes a locale by setting the ones that stay again, so their events come again too.
+The translations are set after the resource's `BeforeCreate` or `BeforeSave`, so those hooks don't see them. The model's create events do.
 
-A create sets the locales on the new record after the resource's `BeforeCreate`, before it inserts the record, so a replaced create and the model's create events see them. An edit sets them after `BeforeSave`, on a copy of the stored record, and a replaced save receives them among its values.
+## What shows when a translation is missing
 
-## What a list shows
+A list and the record page show the value in the fallback language, with a mark that names it. The fallback language is the first of these that is set:
 
-A list, the View page and an export read each value with the package's `GetTranslation`, through the model's `AccessTranslation`. A list and the View page fall back as the package does: to the model's `TranslationFallbackLocale`, else `TRANSLATABLE_FALLBACK_LOCALE`, which defaults to `APP_FALLBACK_LOCALE`, then with `TRANSLATABLE_FALLBACK_ANY` to the first locale that the record holds. They mark a value that came from another locale with it. A model whose `UseTranslationFallback` is `false` shows no fallback. An export writes each locale's value without one. The edit form shows what the column stores, since the accessor's output saved back would go through the mutator.
+1. the model's `TranslationFallbackLocale`
+2. `TRANSLATABLE_FALLBACK_LOCALE`
+3. `APP_FALLBACK_LOCALE`
 
-A search looks in the shown locale and in the package's fallback, since it reads no record and so no model's own fallback.
+If the record has no value in that language either, `TRANSLATABLE_FALLBACK_ANY` shows the first language that has one.
 
-## Configuration
+A model whose `UseTranslationFallback` is `false` shows nothing instead.
 
-The package reads its settings from the environment: `TRANSLATABLE_FALLBACK_LOCALE`, `TRANSLATABLE_FALLBACK_ANY`, `TRANSLATABLE_ALLOW_NULL`, `TRANSLATABLE_ALLOW_EMPTY_STRING` and `APP_FALLBACK_LOCALE`, which its README describes.
+- A search looks in the shown language and in the fallback language from the environment. It doesn't use a model's own fallback.
+- An export writes each language as it is, without a fallback.
+- The edit form shows the stored text, without the model's `AccessTranslation`.
+
+## Options
+
+laravel-translatable reads its settings from the environment: `TRANSLATABLE_FALLBACK_LOCALE`, `TRANSLATABLE_FALLBACK_ANY`, `TRANSLATABLE_ALLOW_NULL`, `TRANSLATABLE_ALLOW_EMPTY_STRING` and `APP_FALLBACK_LOCALE`. To set them in code instead, pass a function to `New`.
 
 ## Compatibility
 
 | halogen | halogen-translatable |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-## Development
+## Help
 
-The tests run on SQLite in memory, or on the database that `DATABASE_URL` names:
-
-```shell
-cd go
-go vet ./...
-go test ./...
-DATABASE_URL=postgres://127.0.0.1/translatable go test ./...
-DATABASE_URL=mysql://root@127.0.0.1/translatable go test ./...
-DATABASE_URL=mariadb://root@127.0.0.1/translatable go test ./...
-```
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-translatable/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-translatable/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](../LICENSE).
+[MIT](../LICENSE)

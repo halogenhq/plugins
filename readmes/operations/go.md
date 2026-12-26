@@ -1,25 +1,25 @@
-# halogen-operations
+# Halogen Operations for Laravel Go
 
-What an application does outside its requests, in a [Halogen](https://github.com/halogenhq/halogen) panel: how much waits on its queues, the jobs that failed for good, the batches, the runs of the workflows and the scheduled tasks. The [repository's README](../README.md) says what each page shows, what it keeps out and where Rust and Go differ.
+See the queues, failed jobs, batches, workflows and scheduled tasks of your application in your [Halogen](https://halogenhq.dev) panel.
 
-## Installation
+## Install
 
-The module requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 go get github.com/halogenhq/halogen-operations/go
 ```
 
-Say who sees the queued work and who changes it. The queue serves every tenant, so answer for your own staff:
+Say who may see the pages, and who may retry, cancel and delete:
 
 ```go
 func (u User) CanViewOperations() bool   { return u.IsStaff() }
 func (u User) CanManageOperations() bool { return u.IsAdmin() }
 ```
 
-Managing it forgets a failed job, cancels a batch or a run, and retries a job, a batch's failed jobs or a run, which does its work again. A hook of `Panel.AuthorizeFunc` answers these checks first, by [their names](../README.md#who-sees-it), such as `OperationsPolicy::view_any`, which a role grants.
+The pages show the work of every tenant, so allow only your own staff.
 
-Then add the plugin to the panel, in `admin/panel.go`:
+Add the plugin to the panel, in `admin/panel.go`:
 
 ```go
 import operations "github.com/halogenhq/halogen-operations/go"
@@ -28,20 +28,64 @@ halogen.NewPanel("admin", viewPanel).
 	Plugins(operations.New[models.User]())
 ```
 
-The pages read the tables that your application has: the failed jobs and the batches where `config.Queue` keeps them, and the runs in the workflows' store.
+The plugin reads the tables that your application has already.
 
-## Settings
+## The pages
+
+| Page | What you see and do |
+|---|---|
+| Queues | How many jobs wait, are delayed and are running on each queue, and when the oldest one was queued. It refreshes every 10 seconds |
+| Failed jobs | The jobs that failed for good. Open one to see its error. Retry or delete one, or a selection |
+| Batches | Each batch's progress and failed jobs. Cancel a batch, or retry its failed jobs. A cancelled batch can't be retried |
+| Workflows | The newest 500 runs, with their steps. Retry or cancel one |
+| Schedule | Each scheduled task, with its last run, its next run and whether it's healthy. [Turn it on](#the-schedule-page) first |
+
+The sidebar shows the number of failed jobs, and of scheduled tasks that failed or are late.
+
+- A queue that can't be read has a red card. Your application's log has the error.
+- SQS gives estimated counts, and doesn't tell when the oldest job was queued. The `sync` and `discard` connections keep no jobs, so they have no card.
+- The run of a panel's own import has no **Retry** or **Cancel**. Its owner resumes it from the panel's notifications.
+
+A job's payload and a workflow's input and output never show, since they may hold a token or a customer's data. An error can quote them, so it shows only on the page of its own job or run.
+
+## Options
 
 | Setter | What it does |
 |---|---|
-| `NavigationGroup("Administration")` | Files the pages in your sidebar group, in place of Operations |
-| `Cluster(cluster)` | Files them in your cluster |
-| `Queues(operations.Queue{Connection: "redis", Name: "mail"})` | Counts the jobs of these queues too, beside the default connection's own |
+| `Queues(operations.Queue{Connection: "redis", Name: "mail"})` | Shows these queues too. Without it, the page shows only the default connection's own queue |
 | `ScheduleMonitor(configure)` | Adds the Schedule page |
+| `NavigationGroup("Administration")` | Puts the pages in this sidebar group instead of Operations |
+| `Cluster(cluster)` | Puts them in your cluster |
+
+## The Schedule page
+
+Call `ScheduleMonitor()` on the plugin. It installs Spatie's [schedule monitor](https://github.com/spatie/laravel-schedule-monitor-go), which records each run of a task, so don't list that package yourself. The page follows every named task of your `Options.Schedule`, and Halogen's own tasks.
+
+Run `laravel migrate` to create its tables, and `schedule-monitor:sync` after each deploy. Until then, a task shows as "Not synced".
+
+## Roles
+
+If you give abilities to roles, with [Halogen Permissions](https://halogenhq.dev/plugins/permissions) or `Panel.AuthorizeFunc`, these are the plugin's:
+
+| Ability | Allows | Without roles |
+|---|---|---|
+| `OperationsPolicy::view_any` | Opening the pages | `CanViewOperations` |
+| `OperationsPolicy::view` | Opening a job, a batch or a run, with its error | `CanViewOperations` |
+| `OperationsPolicy::delete` | Deleting failed jobs | `CanManageOperations` |
+| `RetryJob::authorize` | Retrying a failed job | `CanManageOperations` |
+| `RetryJobs::authorize` | Retrying a selection of them | `CanManageOperations` |
+| `RetryBatch::authorize` | Retrying a batch's failed jobs | `CanManageOperations` |
+| `CancelBatch::authorize` | Cancelling a batch | `CanManageOperations` |
+| `RetryRun::authorize` | Retrying a workflow run | `CanManageOperations` |
+| `CancelRun::authorize` | Cancelling a workflow run | `CanManageOperations` |
+
+`OperationsPolicy::create` and `OperationsPolicy::update` are in the list too, but nothing uses them.
+
+If your panel has an [activity log](https://halogenhq.dev/go/docs/0.x/resources/activity-log), it records who did each of these.
 
 ## Languages
 
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/go/docs/0.x/localization), which come before the plugin's:
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/go/docs/0.x/localization):
 
 ```json
 {
@@ -49,34 +93,24 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 }
 ```
 
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
 
-## The Schedule page
+## Limits
 
-`ScheduleMonitor()` installs [laravel-schedule-monitor-go](https://github.com/spatie/laravel-schedule-monitor-go), with its commands and its tables, so your application doesn't list the package. It follows every named task of your `Options.Schedule`, Halogen's own among them. Run `laravel migrate`, and `schedule-monitor:sync` after each deploy: until then, a task is "Not synced" and the sidebar counts it.
+- Workflow runs older than the newest 500 aren't listed. Run `laravel workflow:list` to see them.
 
 ## Compatibility
 
 | halogen | halogen-operations |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-The `compatibility` workflow runs the [plugin directory](https://github.com/halogenhq/plugins)'s check on the version that `go.mod` requires.
+## Help
 
-## Development
-
-The tests run on SQLite in memory, or on the database that `DATABASE_URL` names:
-
-```shell
-cd go
-go vet ./...
-go test ./...
-DATABASE_URL=postgres://127.0.0.1/operations go test ./...
-DATABASE_URL=mysql://root@127.0.0.1/operations go test ./...
-DATABASE_URL=mariadb://root@127.0.0.1/operations go test ./...
-```
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-operations/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-operations/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](../LICENSE).
+[MIT](../LICENSE)

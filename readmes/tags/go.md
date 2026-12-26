@@ -1,36 +1,41 @@
-# halogen-tags
+# Halogen Tags for Laravel Go
 
-Spatie's tags in a [Halogen](https://github.com/halogenhq/halogen) panel, over [laravel-tags for Go](https://github.com/spatie/laravel-tags-go). A field writes the tags of one type of a record, a column, an entry and a filter read them, and a page of each type lists its tags. The [repository's README](../README.md) says what it does differently from Filament's plugin, how it keeps tenants apart and where Rust and Go differ.
+Add tags to the records of your [Halogen](https://halogenhq.dev) panel, with Spatie's [laravel-tags](https://github.com/spatie/laravel-tags-go).
 
-## Installation
+## Install
 
-The module requires Halogen 0.6 on Laravel 0.5:
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 go get github.com/halogenhq/halogen-tags/go
 ```
 
-Say who manages the tags on their pages:
+Say who may open the Tags pages:
 
 ```go
 func (u User) CanManageTags() bool { return u.IsEditor() }
 ```
 
-Then add the plugin to the panel, in `admin/panel.go`, with a page for each type and each model whose tags a field writes:
+Add the plugin to the panel, in `admin/panel.go`:
 
 ```go
 import tags "github.com/halogenhq/halogen-tags/go"
 
 halogen.NewPanel("admin", policies.ViewPanel).Plugins(
-	tags.New[models.User]().Page(tags.NewPage("topic").PluralModelLabel("Topics")).Owner[models.Meetup](),
+	tags.New[models.User]().Page(tags.NewPage("topic").NavigationLabel("Topics")).Owner[models.Meetup](),
 )
 ```
 
-The plugin installs laravel-tags with its `tags` and `taggables` migrations, and adds an index of the tags' order, which the Tags pages sort by. `migrate` runs them with yours, so your application doesn't list the package. It reads the assignments' table and its owner columns from `TAGS_TABLE` and `TAGS_MORPH_NAME` in the process's environment, as laravel-tags does, since laravel-tags exports no configuration that the plugin could read: set them there rather than in code.
+- `Page` adds a page for one type of tags.
+- `Owner` takes the tags off a record when it's deleted. Name every model that has tags.
 
-## A type of tags
+Then run `migrate`, which creates the `tags` and `taggables` tables. The plugin installs laravel-tags, so don't add that package to your application yourself.
 
-A model keeps its tags in a field tagged `db:"-"`, and `Tags` names one type of them, or the untyped ones with `tags.Untyped`:
+To use another table or column name for the assignments, set `TAGS_TABLE` and `TAGS_MORPH_NAME` in the environment. Setting them in code doesn't reach the plugin.
+
+## Use tags in a resource
+
+A tag belongs to a type, such as `topic`. Add a field tagged `db:"-"` to your model, name the type once, then use it in the form, the table and the record page:
 
 ```go
 type Meetup struct {
@@ -45,43 +50,64 @@ table.New(topics.Column("topic_names")).Filters(topics.Filter[models.User]("topi
 entries.New(topics.Entry("topic_names"))
 ```
 
-- `Input` is a field with every setter of a field. Its value is `[{ "id": 3, "name": "Rust" }]`, and a new tag is `{ "name": "ai" }`, which a save creates in the saving user's locale for a user whom `CreatesTagsFor` allows. It refuses a tag of another type, and a new tag from anyone else, at the tag's place, `topics.0`, as the user types and on save.
-- The field searches its type's tags in the reader's locale, and writes its type alone through laravel-tags' `SyncWithType`.
-- `Column` and `Entry` show the names of the type's tags as badges, read for a page's records at once.
-- A `ReplicateAction` gives the copy the source's tags, and an import column takes a cell of names separated by commas, each the type's tag of that name or slug, or a new one.
-- The panel refuses to boot a field of a model whose key isn't an integer, which laravel-tags' `taggables` can't hold.
+`tags.Untyped` uses the tags that have no type.
 
-## The filter
+| Method | What you get |
+|---|---|
+| `Input(&m.Topics)` | A field that searches the tags and picks them. It takes every setter of a field |
+| `Column(name)` | The tags' names as badges in a list |
+| `Entry(name)` | The tags' names as badges on the record page |
+| `Filter[models.User](name)` | A filter that keeps the records with any of the chosen tags. `models.User` is your panel's user |
+| `FilterMatchingAll[models.User](name)` | A filter that keeps the records with all of them |
 
-`Filter[models.User](name)` keeps the records with any of the chosen tags, and `FilterMatchingAll[models.User](name)` those with every one of them, over the assignments that laravel-tags' `SQLPivots` selects. A filter offers the type's tags as the user types, and a tag of another type in the URL filters by nothing.
+### Who can create a tag
+
+Without `CreatesTagsFor`, everyone picks from the tags that exist. With it, a user who has the ability can also type a tag that doesn't exist, and the save creates it in that user's language.
+
+### What the field sends
+
+The value is a list, such as `[{ "id": 3, "name": "Rust" }]`. A tag to create has no `id`: `{ "name": "ai" }`.
+
+The field changes the tags of its own type and leaves the others alone. A tag of another type, or one that the user may not create, gets a validation error at its place, such as `topics.0`.
+
+### Copy and import
+
+- `ReplicateAction` gives the copy the same tags.
+- An import column takes names separated by commas. Each finds a tag of the type by its name or slug, or creates one if the user may.
 
 ## The Tags pages
 
-`tags.NewPage("topic")` lists the type's tags at `{panel}/topic-tags`, named "topic tags", with how many records carry each, in the order that laravel-tags keeps, which a drag changes. A search finds a tag by its name in the reader's locale. **Rename** names a tag in each language, and refuses a name that another tag of the type has in that language. **Delete** removes a tag, and laravel-tags' foreign key takes it off every record. The users whom `CanManageTags` lets open the page, and nobody else.
+`tags.NewPage("topic")` is at `{panel}/topic-tags`. It lists the type's tags with the number of records that have each one. Users whom `CanManageTags` allows can:
+
+- search the tags in their own language
+- rename a tag in each language. Two tags of a type can't share a name
+- drag the tags into another order
+- delete a tag, which takes it off every record
 
 | Setter | What it does |
 |---|---|
-| `tags.NewUntypedPage()` | The page of the untyped tags, at `{panel}/tags` |
-| `Slug("topics")` | Serves the page at `{panel}/topics` |
-| `ModelLabel(..)`, `PluralModelLabel(..)` | Names a tag and the tags, in English |
-| `NavigationGroup(..)`, `NavigationSort(2)` | Files the page in your sidebar group, at its place |
-| `Cluster(cluster)` | Files it in your cluster instead |
+| `tags.NewUntypedPage()` | A page for the tags without a type, at `{panel}/tags` |
+| `Slug("topics")` | Moves the page to `{panel}/topics` |
+| `ModelLabel("topic")`, `PluralModelLabel("topics")` | Names a tag and the tags, in English |
+| `NavigationLabel("Topics")` | Names the page in your sidebar and in its heading |
+| `NavigationGroup(..)`, `NavigationSort(2)` | Places the page in your sidebar |
+| `Cluster(cluster)` | Puts the page in your cluster |
 
 ## Tenants
 
-Under a tenant, each type is the tenant's own, stored as `topic:Publication:3` from `tenancy.ID`, and the untyped tags under `Publication:3`. `SharedType("language")` keeps one set of a type's tags for every tenant, and `SharedUntyped()` the untyped ones:
+Each tenant has its own tags. To share one type between all tenants, name it with `SharedType`. For tags without a type, call `SharedUntyped()`.
 
 ```go
 tags.New[models.User]().Page(tags.NewPage("topic")).SharedType("language")
 ```
 
-## A deleted owner
+The page of a shared type changes the tags of every tenant. If you add one, let `CanManageTags` allow only your own staff.
 
-`Owner[models.Meetup]()` listens to `model.Deleted[models.Meetup]` in the delete's transaction and takes the meetup's tags off it with laravel-tags' `DetachAll`. Name each model whose tags a field writes. A delete of a query bypasses it, as it does every model event.
+In the `tags` table, a tenant's type has the tenant's model and key in it, such as `topic:Publication:3`. Tags without a type are under `Publication:3`. Use these names if your own code reads a tenant's tags.
 
 ## Languages
 
-The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and your translation in your application's [language files](https://laravel.com/go/docs/0.x/localization), which come before the plugin's:
+The plugin speaks English and Vietnamese. To add a language or change a wording, put the English text and yours in your application's [language files](https://laravel.com/go/docs/0.x/localization):
 
 ```json
 {
@@ -89,28 +115,27 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 }
 ```
 
-[`lang/vi.json`](lang/vi.json) lists every text. One without a translation shows in English.
+[`lang/vi.json`](lang/vi.json) lists every text. A text without a translation shows in English.
+
+## Limits
+
+- A model needs an integer key to have tags. The panel doesn't start with any other key.
+- Two tags can't be merged into one.
+- Two users who create the same tag at the same moment may make it twice.
+- A record deleted by a query, without its model event, keeps its rows in `taggables`.
 
 ## Compatibility
 
 | halogen | halogen-tags |
 |---|---|
+| 0.7 | 0.3 |
 | 0.6 | 0.2 |
 | 0.5 | 0.1 |
 
-## Development
+## Help
 
-The tests run on SQLite, or on the database that `DATABASE_URL` names:
-
-```shell
-cd go
-go vet ./...
-go test ./...
-DATABASE_URL=postgres://127.0.0.1/tags go test ./...
-```
-
-`dist`, `lang` and `resources/js` are what `ui/` builds, so change them there.
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-tags/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-tags/blob/main/SECURITY.md).
 
 ## License
 
-Licensed under the [MIT license](../LICENSE).
+[MIT](../LICENSE)
