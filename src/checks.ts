@@ -1,6 +1,6 @@
 // The directory's own checks of its listings: what checks.yml runs each night, and how each run joins checks.json.
 import { callOf, repositoryOf } from './builds.ts';
-import { checkMatrix, type Mode, type Target } from './compatibility.ts';
+import { checkMatrix, renderersOn, targetOf, type Mode, type Target } from './compatibility.ts';
 import { LANGUAGES, packagesOf, startersOf, type Language } from './names.ts';
 import { releaseOf } from './packages.ts';
 import type { Check, Checks } from './publish.ts';
@@ -63,7 +63,8 @@ export async function planChecks(
             }
             let matrix: { halogen: string; laravel: string }[];
             try {
-                matrix = await checkMatrix(registries, language, release.halogen);
+                const { renderers } = targetOf({ language, package: name, ...call, version: release.version });
+                matrix = await checkMatrix(registries, language, release.halogen, renderers);
             } catch (error) {
                 notices.push(`${listing.id}: ${error instanceof Error ? error.message : String(error)}`);
                 continue;
@@ -147,7 +148,7 @@ export function resultOf(
             version: target.version ?? run.commit ?? '',
             halogen: run.halogen,
             laravel: run.laravel,
-            renderers: target.renderers,
+            renderers: renderersOn(target.renderers, run.halogen),
             results: run.results,
             run: run.run,
             checked_at: run.at.toISOString().replace(/\.\d+Z$/, 'Z'),

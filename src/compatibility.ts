@@ -6,6 +6,7 @@ import { idOf, LANGUAGES, type Language } from './names.ts';
 import type { PackageVersion, Registries } from './registries.ts';
 import { variable } from './report.ts';
 
+// `since` is the first Halogen release with the renderer. Every release has React.
 export const RENDERERS = {
     react: {
         rust: { crate: 'halogen-react', type: 'halogen_react::React' },
@@ -13,11 +14,29 @@ export const RENDERERS = {
         // Halogen's own package holds it.
         php: { type: 'Halogen\\React\\React' },
     },
+    vue: {
+        since: '0.7.0',
+        rust: { crate: 'halogen-vue', type: 'halogen_vue::Vue' },
+        go: { path: 'halogenhq.dev/halogen/vue', value: 'vue.New()' },
+        php: { type: 'Halogen\\Vue\\Vue' },
+    },
+    svelte: {
+        since: '0.7.0',
+        rust: { crate: 'halogen-svelte', type: 'halogen_svelte::Svelte' },
+        go: { path: 'halogenhq.dev/halogen/svelte', value: 'svelte.New()' },
+        php: { type: 'Halogen\\Svelte\\Svelte' },
+    },
 } as const;
 
 export const SKELETON = 'laravel/laravel';
 
 export type RendererId = keyof typeof RENDERERS;
+
+// The renderers that a Halogen release has. A pseudo-version of Go's is older than its first tag, which has React alone.
+export function renderersOn(renderers: readonly RendererId[], halogen: string): RendererId[] {
+    const { version } = semver.parse(halogen, {}, true);
+    return renderers.filter((id) => id === 'react' || semver.gte(version, RENDERERS[id].since));
+}
 
 // The first release whose test kit takes the plugin's value, as the Rust fixture passes it.
 const FIRST = '0.4.0';
@@ -294,14 +313,20 @@ function withNewestPatch(floor: string, versions: { version: string }[]): string
     return newest ? [floor, newest] : [floor];
 }
 
-// Each Halogen release that the check runs on, with each Laravel of it. `halogen` and `laravel` keep one of each.
+// Each Halogen release that the check runs on, with each Laravel of it. `halogen` and `laravel` keep one of each, and a
+// release with none of the plugin's renderers is left out.
 export async function checkMatrix(
     registries: Registries,
     language: Language,
     requirement: string,
+    renderers: readonly RendererId[],
     only: { halogen?: string | undefined; laravel?: string | undefined } = {},
 ): Promise<{ halogen: string; laravel: string }[]> {
-    const releases = only.halogen ? [only.halogen] : await allowedReleases(registries, language, requirement);
+    const allowed = only.halogen ? [only.halogen] : await allowedReleases(registries, language, requirement);
+    const releases = allowed.filter((halogen) => renderersOn(renderers, halogen).length > 0);
+    if (releases.length === 0) {
+        throw new Error(`Halogen ${allowed.join(', ')} has no renderer ${renderers.join(' or ')}`);
+    }
     const matrix: { halogen: string; laravel: string }[] = [];
     for (const halogen of releases) {
         const laravel = only.laravel ? [only.laravel] : await laravelReleases(registries, language, halogen);

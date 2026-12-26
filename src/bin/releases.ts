@@ -23,7 +23,7 @@ try {
     const matrix =
         target.mode === 'kit'
             ? [starterVersions(target, variable('PLUGIN_ROOT'))]
-            : await checkMatrix(registries, target.language, await requirementOf(target), only);
+            : await checkMatrix(registries, target.language, await requirementOf(target), target.renderers, only);
     console.log(
         `${target.name} is checked on ${matrix.map(({ halogen, laravel }) => `Halogen ${halogen} and Laravel ${laravel}`).join(', ')}.`,
     );
