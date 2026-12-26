@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 
 import semver from 'semver';
 
-import { goParts, LARAVEL, phpParts, RENDERERS, rustParts, type Target } from './compatibility.ts';
+import { goParts, LARAVEL, phpParts, RENDERERS, renderersOn, rustParts, type Target } from './compatibility.ts';
 import { idsOf } from './names.ts';
 import { HALOGEN } from './packages.ts';
 
@@ -11,6 +11,7 @@ export type Fixture = Map<string, string>;
 
 // `laravel` is one release, which Halogen's requirement allows.
 export function rustFixture(target: Target, halogen: string, laravel: string, directory: string | undefined): Fixture {
+    const renderers = renderersOn(target.renderers, halogen);
     const drivers = target.mode === 'plugin' ? ['sqlite', 'postgres', 'mysql'] : ['sqlite'];
     const files: Fixture = new Map([
         ['lib.rs', ''],
@@ -20,14 +21,14 @@ export function rustFixture(target: Target, halogen: string, laravel: string, di
                 halogen,
                 laravel,
                 drivers: drivers.map((driver) => `"database-${driver}"`).join(', '),
-                renderers: target.renderers.map((id) => `${RENDERERS[id].rust.crate} = "=${halogen}"`).join('\n'),
+                renderers: renderers.map((id) => `${RENDERERS[id].rust.crate} = "=${halogen}"`).join('\n'),
                 package: target.name,
                 source: directory ? `{ path = ${JSON.stringify(directory)} }` : `"=${target.version}"`,
             }),
         ],
     ]);
     const { type: plugin, user } = rustParts(target.plugin);
-    for (const id of target.renderers) {
+    for (const id of renderers) {
         const { type: renderer } = RENDERERS[id].rust;
         if (target.mode === 'theme') {
             files.set(`tests/${id}.rs`, render('rust/theme.rs', { plugin, renderer }));
@@ -54,6 +55,7 @@ export function rustFixture(target: Target, halogen: string, laravel: string, di
 
 export function goFixture(target: Target, halogen: string, laravel: string, directory: string | undefined): Fixture {
     const { constructor, user } = goParts(target.plugin);
+    const renderers = renderersOn(target.renderers, halogen);
     const major = /\/v(\d+)$/.exec(target.name)?.[1] ?? '0';
     const files: Fixture = new Map([
         [
@@ -69,7 +71,7 @@ export function goFixture(target: Target, halogen: string, laravel: string, dire
         ],
     ]);
     const notifications = hasFixtureNotifications('go', halogen);
-    for (const id of target.renderers) {
+    for (const id of renderers) {
         const { path, value } = RENDERERS[id].go;
         const shared = { renderer_import: path, renderer: value, package: target.name, constructor };
         if (target.mode === 'theme') {
@@ -105,6 +107,7 @@ export function phpFixture(
     skeleton: Record<string, Record<string, unknown>>,
 ): Fixture {
     const { constructor, user } = phpParts(target.plugin);
+    const renderers = renderersOn(target.renderers, halogen);
     const manifest = {
         ...skeleton,
         // A copy keeps the files that Packagist's archive has, without those of `export-ignore`.
@@ -134,7 +137,7 @@ export function phpFixture(
         ['routes/console.php', render('php/console', {})],
     ]);
     const providers: string[] = [];
-    for (const id of target.renderers) {
+    for (const id of renderers) {
         const { type: renderer } = RENDERERS[id].php;
         const name = id.charAt(0).toUpperCase() + id.slice(1);
         const shared = { class: name, id, renderer, constructor };

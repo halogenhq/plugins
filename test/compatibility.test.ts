@@ -8,6 +8,7 @@ import {
     databaseOf,
     declaredReleases,
     laravelReleases,
+    renderersOn,
     targetOf,
     skeletonOf,
     type Inputs,
@@ -57,7 +58,7 @@ test("the stubs' inputs are read, and no renderer means every one", () => {
         name: 'halogen-link-checker',
         id: 'link-checker',
         plugin: 'halogen_link_checker::LinkChecker',
-        renderers: ['react'],
+        renderers: ['react', 'vue', 'svelte'],
         version: undefined,
         mode: 'plugin',
         engines: ['sqlite', 'postgres', 'mysql', 'mariadb'],
@@ -80,7 +81,7 @@ test("an input that isn't a name is refused before it reaches a fixture", () => 
         { plugin: 'LinkChecker' },
         { version: '*' },
         { version: '1.0.0"' },
-        { renderers: 'vue' },
+        { renderers: 'solid' },
     ];
     for (const inputs of refused) {
         assert.throws(() => targetOf({ ...rust, ...inputs }), /^Error: `/, JSON.stringify(inputs));
@@ -333,6 +334,40 @@ test("a fixture's panel shows the test kit's notifications on a Halogen that has
     }
 });
 
+test('a fixture has each renderer of its Halogen release', () => {
+    const tests = (files: Map<string, string>) => [...files.keys()].filter((path) => /test/i.test(path));
+    const crate = rustFixture(targetOf(rust), '0.7.0', '0.5.0', '../plugin/rust');
+    assert.match(crate.get('Cargo.toml') ?? '', /^halogen-vue = "=0\.7\.0"\nhalogen-svelte = "=0\.7\.0"$/m);
+    assert.deepEqual(tests(crate), ['tests/react.rs', 'tests/vue.rs', 'tests/svelte.rs']);
+    assert.match(crate.get('tests/vue.rs') ?? '', /^type Renderer = halogen_vue::Vue;$/m);
+    assert.match(crate.get('tests/svelte.rs') ?? '', /^type Renderer = halogen_svelte::Svelte;$/m);
+    assert.deepEqual(tests(rustFixture(targetOf(rust), '0.6.3', '0.4.0', '../plugin/rust')), ['tests/react.rs']);
+
+    const named = targetOf({ ...go, renderers: 'svelte, vue' });
+    const module = goFixture(named, 'v0.7.0', 'v0.5.0', '../plugin/go');
+    assert.deepEqual(tests(module), ['vue/conformance_test.go', 'svelte/conformance_test.go']);
+    assert.match(module.get('vue/conformance_test.go') ?? '', /^\t"halogenhq\.dev\/halogen\/vue"$/m);
+    assert.match(module.get('svelte/conformance_test.go') ?? '', /Renderer\(svelte\.New\(\)\)/);
+
+    const composer = phpFixture(targetOf({ ...php, renderers: 'vue' }), '0.7.0', '13.49.0', '../plugin', skeleton);
+    assert.match(composer.get('app/Providers/VuePanelProvider.php') ?? '', /->renderer\(\\Halogen\\Vue\\Vue::class\)/);
+    assert.ok(composer.has('tests/Feature/VueConformanceTest.php'));
+});
+
+test("a release without the plugin's renderer isn't checked, and none at all is a failure", async () => {
+    const line = (vers: string) =>
+        JSON.stringify({ vers, yanked: false, deps: [{ name: 'laravel-rust', req: '^0.5.0', kind: 'normal' }] });
+    const crates = registriesOf({
+        [HALOGEN]: ok([line('0.6.3'), line('0.7.0')].join('\n')),
+        'https://index.crates.io/la/ra/laravel-rust': ok(line('0.5.0')),
+    });
+    const releases = async (requirement: string) =>
+        (await checkMatrix(crates, 'rust', requirement, ['vue'])).map(({ halogen }) => halogen);
+    assert.deepEqual(await releases('>=0.6, <0.8'), ['0.7.0']);
+    await assert.rejects(releases('^0.6.0'), /Halogen 0\.6\.3 has no renderer vue/);
+    assert.deepEqual(renderersOn(['react', 'vue'], 'v0.0.0-20261216131028-d7c7015dcf88'), ['react']);
+});
+
 test('a plugin and a kit run on the engines asked for, and a theme or an icon set on none', () => {
     assert.deepEqual(targetOf({ ...rust, engines: 'postgres, mariadb' }).engines, ['postgres', 'mariadb']);
     assert.deepEqual(targetOf({ ...rust, mode: 'theme', engines: 'postgres' }).engines, []);
@@ -404,13 +439,13 @@ test("each Halogen release runs on the Laravel it requires and that minor's newe
             [line('0.4.0'), line('0.4.1'), line('0.4.2'), line('0.4.3', [], true), line('0.5.0')].join('\n'),
         ),
     });
-    assert.deepEqual(await checkMatrix(crates, 'rust', '^0.4.0'), [
+    assert.deepEqual(await checkMatrix(crates, 'rust', '^0.4.0', ['react']), [
         { halogen: '0.4.0', laravel: '0.4.0' },
         { halogen: '0.4.0', laravel: '0.4.2' },
         { halogen: '0.4.1', laravel: '0.4.1' },
         { halogen: '0.4.1', laravel: '0.4.2' },
     ]);
-    assert.deepEqual(await checkMatrix(crates, 'rust', '^0.4.0', { halogen: '0.4.1', laravel: '0.4.1' }), [
+    assert.deepEqual(await checkMatrix(crates, 'rust', '^0.4.0', ['react'], { halogen: '0.4.1', laravel: '0.4.1' }), [
         { halogen: '0.4.1', laravel: '0.4.1' },
     ]);
 
