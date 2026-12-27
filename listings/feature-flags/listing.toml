@@ -1,0 +1,40 @@
+id = "feature-flags"
+type = "plugin"
+name = "Feature flags"
+description = "The application's feature flags: who each one is on for, and buttons that turn it on or off for a user or a team."
+categories = ["operations"]
+repository = "https://github.com/halogenhq/halogen-feature-flags"
+docs = "https://github.com/halogenhq/halogen-feature-flags#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-feature-flags"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-feature-flags/go"
+
+[languages.php]
+package = "halogen/feature-flags"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The page of the new-editor flag: on for 4 and off for 10, with the button Turn on for and a list of the people it is stored for"
+
+[[screenshots]]
+name = "flag"
+viewport = "desktop"
+alt = "The page of the new-editor flag: its state, on for 4 and off for 10, above the stored values, each person with On or Off and when it changed"
+caption = "The page of one flag"
+
+[[screenshots]]
+name = "flags"
+viewport = "desktop"
+alt = "The Feature flags page: seven flags, each with who it is for, its state and how many it is on and off for"
+caption = "The list of flags"
