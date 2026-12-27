@@ -317,6 +317,16 @@ test("a plugin that needs the host's types is checked over its own", () => {
     assert.match(module, /Plugins\(checked\.NewCheck\[user\]\(\)\)/);
 });
 
+test("a crate's fixture turns the contract's checks on before 0.8.0, which has no feature for them", () => {
+    const manifest = (halogen: string) =>
+        rustFixture(targetOf(rust), halogen, '0.7.0', '../plugin/rust').get('Cargo.toml') ?? '';
+    assert.match(
+        manifest('0.7.0'),
+        /^halogen = \{ version = "=0\.7\.0", default-features = false, features = \["contract-checks"\] \}$/m,
+    );
+    assert.match(manifest('0.8.0'), /^halogen = \{ version = "=0\.8\.0", default-features = false \}$/m);
+});
+
 test("a fixture's panel shows the test kit's notifications on a Halogen that has them", () => {
     const rustTest = (halogen: string) =>
         rustFixture(targetOf(rust), halogen, halogen, '../plugin/rust').get('tests/react.rs') ?? '';

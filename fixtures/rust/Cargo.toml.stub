@@ -12,7 +12,7 @@ path = "lib.rs"
 
 # The features of a generated plugin's own tests, with the drivers of the engines that the check runs on.
 [dev-dependencies]
-halogen = { version = "={{ halogen }}", default-features = false, features = ["contract-checks"] }
+halogen = { version = "={{ halogen }}", default-features = false{{ features }} }
 laravel-rust = { version = "={{ laravel }}", default-features = false, features = [{{ drivers }}] }
 {{ renderers }}
 {{ package }} = {{ source }}
