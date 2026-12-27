@@ -4,7 +4,7 @@ See the queues, failed jobs, batches, workflows and scheduled tasks of your appl
 
 ## Install
 
-You need Halogen 0.7 on Laravel 0.5.
+You need Halogen at the same version.
 
 ```shell
 go get github.com/halogenhq/halogen-operations/go
@@ -101,6 +101,8 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 
 ## Compatibility
 
+The plugin has the version of the Halogen that it needs. Its first releases have their own:
+
 | halogen | halogen-operations |
 |---|---|
 | 0.7 | 0.3 |
@@ -109,7 +111,7 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-operations/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-operations/blob/main/SECURITY.md).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
 
 ## License
 
