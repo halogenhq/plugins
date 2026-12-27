@@ -19,6 +19,8 @@ export function rustFixture(target: Target, halogen: string, laravel: string, di
             'Cargo.toml',
             render('rust/Cargo.toml', {
                 halogen,
+                // The test kit checks the contract without a feature from 0.8.0 on.
+                features: semver.lt(halogen, '0.8.0') ? ', features = ["contract-checks"]' : '',
                 laravel,
                 drivers: drivers.map((driver) => `"database-${driver}"`).join(', '),
                 renderers: renderers.map((id) => `${RENDERERS[id].rust.crate} = "=${halogen}"`).join('\n'),
