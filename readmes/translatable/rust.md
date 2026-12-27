@@ -6,7 +6,7 @@ Halogen has [translatable fields](https://halogenhq.dev/rust/docs/0.x/forms/tran
 
 ## Install
 
-You need Halogen 0.7 on Laravel 0.5.
+You need Halogen at the same version.
 
 ```shell
 cargo add halogen-translatable
@@ -64,6 +64,8 @@ laravel-translatable reads its settings from the environment: `TRANSLATABLE_FALL
 
 ## Compatibility
 
+The plugin has the version of the Halogen that it needs. Its first releases have their own:
+
 | halogen | halogen-translatable |
 |---|---|
 | 0.7 | 0.3 |
@@ -72,7 +74,7 @@ laravel-translatable reads its settings from the environment: `TRANSLATABLE_FALL
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-translatable/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-translatable/blob/main/SECURITY.md).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
 
 ## License
 

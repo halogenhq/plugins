@@ -4,7 +4,7 @@ Upload images and files to the records of your [Halogen](https://halogenhq.dev) 
 
 ## Install
 
-You need Halogen 0.7 on Laravel 0.5, and ImageMagick 7 on the machine that runs your queue.
+You need Halogen at the same version, and ImageMagick 7 on the machine that runs your queue.
 
 ```shell
 go get github.com/halogenhq/halogen-media-library/go
@@ -141,7 +141,7 @@ halogen.NewPanel("admin", policies.ViewPanel).
 
 ## The Media page
 
-The Media page, at `/admin/media-library`, lists the files of every collection, newest first. You can search by name, and filter by the kind of record, collection and type. Each file has these actions:
+The Media page, at `/admin/media-library`, lists the files of every collection, newest first. Each one shows the title of its record, with a link, to a user who may open that record. You can search by name, and filter by the kind of record, collection and type. Each file has these actions:
 
 - **Download** the original.
 - **Rename** it. The name of the file on the disk stays the same.
@@ -209,6 +209,8 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 
 ## Compatibility
 
+The plugin has the version of the Halogen that it needs. Its first releases have their own:
+
 | halogen | halogen-media-library |
 |---|---|
 | 0.7 | 0.3 |
@@ -217,7 +219,7 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-media-library/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-media-library/blob/main/SECURITY.md).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
 
 ## License
 

@@ -4,7 +4,7 @@ See the queues, failed jobs, batches, workflows and scheduled tasks of your appl
 
 ## Install
 
-You need Halogen 0.7 on Laravel 0.5.
+You need Halogen at the same version.
 
 ```shell
 cargo add halogen-operations
@@ -41,7 +41,7 @@ The plugin reads the tables that your application has already.
 | Page | What you see and do |
 |---|---|
 | Queues | How many jobs wait, are delayed and are running on each queue, and when the oldest one was queued. It refreshes every 10 seconds |
-| Failed jobs | The jobs that failed for good. Open one to see its error and the `queue:retry` command that runs it again. Delete one, or a selection |
+| Failed jobs | The jobs that failed for good. Open one to see its error. Retry or delete one, or a selection |
 | Batches | Each batch's progress and failed jobs. Cancel a batch, or copy the `queue:retry-batch` command for its failed jobs |
 | Workflows | The newest 500 runs, with their steps. Retry or cancel one |
 | Schedule | Each scheduled task, with its last run, its next run and whether it's healthy. [Turn it on](#the-schedule-page) first |
@@ -101,6 +101,8 @@ If you give abilities to roles, with [Halogen Permissions](https://halogenhq.dev
 | `OperationsPolicy::view_any` | Opening the pages | `can_view_operations` |
 | `OperationsPolicy::view` | Opening a job, a batch or a run, with its error | `can_view_operations` |
 | `OperationsPolicy::delete` | Deleting failed jobs | `can_manage_operations` |
+| `RetryJob::authorize` | Retrying a failed job | `can_manage_operations` |
+| `RetryJobs::authorize` | Retrying a selection of them | `can_manage_operations` |
 | `CancelBatch::authorize` | Cancelling a batch | `can_manage_operations` |
 | `RetryRun::authorize` | Retrying a workflow run | `can_manage_operations` |
 | `CancelRun::authorize` | Cancelling a workflow run | `can_manage_operations` |
@@ -129,6 +131,8 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 
 ## Compatibility
 
+The plugin has the version of the Halogen that it needs. Its first releases have their own:
+
 | halogen | halogen-operations |
 |---|---|
 | 0.7 | 0.3 |
@@ -137,7 +141,7 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-operations/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-operations/blob/main/SECURITY.md).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
 
 ## License
 

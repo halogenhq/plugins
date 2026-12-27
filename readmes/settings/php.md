@@ -4,7 +4,7 @@ Edit your application's settings on a page of your [Halogen](https://halogenhq.d
 
 ## Install
 
-You need Halogen 0.7 on Laravel 13.
+You need Halogen at the same version.
 
 ```shell
 composer require halogen/settings
@@ -141,13 +141,15 @@ The plugin has one text of its own, the error of a locked property, in English a
 
 ## Compatibility
 
+The plugin has the version of the Halogen that it needs. Its first releases have their own:
+
 | halogen/halogen | halogen/settings |
 |---|---|
 | 0.7 | 0.3 |
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-settings/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-settings/blob/main/SECURITY.md).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
 
 ## License
 

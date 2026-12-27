@@ -4,7 +4,7 @@ Upload images and files to the records of your [Halogen](https://halogenhq.dev) 
 
 ## Install
 
-You need Halogen 0.7 on Laravel 13.
+You need Halogen at the same version.
 
 ```shell
 composer require halogen/media-library
@@ -126,7 +126,7 @@ Spatie's `Media` model puts the permanent `original_url` in its JSON. The panel 
 
 ## The Media page
 
-The Media page, at `/admin/media-library`, lists the files of every collection, newest first. You can search by name, and filter by the kind of record, collection and type.
+The Media page, at `/admin/media-library`, lists the files of every collection, newest first. Each one shows the title of its record, with a link, to a user who may open that record. You can search by name, and filter by the kind of record, collection and type.
 
 | Action | Your policy's method |
 |---|---|
@@ -138,7 +138,7 @@ The Media page, at `/admin/media-library`, lists the files of every collection, 
 | `MediaLibrary` | What it does |
 |---|---|
 | `navigationGroup('Content')` | Puts the page in this sidebar group |
-| `navigationLabel('Files')` | Names the page in the sidebar, "Media" by default |
+| `navigationLabel('Files')` | Names the page in the sidebar, "Media" by default. Your `lang` files translate it |
 | `cluster(ContentCluster::class)` | Puts the page in a cluster instead of a group |
 | `preview('thumb')` | Chooses the conversion that the page shows |
 | `withoutMediaPage()` | Leaves the page out |
@@ -170,13 +170,15 @@ The plugin speaks English and Vietnamese. To add a language or change a wording,
 
 ## Compatibility
 
+The plugin has the version of the Halogen that it needs. Its first releases have their own:
+
 | halogen/halogen | halogen/media-library |
 |---|---|
 | 0.7 | 0.3 |
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-media-library/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-media-library/blob/main/SECURITY.md).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
 
 ## License
 

@@ -4,7 +4,7 @@ See your application's health checks in a [Halogen](https://halogenhq.dev) panel
 
 ## Install
 
-You need Halogen 0.7 on Laravel 13.
+You need Halogen at the same version.
 
 ```shell
 composer require halogen/health
@@ -102,13 +102,15 @@ The names and results of laravel-health's own checks are translated too, such as
 
 ## Compatibility
 
+The plugin has the version of the Halogen that it needs. Its first releases have their own:
+
 | halogen/halogen | halogen/health |
 |---|---|
 | 0.7 | 0.3 |
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-health/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-health/blob/main/SECURITY.md).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
 
 ## License
 
