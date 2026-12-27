@@ -4,7 +4,7 @@ See the health checks of your application in your [Halogen](https://halogenhq.de
 
 ## Install
 
-You need Halogen at the same version.
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 go get github.com/halogenhq/halogen-health/go
@@ -96,8 +96,6 @@ The names and results of laravel-health's own checks are translated too, such as
 
 ## Compatibility
 
-The plugin has the version of the Halogen that it needs. Its first releases have their own:
-
 | halogen | halogen-health |
 |---|---|
 | 0.7 | 0.3 |
@@ -106,7 +104,7 @@ The plugin has the version of the Halogen that it needs. Its first releases have
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-health/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-health/blob/main/SECURITY.md).
 
 ## License
 

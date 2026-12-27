@@ -4,7 +4,7 @@ Keep your application's settings in a typed struct, edit them on a page of your 
 
 ## Install
 
-You need Halogen at the same version.
+You need Halogen 0.7 on Laravel 0.5.
 
 ```shell
 go get github.com/halogenhq/halogen-settings/go
@@ -91,13 +91,7 @@ In your code, `settings.LoadTenant[PaymentSettings](ctx, publication.ID)` reads 
 
 `Store` keeps one set of values for the whole application, on a panel with tenants too. Open such a page only to your own staff, since a change there applies to every tenant.
 
-## Limits
-
-The page's data isn't in the panel's API or in its MCP server.
-
 ## Compatibility
-
-The plugin has the version of the Halogen that it needs. Its first releases have their own:
 
 | halogen | halogen-settings |
 |---|---|
@@ -107,7 +101,7 @@ The plugin has the version of the Halogen that it needs. Its first releases have
 
 ## Help
 
-Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen/security/advisories/new).
+Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report a bug in [Issues](https://github.com/halogenhq/halogen-settings/issues). Report a vulnerability [privately](https://github.com/halogenhq/halogen-settings/blob/main/SECURITY.md).
 
 ## License
 
