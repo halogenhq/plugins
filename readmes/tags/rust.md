@@ -63,7 +63,7 @@ A tag belongs to a type, such as `topic`. Name the type once, then use it in the
 use halogen_tags::Tags;
 
 fn topics() -> Tags<Meetup> {
-    Tags::of_type("topic").creates_tags_for(MeetupPolicy::create_topics)
+    Tags::of_type("topic")
 }
 
 form.components((topics().input("topics").label("Topics"),))
@@ -75,7 +75,7 @@ infolist.components((topics().entry("topic_names"),))
 
 | Method | What you get |
 |---|---|
-| `input(name)` | A field that searches the tags and picks them. It takes every setter of a field |
+| `input(name)` | A [tags input](https://halogenhq.dev/rust/docs/0.x/forms/tags-input) that searches the tags. It takes every setter of one |
 | `column(name)` | The tags' names as badges in a list |
 | `entry(name)` | The tags' names as badges on the record page |
 | `filter::<User>(name)` | A filter that keeps the records with any of the chosen tags. `User` is your panel's user |
@@ -83,13 +83,17 @@ infolist.components((topics().entry("topic_names"),))
 
 ### Who can create a tag
 
-Without `creates_tags_for`, everyone picks from the tags that exist. With it, a user who has the ability can also type a tag that doesn't exist, and the save creates it in that user's language.
+Everyone picks from the tags that exist. To let some users type a tag that doesn't exist, name an ability with `new_tags_for`. The save creates the tag in that user's language:
+
+```rust
+topics().input("topics").new_tags_for(MeetupPolicy::create_topics)
+```
 
 ### What the field sends
 
-The value is a list, such as `[{ "id": 3, "name": "Rust" }]`. A tag to create has no `id`: `{ "name": "ai" }`.
+The value is the list of the tags' names in the user's language, such as `["Rust", "ai"]`.
 
-The field changes the tags of its own type and leaves the others alone. A tag of another type, or one that the user may not create, gets a validation error at its place, such as `topics.0`.
+The field changes the tags of its own type and leaves the others alone. A tag that the user may not create gets a validation error at its place, such as `topics.0`.
 
 ### Copy and import
 

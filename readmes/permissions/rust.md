@@ -56,7 +56,7 @@ A super admin holds every ability, but your policies still apply: if a policy re
 
 ## Choose what a role may do
 
-The Roles page is at `/admin/roles`. A role has a name and a list of the abilities that your panel checks, grouped by resource and page. For example, `PostPolicy::update` shows as **Edit**, with its full name below.
+The Roles page is at `/admin/roles`. A role has a name and a list of the abilities that your panel checks, grouped by resource and page. Under **Posts**, `PostPolicy::update` shows as **Edit**, with its full name below. Under any other heading it shows as **Edit posts**. **Select all** beside a heading checks everything under it.
 
 A role never overrides a policy:
 

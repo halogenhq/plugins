@@ -91,25 +91,45 @@ The field takes every setter of a field. Whoever may edit the record may change 
 | `maxSize(2048)` | Allows files of at most this many kilobytes. Spatie's `max_file_size` applies too |
 | `reorderable()` | Lets the user change the order |
 | `imageEditor()` | Lets the user crop an image |
+| `existingMedia()` | Lets the user [choose an existing file](#choose-an-existing-file) |
 | `visibility(FileVisibility::Private)` | Serves the files at links that expire, or at permanent URLs |
 
 The model's own `singleFile()` and `onlyKeepLatest()` also limit the field.
 
 A save applies all the changes at once: uploads, names, order, crops and deletions. If the save fails, the uploaded files are removed. A crop changes the conversions and keeps the original, so you can crop again later.
 
-## Show thumbnails
+## Choose an existing file
+
+A field with `existingMedia()` has a **Choose existing files** button. It opens a window with the newest files of every record, which the user can search by name. The window shows the files that the collection takes, by their type and size.
+
+```php
+MediaCollection::make('photos')->preview('thumb')->maxFiles(12)->existingMedia();
+```
+
+A save copies the file, so a later change of one record leaves the other alone. The copy keeps the file's custom properties and its crop.
+
+Your policy's `viewAny` decides who sees the button, and its `view` which files the window shows. Others find no file, and a save refuses one that they name.
+
+- A chosen file can be cropped after the save.
+- The copy lies on the collection's own disk. A file from a private disk is public in a public collection.
+
+In a panel with tenants, the window shows the files of every tenant, as the Media page does. The panel doesn't start until you accept this with `acrossTenants()`.
+
+## Show the images
 
 ```php
 public function table(Columns $meetup): Table
 {
-    return Table::make([TextColumn::make($meetup->title), self::photos()->column('photo_wall', limit: 3)]);
+    return Table::make([TextColumn::make($meetup->title), self::photos()->column('photo_wall')->square()->limit(3)]);
 }
 
 public function infolist(Columns $meetup): Infolist
 {
-    return Infolist::make([self::photos()->entry('photo_wall')]);
+    return Infolist::make([self::photos()->entry('photo_wall')->square()->wrap()]);
 }
 ```
+
+They are Halogen's image column and entry, with all of their methods. Each file's name is its text, and a file that a browser doesn't draw shows as an icon.
 
 If the field has a `visibleFor`, give the column and the entry the same one.
 
@@ -146,7 +166,7 @@ The Media page, at `/admin/media-library`, lists the files of every collection, 
 
 ## Tenants
 
-A record's files follow the record, so the field and the thumbnails are safe in a panel with tenants.
+A record's files follow the record, so the field, the column and the entry are safe in a panel with tenants.
 
 The Media page isn't split by tenant. A panel with tenants doesn't start until you accept this with `acrossTenants()`, or leave the page out with `withoutMediaPage()`. Accept it only where everyone who can open the page may see the files of every tenant.
 
@@ -182,4 +202,4 @@ Ask in [Discussions](https://github.com/halogenhq/halogen/discussions) or report
 
 ## License
 
-[MIT](../LICENSE)
+[MIT](../LICENSE). The upload field is built with [Lit](https://lit.dev) and draws [Lucide](https://lucide.dev)'s icons, whose licenses are in [`dist/licenses.md`](dist/licenses.md).

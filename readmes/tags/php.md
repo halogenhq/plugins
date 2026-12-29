@@ -64,7 +64,7 @@ use Halogen\Tags\Tags;
 
 private static function topics(): Tags
 {
-    return Tags::ofType('topic')->createsTagsFor('create');
+    return Tags::ofType('topic');
 }
 
 public function form(Columns $meetup): Form
@@ -91,7 +91,7 @@ public function infolist(Columns $meetup): Infolist
 
 | Method | What you get |
 |---|---|
-| `input($column)` | A field that searches the tags and picks them. It takes every setter of a field |
+| `input($column)` | A [tags input](https://halogenhq.dev/php/docs/0.x/forms/tags-input) that searches the tags. It takes every setter of one |
 | `column($name)` | The tags' names as badges in a list |
 | `entry($name)` | The tags' names as badges on the record page |
 | `filter($name)` | A filter that keeps the records with any of the chosen tags |
@@ -99,13 +99,17 @@ public function infolist(Columns $meetup): Infolist
 
 ### Who can create a tag
 
-Without `createsTagsFor`, everyone picks from the tags that exist. With it, a user who has that ability in the tag's policy can also type a tag that doesn't exist, and the save creates it in that user's language.
+Everyone picks from the tags that exist. To let some users type a tag that doesn't exist, name an ability of the tag's policy with `newTagsFor`. The save creates the tag in that user's language:
+
+```php
+self::topics()->input($meetup->input('topics'))->newTagsFor('create', Tag::class)
+```
 
 ### What the field sends
 
-The value is a list, such as `[['id' => 3, 'name' => 'PHP']]`. A tag to create has no `id`: `['name' => 'ai']`.
+The value is the list of the tags' names in the user's language, such as `['PHP', 'ai']`.
 
-The field changes the tags of its own type and leaves the others alone. A tag of another type gets a validation error at its place, such as `topics.0`.
+The field changes the tags of its own type and leaves the others alone. A tag that the user may not create gets a validation error at its place, such as `topics.0`.
 
 ### Copy and import
 

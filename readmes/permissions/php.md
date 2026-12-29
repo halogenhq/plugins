@@ -59,7 +59,7 @@ Outside the panel, `$user->can()` doesn't know the role.
 
 ## Choose what a role may do
 
-The Roles page is at `/admin/roles`. A role has a name and a list of the abilities that your panel checks, grouped by resource and page. For example, `PostPolicy::update` shows as **Edit**, with its full name below. An ability of your gate has a name such as `Gate::open_admin`.
+The Roles page is at `/admin/roles`. A role has a name and a list of the abilities that your panel checks, grouped by resource and page. Under **Posts**, `PostPolicy::update` shows as **Edit**, with its full name below. Under any other heading it shows as **Edit posts**. **Select all** beside a heading checks everything under it. An ability of your gate has a name such as `Gate::open_admin`.
 
 A role never overrides a policy:
 
