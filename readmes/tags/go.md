@@ -39,12 +39,12 @@ A tag belongs to a type, such as `topic`. Add a field tagged `db:"-"` to your mo
 
 ```go
 type Meetup struct {
-	ID     int64         `json:"id"`
-	Title  string        `json:"title"`
-	Topics []tags.Choice `json:"topics" db:"-"`
+	ID     int64    `json:"id"`
+	Title  string   `json:"title"`
+	Topics []string `json:"topics" db:"-"`
 }
 
-topics := tags.OfType[models.Meetup]("topic").CreatesTagsFor(policies.CreateTopics)
+topics := tags.OfType[models.Meetup]("topic")
 form.New(topics.Input(&m.Topics).Label("Topics"))
 table.New(topics.Column("topic_names")).Filters(topics.Filter[models.User]("topics"))
 entries.New(topics.Entry("topic_names"))
@@ -54,7 +54,7 @@ entries.New(topics.Entry("topic_names"))
 
 | Method | What you get |
 |---|---|
-| `Input(&m.Topics)` | A field that searches the tags and picks them. It takes every setter of a field |
+| `Input(&m.Topics)` | A [tags input](https://halogenhq.dev/go/docs/0.x/forms/tags-input) that searches the tags. It takes every setter of one |
 | `Column(name)` | The tags' names as badges in a list |
 | `Entry(name)` | The tags' names as badges on the record page |
 | `Filter[models.User](name)` | A filter that keeps the records with any of the chosen tags. `models.User` is your panel's user |
@@ -62,13 +62,17 @@ entries.New(topics.Entry("topic_names"))
 
 ### Who can create a tag
 
-Without `CreatesTagsFor`, everyone picks from the tags that exist. With it, a user who has the ability can also type a tag that doesn't exist, and the save creates it in that user's language.
+Everyone picks from the tags that exist. To let some users type a tag that doesn't exist, name an ability with `NewTagsFor`. The save creates the tag in that user's language:
+
+```go
+topics.Input(&m.Topics).NewTagsFor(policies.CreateTopics)
+```
 
 ### What the field sends
 
-The value is a list, such as `[{ "id": 3, "name": "Rust" }]`. A tag to create has no `id`: `{ "name": "ai" }`.
+The value is the list of the tags' names in the user's language, such as `["Go", "ai"]`.
 
-The field changes the tags of its own type and leaves the others alone. A tag of another type, or one that the user may not create, gets a validation error at its place, such as `topics.0`.
+The field changes the tags of its own type and leaves the others alone. A tag that the user may not create gets a validation error at its place, such as `topics.0`.
 
 ### Copy and import
 
