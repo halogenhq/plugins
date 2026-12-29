@@ -1,0 +1,40 @@
+id = "maps"
+type = "plugin"
+name = "Maps"
+description = "A place on a map: a pin that fills two number inputs, a map on the record's page, a column and a filter."
+categories = ["fields", "columns-and-entries", "filters"]
+repository = "https://github.com/halogenhq/halogen-maps"
+docs = "https://github.com/halogenhq/halogen-maps#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-maps"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-maps/go"
+
+[languages.php]
+package = "halogen/maps"
+
+[disclosures]
+network = true
+external_services = ["OpenStreetMap"]
+telemetry = false
+
+[cover]
+alt = "A venue's form: a map of Hanoi with a pin on the venue, above the Latitude and Longitude inputs that hold its place"
+
+[[screenshots]]
+name = "picker"
+viewport = "desktop"
+alt = "A venue's form in The Forge: a map of Hanoi with the venue's pin, zoom buttons, and the Latitude and Longitude inputs under it"
+caption = "A place in a form"
+
+[[screenshots]]
+name = "place"
+viewport = "desktop"
+alt = "A venue's page in The Forge: its phone, photos and details, then a map with the venue's pin and its coordinates as a link"
+caption = "A place on a record's page"
