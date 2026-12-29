@@ -75,7 +75,7 @@ const PACKAGE: Record<Language | 'kit', RegExp> = {
 // The plugin's type or constructor, then the plugin's own user type where the fixture's lacks what the plugin asks of
 // one, of the same crate, package or vendor.
 const PLUGIN: Record<Language, RegExp> = {
-    rust: /^(([a-z_][a-z0-9_]*)(?:::[A-Za-z_][A-Za-z0-9_]*)+)(?:\[(\2(?:::[A-Za-z_][A-Za-z0-9_]*)+)\])?$/,
+    rust: /^(([a-z_][a-z0-9_]*)(?:::[A-Za-z_][A-Za-z0-9_]*)+(?:<\2(?:::[A-Za-z_][A-Za-z0-9_]*)+>)?)(?:\[(\2(?:::[A-Za-z_][A-Za-z0-9_]*)+)\])?$/,
     go: /^([a-z][a-z0-9_]*)\.([A-Z][A-Za-z0-9_]*)(?:\[\1\.([A-Z][A-Za-z0-9_]*)\])?$/,
     php: /^(([A-Za-z_]\w*)(?:\\[A-Za-z_]\w*)+)::([A-Za-z_]\w*)(?:\[(\2(?:\\[A-Za-z_]\w*)+)\])?$/,
 };

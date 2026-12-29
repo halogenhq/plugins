@@ -5,17 +5,9 @@ use halogen::{Panel, Plugin, any_user};
 use laravel::Application;
 use laravel::testing::prelude::*;
 
+type Checked = {{ plugin }};
 type Renderer = {{ renderer }};
 type User = {{ user }};
-
-// The compiler finds the user type of a plugin that is generic over it.
-fn plugin() -> impl Plugin<User> {
-    {{ plugin }}::default()
-}
-
-fn id<P: Plugin<User>>(_: &P) -> &'static str {
-    P::ID
-}
 
 fn user() -> User {
     {{ user_value }}
@@ -24,7 +16,7 @@ fn user() -> User {
 fn create() -> Application {
     let panel = Panel::new(any_user::<User>)
         .renderer::<Renderer>(){{ notifications }}
-        .plugin_with(plugin());
+        .plugin::<Checked>();
     let app = plugin_app(env!("CARGO_MANIFEST_DIR"), panel);
     match std::env::var("DATABASE_URL") {
         Ok(url) => app.with_env("DATABASE_URL", url),
@@ -35,12 +27,12 @@ fn create() -> Application {
 
 #[test]
 fn the_plugin_conforms() {
-    assert_plugin_conforms::<User, Renderer>(plugin());
+    assert_plugin_conforms::<User, Renderer>(Checked::default());
 }
 
 #[test]
 fn the_plugins_id_is_its_crates_name_without_halogen() {
-    assert_eq!(id(&plugin()), "{{ id }}");
+    assert_eq!(<Checked as Plugin<User>>::ID, "{{ id }}");
 }
 
 #[laravel::test(app = create)]
