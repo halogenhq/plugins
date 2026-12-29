@@ -127,7 +127,7 @@ plugin: halogen_redirects::check::Checked[halogen_redirects::check::CheckUser]
 ```
 
 - If your plugin asks nothing of the user, leave out the brackets.
-- If it has no type parameter, leave out the alias.
+- If its only type parameter is the user, or it has none, leave out the alias.
 - Your own user type needs Halogen 0.5 or later.
 
 ### In Go

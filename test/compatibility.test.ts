@@ -268,7 +268,7 @@ test("a crate's fixture pins Halogen and Laravel, with each engine's driver, and
     assert.match(local.get('tests/react.rs') ?? '', /app\.with_env\("DATABASE_URL", url\)/);
     assert.match(manifest, /^halogen-react = "=0\.4\.0"$/m);
     assert.match(manifest, /^halogen-link-checker = \{ path = "\.\.\/plugin\/rust" \}$/m);
-    assert.match(local.get('tests/react.rs') ?? '', /^type Checked = halogen_link_checker::LinkChecker;$/m);
+    assert.match(local.get('tests/react.rs') ?? '', /^ {4}halogen_link_checker::LinkChecker::default\(\)$/m);
     const listed = rustFixture(targetOf({ ...rust, version: '0.2.0' }), '0.4.0', '0.4.0', undefined);
     assert.match(listed.get('Cargo.toml') ?? '', /^halogen-link-checker = "=0\.2\.0"$/m);
 });
@@ -294,14 +294,14 @@ test("a plugin that needs the host's types is checked over its own", () => {
     const fixture = (plugin: string) =>
         rustFixture(targetOf({ ...rust, plugin }), '0.5.0', '0.5.0', '../plugin').get('tests/react.rs') ?? '';
     const kit = fixture('halogen_redirects::check::Checked');
-    assert.match(kit, /^type Checked = halogen_redirects::check::Checked;$/m);
+    assert.match(kit, /^ {4}halogen_redirects::check::Checked::default\(\)$/m);
     assert.match(kit, /^type User = halogen::testing::FixtureUser;$/m);
     assert.match(kit, /^ {4}halogen::testing::FixtureUser::new\(1, "Ada"\)$/m);
     const crate = fixture('halogen_redirects::check::Checked[halogen_redirects::check::CheckUser]');
-    assert.match(crate, /^type Checked = halogen_redirects::check::Checked;$/m);
+    assert.match(crate, /^ {4}halogen_redirects::check::Checked::default\(\)$/m);
     assert.match(crate, /^type User = halogen_redirects::check::CheckUser;$/m);
     assert.match(crate, /^ {4}<halogen_redirects::check::CheckUser as Default>::default\(\)$/m);
-    assert.match(crate, /assert_plugin_conforms::<User, Renderer>\(Checked::default\(\)\);/);
+    assert.match(crate, /assert_plugin_conforms::<User, Renderer>\(plugin\(\)\);/);
 
     const own = goFixture(targetOf(go), 'v0.4.0', 'v0.4.2', '../plugin/go').get('react/conformance_test.go') ?? '';
     assert.match(own, /^type user struct\{ ID int64 \}$/m);
@@ -315,6 +315,16 @@ test("a plugin that needs the host's types is checked over its own", () => {
     assert.match(module, /^type user = checked\.CheckUser$/m);
     assert.doesNotMatch(module, /func \(user\)/);
     assert.match(module, /Plugins\(checked\.NewCheck\[user\]\(\)\)/);
+});
+
+test("a crate's fixture turns the contract's checks on before 0.8.0, which has no feature for them", () => {
+    const manifest = (halogen: string) =>
+        rustFixture(targetOf(rust), halogen, '0.7.0', '../plugin/rust').get('Cargo.toml') ?? '';
+    assert.match(
+        manifest('0.7.0'),
+        /^halogen = \{ version = "=0\.7\.0", default-features = false, features = \["contract-checks"\] \}$/m,
+    );
+    assert.match(manifest('0.8.0'), /^halogen = \{ version = "=0\.8\.0", default-features = false \}$/m);
 });
 
 test("a fixture's panel shows the test kit's notifications on a Halogen that has them", () => {
