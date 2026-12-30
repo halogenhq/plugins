@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-30T07:11:34Z",
+    "generated_at": "2026-12-30T08:54:51Z",
     "listings": [
         {
             "id": "backup",
@@ -47,7 +47,7 @@
             "languages": {
                 "rust": {
                     "kind": "crate",
-                    "install": "cargo add halogen-backup",
+                    "install": "cargo add halogen-backup --features database-postgres",
                     "registry": {
                         "name": "crates.io",
                         "url": "https://crates.io/crates/halogen-backup"
@@ -98,8 +98,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/backup/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-backup/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/backup/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-backup/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/backup/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/backup/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/backup/rust/"
                     },
                     "checks": [
                         {
@@ -228,7 +228,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 13,
+                        "value": 15,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -295,7 +295,7 @@
                     ]
                 }
             },
-            "changelog": null,
+            "changelog": "changelogs/backup.md",
             "disclosures": {
                 "network": false,
                 "external_services": [],
@@ -385,8 +385,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/feature-flags/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-feature-flags/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/feature-flags/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-feature-flags/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/feature-flags/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/feature-flags/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/feature-flags/rust/"
                     },
                     "checks": [
                         {
@@ -479,7 +479,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 8,
+                        "value": 10,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -650,8 +650,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/health/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-health/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/health/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-health/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/health/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/health/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/health/rust/"
                     },
                     "checks": [
                         {
@@ -780,7 +780,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 13,
+                        "value": 15,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -847,7 +847,7 @@
                     ]
                 }
             },
-            "changelog": null,
+            "changelog": "changelogs/health.md",
             "disclosures": {
                 "network": false,
                 "external_services": [],
@@ -939,8 +939,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/maps/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-maps/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/maps/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-maps/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/maps/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/maps/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/maps/rust/"
                     },
                     "checks": [
                         {
@@ -1033,7 +1033,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 6,
+                        "value": 8,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -1208,8 +1208,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/media-library/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-media-library/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/media-library/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-media-library/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/media-library/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/media-library/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/media-library/rust/"
                     },
                     "checks": [
                         {
@@ -1338,7 +1338,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 13,
+                        "value": 15,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -1405,7 +1405,7 @@
                     ]
                 }
             },
-            "changelog": null,
+            "changelog": "changelogs/media-library.md",
             "disclosures": {
                 "network": false,
                 "external_services": [],
@@ -1479,7 +1479,7 @@
                     },
                     "package": "halogen-operations",
                     "level": "partial",
-                    "notes": "Shows the queue retry commands for a failed job and a batch's failed jobs, where Go and PHP retry them, until Laravel for Rust has a public retry.",
+                    "notes": "Shows the command that retries a batch's failed jobs, where Go and PHP have a button.",
                     "public": true,
                     "latest": "0.9.0",
                     "releases": [
@@ -1521,8 +1521,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/operations/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-operations/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/operations/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-operations/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/operations/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/operations/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/operations/rust/"
                     },
                     "checks": [
                         {
@@ -1651,7 +1651,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 13,
+                        "value": 15,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -1718,7 +1718,7 @@
                     ]
                 }
             },
-            "changelog": null,
+            "changelog": "changelogs/operations.md",
             "disclosures": {
                 "network": false,
                 "external_services": [],
@@ -1838,8 +1838,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/permissions/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-permissions/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/permissions/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-permissions/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/permissions/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/permissions/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/permissions/rust/"
                     },
                     "checks": [
                         {
@@ -1974,7 +1974,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 13,
+                        "value": 15,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -2041,7 +2041,7 @@
                     ]
                 }
             },
-            "changelog": null,
+            "changelog": "changelogs/permissions.md",
             "disclosures": {
                 "network": false,
                 "external_services": [],
@@ -2145,8 +2145,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/settings/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-settings/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/settings/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-settings/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/settings/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/settings/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/settings/rust/"
                     },
                     "checks": [
                         {
@@ -2275,7 +2275,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 14,
+                        "value": 16,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -2342,7 +2342,7 @@
                     ]
                 }
             },
-            "changelog": null,
+            "changelog": "changelogs/settings.md",
             "disclosures": {
                 "network": false,
                 "external_services": [],
@@ -2448,8 +2448,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/tags/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-tags/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/tags/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-tags/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/tags/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/tags/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/tags/rust/"
                     },
                     "checks": [
                         {
@@ -2578,7 +2578,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 13,
+                        "value": 15,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -2645,7 +2645,7 @@
                     ]
                 }
             },
-            "changelog": null,
+            "changelog": "changelogs/tags.md",
             "disclosures": {
                 "network": false,
                 "external_services": [],
@@ -2750,8 +2750,8 @@
                     "licence": "MIT",
                     "readme": {
                         "path": "readmes/translatable/rust.md",
-                        "links": "https://github.com/halogenhq/halogen-translatable/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/translatable/rust/",
-                        "images": "https://raw.githubusercontent.com/halogenhq/halogen-translatable/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/translatable/rust/"
+                        "links": "https://github.com/halogenhq/halogen/blob/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/translatable/rust/",
+                        "images": "https://raw.githubusercontent.com/halogenhq/halogen/4209bd19bfaeafb5938fb27209a57e55e13be5ef/plugins/translatable/rust/"
                     },
                     "checks": [
                         {
@@ -2880,7 +2880,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 13,
+                        "value": 15,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -2947,7 +2947,7 @@
                     ]
                 }
             },
-            "changelog": null,
+            "changelog": "changelogs/translatable.md",
             "disclosures": {
                 "network": false,
                 "external_services": [],
