@@ -272,6 +272,20 @@
             "required": ["crate"],
             "properties": {
                 "crate": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+                "features": {
+                    "description": "The features that an application has to choose from, in the install command.",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "uniqueItems": true,
+                    "items": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9_-]*$" }
+                },
+                "source": {
+                    "description": "The GitHub repository that the crate is released from, when it isn't the listing's.",
+                    "type": "string",
+                    "maxLength": 300,
+                    "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"
+                },
                 "level": { "$ref": "#/$defs/Level" },
                 "notes": { "$ref": "#/$defs/Notes" }
             }

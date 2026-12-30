@@ -333,8 +333,10 @@ class Publisher {
         const facts = await this.attempt<CrateFacts | ModuleFacts | PackageFacts | null>(`${name}'s releases`, () =>
             ({ rust: crateFacts, go: moduleFacts, php: packageFacts })[language](this.registries, name),
         );
+        const features = 'crate' in own && own.features ? ` --features ${own.features.join(',')}` : '';
         const base: IndexLanguage = {
             ...PACKAGES[language](name),
+            ...(features && { install: `cargo add ${name}${features}` }),
             package: name,
             ...shared,
             public: false,
@@ -372,7 +374,7 @@ class Publisher {
             }[language],
             before?.usage,
         );
-        const readme = latest ? await this.readme(listing.id, language, name, latest, before) : undefined;
+        const readme = latest ? await this.readme(listing.id, language, own, latest, before) : undefined;
         return {
             entry: {
                 ...base,
@@ -439,17 +441,19 @@ class Publisher {
     private async readme(
         id: string,
         language: Language,
-        name: string,
+        own: Crate | Module | ComposerPackage,
         version: string,
         before: IndexLanguage | undefined,
     ): Promise<{ readme?: Readme; ref?: string } | undefined> {
+        const name = nameOf(own);
+        const source = 'crate' in own ? own.source : undefined;
         const path = `readmes/${id}/${language}.md`;
         const found = await this.attempt(`${name} ${version}'s README`, async () => {
             if (language === 'rust') {
                 const archive = await this.registries.crateArchive(name, version);
                 const release = await this.registries.crateRelease(name, version);
                 const read = archive && crateReadme(archive, name, version);
-                return read && { ...read, repository: release?.repository ?? null };
+                return read && { ...read, repository: source ?? release?.repository ?? null };
             }
             if (language === 'php') {
                 return this.composerReadme(name, version);
@@ -463,12 +467,14 @@ class Publisher {
             this.keep(before?.readme?.path);
             return before?.readme ? { readme: before.readme } : undefined;
         }
-        const { markdown, ref, directory, repository } = found.value ?? {};
+        const { markdown, ref: commit, directory, repository } = found.value ?? {};
+        // The listing's repository has no commit of another one's.
+        const ref = source ? undefined : commit;
         if (markdown === undefined) {
             return { ...(ref && { ref }) };
         }
         this.files.set(path, Buffer.from(markdown));
-        return { readme: { path, ...bases(repository ?? null, ref, directory ?? '') }, ...(ref && { ref }) };
+        return { readme: { path, ...bases(repository ?? null, commit, directory ?? '') }, ...(ref && { ref }) };
     }
 
     // Packagist's archive is the repository at the release's commit, with PHP's own README in `php/` when it has one.

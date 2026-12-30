@@ -13,6 +13,8 @@ export interface Package {
 
 export interface Crate extends Package {
     crate: string;
+    features?: string[];
+    source?: string;
 }
 
 export interface Module extends Package {
