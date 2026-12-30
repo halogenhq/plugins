@@ -76,6 +76,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162333959428",
                 "checked_at": "2026-12-29T07:39:50Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026049431",
+                "checked_at": "2026-12-30T04:23:14Z"
             }
         ]
     },
@@ -156,6 +174,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162333964574",
                 "checked_at": "2026-12-29T07:39:54Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026042022",
+                "checked_at": "2026-12-30T04:23:26Z"
             }
         ]
     },
@@ -236,6 +272,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162333976588",
                 "checked_at": "2026-12-29T07:40:08Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026038269",
+                "checked_at": "2026-12-30T04:23:22Z"
             }
         ]
     },
@@ -316,6 +370,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162334721762",
                 "checked_at": "2026-12-29T07:41:42Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026213301",
+                "checked_at": "2026-12-30T04:23:36Z"
             }
         ]
     },
@@ -342,8 +414,8 @@
         ],
         "rust": [
             {
-                "version": "0.8.0",
-                "halogen": "0.8.0",
+                "version": "0.9.0",
+                "halogen": "0.9.0",
                 "laravel": "0.7.0",
                 "renderers": [
                     "react",
@@ -356,8 +428,8 @@
                     "mysql": "passed",
                     "mariadb": "passed"
                 },
-                "run": "https://github.com/halogenhq/plugins/actions/runs/52246827188/job/161570431706",
-                "checked_at": "2026-12-28T08:05:01Z"
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026035647",
+                "checked_at": "2026-12-30T04:27:43Z"
             }
         ],
         "php": [
@@ -396,6 +468,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162334670025",
                 "checked_at": "2026-12-29T07:41:44Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026058780",
+                "checked_at": "2026-12-30T04:23:16Z"
             }
         ]
     },
@@ -476,6 +566,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162335438284",
                 "checked_at": "2026-12-29T07:43:20Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026076883",
+                "checked_at": "2026-12-30T04:23:15Z"
             }
         ]
     },
@@ -556,6 +664,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162335561676",
                 "checked_at": "2026-12-29T07:44:12Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026047323",
+                "checked_at": "2026-12-30T04:23:26Z"
             }
         ]
     },
@@ -636,6 +762,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162336236903",
                 "checked_at": "2026-12-29T07:45:26Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026214120",
+                "checked_at": "2026-12-30T04:23:41Z"
             }
         ]
     },
@@ -696,6 +840,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162333968373",
                 "checked_at": "2026-12-29T07:39:59Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026154535",
+                "checked_at": "2026-12-30T04:23:26Z"
             }
         ],
         "rust": [
@@ -776,6 +938,24 @@
                 },
                 "run": "https://github.com/halogenhq/plugins/actions/runs/52474443831/job/162333955550",
                 "checked_at": "2026-12-29T07:40:03Z"
+            },
+            {
+                "version": "0.9.0",
+                "halogen": "0.9.0",
+                "laravel": "13.50.0",
+                "renderers": [
+                    "react",
+                    "vue",
+                    "svelte"
+                ],
+                "results": {
+                    "sqlite": "passed",
+                    "postgres": "passed",
+                    "mysql": "passed",
+                    "mariadb": "passed"
+                },
+                "run": "https://github.com/halogenhq/plugins/actions/runs/52678253423/job/163026059226",
+                "checked_at": "2026-12-30T04:23:15Z"
             }
         ],
         "rust": [
