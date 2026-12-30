@@ -12,7 +12,6 @@ model = "free"
 
 [languages.rust]
 crate = "halogen-media-library"
-source = "https://github.com/halogenhq/halogen"
 
 [languages.go]
 module = "github.com/halogenhq/halogen-media-library/go"
