@@ -1,6 +1,6 @@
 {
     "version": 2,
-    "generated_at": "2026-12-30T08:54:51Z",
+    "generated_at": "2026-12-30T12:50:41Z",
     "listings": [
         {
             "id": "backup",
@@ -92,7 +92,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 148,
+                        "value": 149,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -314,7 +314,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-feature-flags",
             "docs": "https://github.com/halogenhq/halogen-feature-flags#readme",
             "licence": "MIT",
@@ -379,7 +379,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 6,
+                        "value": 7,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -644,7 +644,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 150,
+                        "value": 151,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -868,7 +868,7 @@
             "authors": [
                 "halogenhq"
             ],
-            "official": false,
+            "official": true,
             "repository": "https://github.com/halogenhq/halogen-maps",
             "docs": "https://github.com/halogenhq/halogen-maps#readme",
             "licence": "MIT",
@@ -933,7 +933,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 4,
+                        "value": 5,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -1202,7 +1202,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 154,
+                        "value": 155,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -1515,7 +1515,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 158,
+                        "value": 159,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -1832,7 +1832,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 166,
+                        "value": 167,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -2139,7 +2139,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 150,
+                        "value": 151,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -2442,7 +2442,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 150,
+                        "value": 151,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
@@ -2744,7 +2744,7 @@
                         }
                     ],
                     "usage": {
-                        "value": 150,
+                        "value": 151,
                         "as_of": "2026-12-30"
                     },
                     "licence": "MIT",
