@@ -12,6 +12,7 @@ model = "free"
 
 [languages.rust]
 crate = "halogen-feature-flags"
+source = "https://github.com/halogenhq/halogen"
 
 [languages.go]
 module = "github.com/halogenhq/halogen-feature-flags/go"
