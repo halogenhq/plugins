@@ -78,7 +78,7 @@ caption = "On a phone"
 | `docs` | A page that anyone can read, for a paid listing too |
 | `authors` | GitHub logins in lowercase, each with a folder in `authors/` |
 | `price` | `model = "free"`, or `model = "paid"` with `amount`, `currency` (its ISO 4217 code, such as `"USD"`), `period` (`"once"`, `"year"` or `"month"`) and the `url` that sells it |
-| `languages` | The package in each language, as the type below says. `level = "partial"` and `notes` say what one lacks |
+| `languages` | The package in each language, as the type below says. `level = "partial"` and `notes` say what one lacks. A crate that needs a feature of the application's choice names one in `features`, for the install command, and a crate that is released from another repository names it in `source` |
 | `disclosures` | Whether it calls anything outside the application, the services that it needs, and whether it reports its own use |
 | `cover` | The cover's `alt` text, at most 160 characters |
 | `screenshots` | One to eight, at least one of them `desktop`: each a `name`, a `viewport` (`desktop` or `phone`), an `alt` of at most 160 characters and an optional `caption` of at most 80 |

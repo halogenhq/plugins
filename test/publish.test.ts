@@ -202,6 +202,24 @@ test("a Composer package's entry names Packagist, and its README is PHP's own wh
     assert.equal(shared?.readme?.links, `https://github.com/acme/halogen-link-checker/blob/${PHP_COMMIT}/`);
 });
 
+test("a crate that another repository releases links there, and the changelog stays the listing's", async () => {
+    const listing = exampleListing.replace(
+        'crate = "halogen-link-checker"',
+        'crate = "halogen-link-checker"\nfeatures = ["database-postgres"]\nsource = "https://github.com/acme/monorepo"',
+    );
+    const files = filesOf({ ...listingFolder('link-checker', listing), ...authorFolder });
+    const sources = sourcesOf({ files, directory: readDirectory(files) });
+    const changelog = {
+        [`${REPOSITORY}/contents/CHANGELOG.md?ref=${SHA}`]: missing,
+        [`${REPOSITORY}/contents/CHANGELOG.md?ref=${HASH}`]: ok('## [0.2.1] - 2026-12-11\n'),
+    };
+    const bundle = await publish(sources, registriesOf(answers(changelog)));
+    const [found] = indexOf(bundle.files).listings;
+    assert.equal(found?.languages.rust?.install, 'cargo add halogen-link-checker --features database-postgres');
+    assert.equal(found.languages.rust.readme?.links, `https://github.com/acme/monorepo/blob/${SHA}/rust/`);
+    assert.equal(found.changelog, 'changelogs/link-checker.md');
+});
+
 test('a source that fails keeps its last value, and its date', async () => {
     const first = await publish(sourcesOf(), registriesOf(answers()));
     const down: Answer = { status: 503, body: '' };
