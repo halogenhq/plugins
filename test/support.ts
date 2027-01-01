@@ -16,13 +16,13 @@ export const recorded = JSON.parse(
 ) as Record<string, Answer>;
 
 // CONTRIBUTING.md's examples are the tests' data, so they stay valid.
-export const [exampleListing = '', exampleAuthor = '', exampleAdvisory = ''] = [
+export const [exampleListing = '', exampleAuthor = '', exampleCover = '', exampleAdvisory = ''] = [
     ...readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8').matchAll(/```toml\n([^]*?)```/g),
 ].map(([, block]) => block ?? '');
 
-// A WebP image of the size that the spec asks of the kind.
+// A WebP image of the smallest size that the spec allows the kind.
 export function mediaFile(media: Media): Buffer {
-    return webp(MEDIA[media].width, MEDIA[media].height);
+    return webp(MEDIA[media].width, MEDIA[media].height ?? 900);
 }
 
 // The example listing's folder and its author's, as a pull request adds them.
@@ -30,13 +30,7 @@ export function listingFolder(id = 'link-checker', listing = exampleListing): Re
     const folder = `listings/${id}`;
     return {
         [`${folder}/listing.toml`]: listing,
-        ...Object.fromEntries(
-            ['light', 'dark'].flatMap((variant) => [
-                [`${folder}/cover-${variant}.webp`, mediaFile('cover')],
-                [`${folder}/screenshots/report-${variant}.webp`, mediaFile('desktop')],
-                [`${folder}/screenshots/report-phone-${variant}.webp`, mediaFile('phone')],
-            ]),
-        ),
+        [`${folder}/screenshots/report-light.webp`]: mediaFile('desktop'),
     };
 }
 
@@ -81,7 +75,6 @@ export function listingOf(changes: Partial<Listing> = {}): Listing {
         price: { model: 'free' },
         languages: { rust: { crate: 'halogen-link-checker' }, go: { module: GO } },
         disclosures: { network: true, external_services: [], telemetry: false },
-        cover: { alt: 'The broken links report' },
         screenshots: [{ name: 'report', viewport: 'desktop', alt: 'The broken links report' }],
         ...changes,
     };

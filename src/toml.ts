@@ -54,7 +54,7 @@ export interface Listing {
     price: Price;
     languages: { rust?: Crate | Starter; go?: Module | Starter; php?: ComposerPackage | Starter };
     disclosures: { network: boolean; external_services: string[]; telemetry: boolean };
-    cover: { alt: string };
+    cover?: { alt: string };
     screenshots: Screenshot[];
     theme?: { contract: number };
     abandoned?: true;

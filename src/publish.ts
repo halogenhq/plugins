@@ -19,7 +19,7 @@ import {
     type PackageFacts,
 } from './facts.ts';
 import type { Files } from './files.ts';
-import { MEDIA } from './image.ts';
+import { sizeOf } from './image.ts';
 import { LANGUAGES, nameOf, type Language } from './names.ts';
 import { githubSlug, type Registries } from './registries.ts';
 import { directorySchema, problemsOf, schemas } from './schemas.ts';
@@ -292,22 +292,25 @@ class Publisher {
 
     // Copies the cover and the screenshots, which the website shows by these paths.
     private media(listing: Listing): Pick<IndexListing, 'cover' | 'screenshots'> {
-        for (const path of mediaOf(listing).keys()) {
-            const file = this.sources.files.get(`listings/${listing.id}/${path}`);
+        const source = (path: string) => this.sources.files.get(`listings/${listing.id}/${path}`);
+        for (const path of mediaOf(listing, (path) => source(path) !== undefined).keys()) {
+            const file = source(path);
             if (file) {
                 this.files.set(`media/${listing.id}/${path}`, file.read());
             }
         }
-        const image = (path: string, kind: 'cover' | 'desktop' | 'phone') => ({
-            light: `media/${listing.id}/${path}-light.webp`,
-            dark: `media/${listing.id}/${path}-dark.webp`,
-            width: MEDIA[kind].width,
-            height: MEDIA[kind].height,
-        });
+        const image = (path: string) => {
+            const [light, dark] = [`media/${listing.id}/${path}-light.webp`, `media/${listing.id}/${path}-dark.webp`];
+            const { width, height } = sizeOf(this.files.get(light)!)!;
+            return { light, dark: this.files.has(dark) ? dark : light, width, height };
+        };
+        const first = listing.screenshots.find(({ viewport }) => viewport === 'desktop')!;
         return {
-            cover: { ...image('cover', 'cover'), alt: listing.cover.alt },
+            cover: listing.cover
+                ? { ...image('cover'), alt: listing.cover.alt }
+                : { ...image(`screenshots/${first.name}`), alt: first.alt },
             screenshots: listing.screenshots.map(({ name, viewport, alt, caption }) => ({
-                ...image(`screenshots/${name}`, viewport),
+                ...image(`screenshots/${name}`),
                 alt,
                 ...(caption && { caption }),
                 name,

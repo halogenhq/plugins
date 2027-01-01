@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { readDirectory } from '../src/directory.ts';
 import type { Files } from '../src/files.ts';
-import { authorFolder, exampleListing, listingFolder, mediaFile, png, webp } from './support.ts';
+import { authorFolder, exampleCover, exampleListing, listingFolder, mediaFile, png, webp } from './support.ts';
 
 function filesOf(record: Record<string, string | Buffer>): Files {
     return new Map(
@@ -19,6 +19,9 @@ function problemsOf(record: Record<string, string | Buffer>): string[] {
 }
 
 const FOLDER = 'listings/link-checker';
+const COVER = `${FOLDER}/cover-light.webp`;
+const LIGHT = `${FOLDER}/screenshots/report-light.webp`;
+const DARK = `${FOLDER}/screenshots/report-dark.webp`;
 const listed = { ...listingFolder(), ...authorFolder };
 
 test("the guide's listing and its author are read", () => {
@@ -28,24 +31,38 @@ test("the guide's listing and its author are read", () => {
     assert.equal(authors.get('ada')?.name, 'Ada Okafor');
 });
 
-test('each image is there in both variants, at its size, and nothing else is', () => {
-    const { [`${FOLDER}/cover-dark.webp`]: _, ...missing } = listed;
-    assert.deepEqual(problemsOf(missing), [`${FOLDER}/cover-dark.webp: it's missing`]);
-    assert.deepEqual(
-        problemsOf({ ...listed, [`${FOLDER}/screenshots/report-phone-dark.webp`]: mediaFile('desktop') }),
-        [`${FOLDER}/screenshots/report-phone-dark.webp: it is 2880×1800, and a phone screenshot is 1170×2532`],
-    );
-    assert.deepEqual(problemsOf({ ...listed, [`${FOLDER}/cover-light.webp`]: png(1600, 1000) }), [
-        `${FOLDER}/cover-light.webp: it isn't a WebP image`,
-    ]);
-    const extra = problemsOf({ ...listed, [`${FOLDER}/cover.png`]: png(1600, 1000), [`${FOLDER}/notes.toml`]: '' });
+test('a listing holds the images that it names, and nothing else', () => {
+    const { [LIGHT]: _, ...missing } = listed;
+    assert.deepEqual(problemsOf(missing), [`${LIGHT}: it's missing`]);
+    const extra = problemsOf({ ...listed, [COVER]: mediaFile('cover'), [`${FOLDER}/notes.toml`]: '' });
     assert.equal(extra.length, 2);
-    assert.match(extra.join(), /cover\.png: it isn't one of the folder's files/);
+    assert.match(
+        extra.join(),
+        /cover-light\.webp: it isn't one of the folder's files.*the cover if it has `\[cover\]`/,
+    );
     assert.match(extra.join(), /notes\.toml: it isn't one of the folder's files/);
 });
 
+test("a cover is the author's choice, in its own size", () => {
+    const covered = { ...listed, ...listingFolder('link-checker', `${exampleListing}\n${exampleCover}`) };
+    assert.deepEqual(problemsOf({ ...covered, [COVER]: mediaFile('cover') }), []);
+    assert.deepEqual(problemsOf(covered), [`${COVER}: it's missing`]);
+    assert.deepEqual(problemsOf({ ...covered, [COVER]: png(1600, 1000) }), [
+        `${COVER}: it isn't a WebP image: convert it to WebP`,
+    ]);
+});
+
+test('a dark variant is optional, and has the size of the light one', () => {
+    assert.deepEqual(problemsOf({ ...listed, [DARK]: mediaFile('desktop') }), []);
+    assert.deepEqual(problemsOf({ ...listed, [DARK]: webp(2880, 1800) }), [
+        `${DARK}: it is 2880×1800, and its light variant is 1440×900: give both one size`,
+    ]);
+    const { [LIGHT]: _, ...rest } = listed;
+    assert.deepEqual(problemsOf({ ...rest, [DARK]: mediaFile('desktop') }), [`${LIGHT}: it's missing`]);
+});
+
 test("the schema's rules across screenshots", () => {
-    const twice = exampleListing.replace('name = "report-phone"', 'name = "report"');
+    const twice = `${exampleListing}\n${/\[\[screenshots\]\][^]*/.exec(exampleListing)?.[0]}`;
     assert.match(
         problemsOf({ ...listingFolder('link-checker', twice), ...authorFolder }).join(),
         /`report` is there twice/,
@@ -56,11 +73,10 @@ test("the schema's rules across screenshots", () => {
     const theme = exampleListing
         .replace('type = "plugin"', 'type = "theme"')
         .replace(/categories = .*\n/, '')
-        .replace('[cover]', '[theme]\ncontract = 1\n\n[cover]');
-    assert.match(
-        problemsOf({ ...listingFolder('link-checker', theme), ...authorFolder }).join(),
-        /a theme's screenshots are dashboard, list, form, and it lacks dashboard, list, form/,
-    );
+        .replace('[[screenshots]]', '[theme]\ncontract = 1\n\n[[screenshots]]');
+    const problems = problemsOf({ ...listingFolder('link-checker', theme), ...authorFolder }).join();
+    assert.match(problems, /a theme's screenshots are dashboard, list, form, and it lacks dashboard, list, form/);
+    assert.match(problems, /report-dark\.webp: it's missing/);
 });
 
 test('a paid listing names a currency that exists', () => {
@@ -90,9 +106,7 @@ test('each author of a listing has a folder, which holds its own files alone', (
 test('a folder is named by its ID or login, and holds its TOML file', () => {
     assert.match(problemsOf({ 'listings/Link-Checker/listing.toml': exampleListing }).join(), /named by its ID/);
     assert.match(problemsOf({ 'authors/Ada/author.toml': '' }).join(), /named by their GitHub login/);
-    assert.deepEqual(problemsOf({ [`${FOLDER}/cover-light.webp`]: mediaFile('cover') }), [
-        `${FOLDER}/listing.toml: it's missing`,
-    ]);
+    assert.deepEqual(problemsOf({ [COVER]: mediaFile('cover') }), [`${FOLDER}/listing.toml: it's missing`]);
     assert.match(problemsOf({ 'listings/link-checker.toml': exampleListing }).join(), /holds a folder for each/);
 });
 

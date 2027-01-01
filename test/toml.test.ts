@@ -25,7 +25,10 @@ test('an unknown key is refused at every level', () => {
     assert.deepEqual(problemsOf('id = ', 'stars = 5\nid = '), ['the file has an unknown key, `stars`']);
     assert.match(problemsOf('crate = ', 'official = true\ncrate = ').join(), /languages\.rust has an unknown key/);
     assert.match(problemsOf('telemetry = ', 'tracking = true\ntelemetry = ').join(), /disclosures has an unknown key/);
-    assert.match(problemsOf('alt = "The broken', 'width = 1\nalt = "The broken').join(), /cover has an unknown key/);
+    assert.match(
+        problemsOf('alt = "The broken', 'width = 1\nalt = "The broken').join(),
+        /screenshots\.0 has an unknown key/,
+    );
 });
 
 test('a Composer package is listed by its vendor and its name', () => {
@@ -54,9 +57,9 @@ test("a plugin's categories come from the list, and no other type has any", () =
 test('a theme names its contract, and only a theme does', () => {
     const theme = valid.replace('type = "plugin"', 'type = "theme"').replace(CATEGORIES, '');
     assert.match(readListing(Buffer.from(theme)).problems.join(), /required property 'theme'/);
-    assert.deepEqual(problemsOf('[cover]', '[theme]\ncontract = 1\n\n[cover]', theme), []);
-    assert.notDeepEqual(problemsOf('[cover]', '[theme]\ncontract = 0\n\n[cover]', theme), []);
-    assert.deepEqual(problemsOf('[cover]', '[theme]\ncontract = 1\n\n[cover]'), [
+    assert.deepEqual(problemsOf('[[screenshots]]', '[theme]\ncontract = 1\n\n[[screenshots]]', theme), []);
+    assert.notDeepEqual(problemsOf('[[screenshots]]', '[theme]\ncontract = 0\n\n[[screenshots]]', theme), []);
+    assert.deepEqual(problemsOf('[[screenshots]]', '[theme]\ncontract = 1\n\n[[screenshots]]'), [
         'theme: only a theme names its contract',
     ]);
 });
@@ -88,8 +91,11 @@ test('a listing has one to eight screenshots, each with its alt text', () => {
     const screenshot = '[[screenshots]]\nname = "a"\nviewport = "desktop"\nalt = "A"\n\n';
     const nine = valid.replace(SCREENSHOTS, screenshot.repeat(9));
     assert.match(readListing(Buffer.from(nine)).problems.join(), /screenshots must NOT have more than 8 items/);
-    assert.match(problemsOf('viewport = "phone"', 'viewport = "tablet"').join(), /viewport must be one of/);
-    assert.match(problemsOf('alt = "The broken links report on a phone"', '').join(), /required property 'alt'/);
+    assert.match(problemsOf('viewport = "desktop"', 'viewport = "tablet"').join(), /viewport must be one of/);
+    assert.match(
+        problemsOf('alt = "The broken links report, grouped by resource, with Check again"', '').join(),
+        /required property 'alt'/,
+    );
     assert.match(problemsOf('name = "report"', 'name = "The report"').join(), /screenshots\.0\.name/);
 });
 

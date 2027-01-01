@@ -6,7 +6,7 @@ For maintainers. [halogenhq.dev/plugins](https://halogenhq.dev/plugins) is built
 
 | Path | Contents |
 |---|---|
-| `listings/<id>/` | Each listing's `listing.toml`, cover and screenshots |
+| `listings/<id>/` | Each listing's `listing.toml`, its screenshots and its cover, if it has one |
 | `authors/<login>/` | Each author's `author.toml` and avatar |
 | `advisories.toml` | Security advisories, which `halogen:doctor --advisories` reads from `main` |
 | `built-in.toml` | What Halogen has built in, which the directory lists beside the plugins |
@@ -58,7 +58,7 @@ It records each result in `checks.json`, with a link to the job. A package that 
 | Path | Contents |
 |---|---|
 | `index.json` | The listings, authors, built-in features and advisories. `index.schema.json` beside it describes it |
-| `media/<id>/` | Each listing's cover and screenshots |
+| `media/<id>/` | Each listing's screenshots and cover |
 | `authors/<login>/avatar.*` | Each author's avatar, or GitHub's |
 | `readmes/<id>/<language>.md` | The README of the latest release in each language: from the crate, the module's zip, the Composer package's repository or a kit's. In PHP, `php/README.md` goes before `README.md` |
 | `changelogs/<id>.md` | `CHANGELOG.md` at the commit of the latest release |
@@ -66,6 +66,7 @@ It records each result in `checks.json`, with a link to the job. A package that 
 
 - **Numbers** are GitHub's stars, crates.io's downloads in the last 90 days, pkg.go.dev's importers and Packagist's installs in the last 30 days. Each has the day it was read, `as_of`.
 - **A source that fails** keeps its last value, and the run warns about it.
+- **An image without a dark variant** has the light file's path in `dark`. A listing without a cover has its first desktop screenshot as `cover`.
 - **Official** means that the `halogenhq` team owns every crate on crates.io, that every module is under `github.com/halogenhq/` or `halogenhq.dev/`, and that every Composer package is under `halogen/`.
 - **Labels** are Abandoned, Archived, Yanked, Advisory (on the latest release), and Possibly unmaintained (no release across two of Halogen's minors).
 - **The day it was listed** is when its `listing.toml` reached `main`.

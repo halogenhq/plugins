@@ -1,6 +1,6 @@
 import { advisoryProblems } from './advisories.ts';
 import { ADVISORIES, AUTHORS, LISTINGS, type File, type Files } from './files.ts';
-import { imageProblems, type Media } from './image.ts';
+import { imageProblems, sizeOf, type Media } from './image.ts';
 import { nameProblems, packagesOf, startersOf } from './names.ts';
 import { readAuthor, readListing, type Author, type Listing } from './toml.ts';
 
@@ -109,8 +109,9 @@ function readListingFolder(folder: string, id: string, inside: Map<string, File>
     const own =
         listing.id === id ? [...nameProblems(listing), ...listingProblems(listing)] : [`its ID is \`${listing.id}\``];
     report(path, own);
-    const expected = 'listing.toml, and the cover and each screenshot in their light and dark variants';
-    checkFiles(folder, inside, 'listing.toml', mediaOf(listing), expected, report);
+    const expected = 'listing.toml, the screenshots that it names, and the cover if it has `[cover]`';
+    const media = mediaOf(listing, (path) => inside.has(path));
+    checkFiles(folder, inside, 'listing.toml', media, expected, report);
     return listing;
 }
 
@@ -146,9 +147,20 @@ function checkFiles(
     expected: string,
     report: Report,
 ): void {
+    const sizes = new Map<string, string>();
     for (const [name, kind] of media) {
         const file = inside.get(name);
-        report(`${folder}/${name}`, file ? imageProblems(kind, file.size, file.read) : ["it's missing"]);
+        const problems = file ? imageProblems(kind, file.size, file.read) : ["it's missing"];
+        const size = file && problems.length === 0 ? sizeOf(file.read()) : undefined;
+        if (size) {
+            sizes.set(name, `${size.width}×${size.height}`);
+            // The website draws both variants in one frame.
+            const light = sizes.get(name.replace('-dark.', '-light.'));
+            if (light && light !== sizes.get(name)) {
+                problems.push(`it is ${sizes.get(name)}, and its light variant is ${light}: give both one size`);
+            }
+        }
+        report(`${folder}/${name}`, problems);
     }
     for (const name of inside.keys()) {
         if (name !== toml && !media.has(name)) {
@@ -157,14 +169,21 @@ function checkFiles(
     }
 }
 
-// Every image of a listing, by its path in the listing's folder.
-export function mediaOf(listing: Listing): Map<string, Media> {
+// Every image of a listing, by its path in the listing's folder. A dark variant counts if it's there, and always for a
+// theme's screenshot, since its page shows both modes.
+export function mediaOf(listing: Listing, has: (path: string) => boolean): Map<string, Media> {
     const media = new Map<string, Media>();
-    for (const variant of ['light', 'dark']) {
-        media.set(`cover-${variant}.webp`, 'cover');
-        for (const { name, viewport } of listing.screenshots) {
-            media.set(`screenshots/${name}-${variant}.webp`, viewport);
+    const add = (name: string, kind: Media, dark: boolean) => {
+        media.set(`${name}-light.webp`, kind);
+        if (dark || has(`${name}-dark.webp`)) {
+            media.set(`${name}-dark.webp`, kind);
         }
+    };
+    if (listing.cover) {
+        add('cover', 'cover', false);
+    }
+    for (const { name, viewport } of listing.screenshots) {
+        add(`screenshots/${name}`, viewport, listing.type === 'theme');
     }
     return media;
 }
