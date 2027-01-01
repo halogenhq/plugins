@@ -1,0 +1,47 @@
+id = "webhooks"
+type = "plugin"
+name = "Webhooks"
+description = "Webhooks sent to the addresses that your team adds, with every delivery and its tries, and the calls you receive."
+categories = ["integrations", "operations"]
+repository = "https://github.com/halogenhq/halogen-webhooks"
+docs = "https://github.com/halogenhq/halogen-webhooks#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-webhooks"
+source = "https://github.com/halogenhq/halogen"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-webhooks/go"
+
+[languages.php]
+package = "halogen/webhooks"
+
+[disclosures]
+network = true
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The Deliveries page: a delivery that was answered with 200 on its first try, and one that failed with 503 after five"
+
+[[screenshots]]
+name = "webhooks"
+viewport = "desktop"
+alt = "The Webhooks page in The Forge: two addresses with the events that each receives, one of them off after failures"
+caption = "The webhooks"
+
+[[screenshots]]
+name = "delivery"
+viewport = "desktop"
+alt = "A failed delivery in The Forge: its body, and five tries, each with its time, its duration and the answer 503"
+caption = "A delivery and its tries"
+
+[[screenshots]]
+name = "received-calls"
+viewport = "desktop"
+alt = "The Received calls page in The Forge: two bounces from the newsletter's provider, one failed, each with Process again"
+caption = "The calls that the application received"

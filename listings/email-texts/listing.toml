@@ -1,0 +1,41 @@
+id = "email-texts"
+type = "plugin"
+name = "Email texts"
+description = "The subject and the body of your application's emails, written by your team in each language, with a preview."
+categories = ["content-and-media", "localization"]
+repository = "https://github.com/halogenhq/halogen-email-texts"
+docs = "https://github.com/halogenhq/halogen-email-texts#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-email-texts"
+source = "https://github.com/halogenhq/halogen"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-email-texts/go"
+
+[languages.php]
+package = "halogen/email-texts"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "An email's form: the subject and the body, with tags for the reader's first name, the publication and the confirm button"
+
+[[screenshots]]
+name = "email"
+viewport = "desktop"
+alt = "The confirmation email in The Forge: its subject and body with their tags, above a preview with a sample name and the button"
+caption = "An email and its preview"
+
+[[screenshots]]
+name = "languages"
+viewport = "desktop"
+alt = "The Confirmation email page in The Forge: its English and Vietnamese subjects, both still the default text"
+caption = "An email in each language"

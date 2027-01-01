@@ -1,0 +1,35 @@
+id = "barcodes"
+type = "plugin"
+name = "Barcodes"
+description = "Barcodes and QR codes to show on a record and in a list, scan into a form, open a record with, and print on labels."
+categories = ["fields", "columns-and-entries", "actions"]
+repository = "https://github.com/halogenhq/halogen-barcodes"
+docs = "https://github.com/halogenhq/halogen-barcodes#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-barcodes"
+source = "https://github.com/halogenhq/halogen"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-barcodes/go"
+
+[languages.php]
+package = "halogen/barcodes"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "A record's page with a QR code under Watch the stream, above the reserved seats and the topics"
+
+[[screenshots]]
+name = "code"
+viewport = "desktop"
+alt = "A streamed meetup's page in The Forge: its details, and a QR code that opens the stream"
+caption = "A QR code on a record's page"

@@ -1,0 +1,41 @@
+id = "redirects"
+type = "plugin"
+name = "Redirects"
+description = "Old addresses of your website that lead to the right page, and the addresses that visitors missed."
+categories = ["pages-and-views", "content-and-media"]
+repository = "https://github.com/halogenhq/halogen-redirects"
+docs = "https://github.com/halogenhq/halogen-redirects#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-redirects"
+source = "https://github.com/halogenhq/halogen"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-redirects/go"
+
+[languages.php]
+package = "halogen/redirects"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "The Redirects list: four old addresses, each beside the address that it leads to, with tabs for those kept from renames and added by hand"
+
+[[screenshots]]
+name = "redirects"
+viewport = "desktop"
+alt = "The Redirects page in The Forge: four old addresses, where each leads, its type and its visits, with Check a link and New redirect"
+caption = "The redirects"
+
+[[screenshots]]
+name = "missing-pages"
+viewport = "desktop"
+alt = "The Missing pages page in The Forge: two addresses without a page, with their visits, the page that links to each, and Add a redirect"
+caption = "The addresses that visitors missed"

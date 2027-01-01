@@ -1,0 +1,44 @@
+id = "documents"
+type = "plugin"
+name = "Documents"
+description = "PDF documents of your records, such as invoices, to open, print, keep and send by email."
+categories = ["actions", "pages-and-views"]
+repository = "https://github.com/halogenhq/halogen-documents"
+docs = "https://github.com/halogenhq/halogen-documents#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-documents"
+source = "https://github.com/halogenhq/halogen"
+notes = "Needs Chrome or Gotenberg to print."
+
+[languages.go]
+module = "github.com/halogenhq/halogen-documents/go"
+notes = "Needs Chrome or Gotenberg to print."
+
+[languages.php]
+package = "halogen/documents"
+notes = "Needs Chrome or Gotenberg to print."
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "A writer's fee statement, a PDF in Vietnamese, open over the page: two articles with their dates and fees, and the total"
+
+[[screenshots]]
+name = "statement"
+viewport = "desktop"
+alt = "A writer's fee statement in The Forge, a PDF in Vietnamese, open over the list of documents, with Download and Open in a tab"
+caption = "A document over the page"
+
+[[screenshots]]
+name = "documents"
+viewport = "desktop"
+alt = "The Documents page in The Forge: two kept fee statements with their record, version, who made them, and Open"
+caption = "The kept documents"

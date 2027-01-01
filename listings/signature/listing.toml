@@ -1,0 +1,41 @@
+id = "signature"
+type = "plugin"
+name = "Signature"
+description = "A signature on a record, drawn or typed: in a form, in an action, on the record's page, in a list and in a filter."
+categories = ["fields", "columns-and-entries", "actions"]
+repository = "https://github.com/halogenhq/halogen-signature"
+docs = "https://github.com/halogenhq/halogen-signature#readme"
+authors = ["halogenhq"]
+
+[price]
+model = "free"
+
+[languages.rust]
+crate = "halogen-signature"
+source = "https://github.com/halogenhq/halogen"
+
+[languages.go]
+module = "github.com/halogenhq/halogen-signature/go"
+
+[languages.php]
+package = "halogen/signature"
+
+[disclosures]
+network = false
+external_services = []
+telemetry = false
+
+[cover]
+alt = "A signature on a record's page: the signer's name, the drawn signature, the words that they signed and the time"
+
+[[screenshots]]
+name = "sign"
+viewport = "desktop"
+alt = "A window in The Forge to hand back a meetup's room: the signer's name, the words that they sign, and a box with a drawn signature"
+caption = "Signing in an action"
+
+[[screenshots]]
+name = "signed"
+viewport = "desktop"
+alt = "A meetup's page in The Forge: who accepted the room, their signature, the words that they signed and when"
+caption = "The signature on the record's page"
