@@ -29,12 +29,12 @@ external_services = []
 telemetry = false
 
 [cover]
-alt = "A writer's fee statement, a PDF in Vietnamese, open over the page: two articles with their dates and fees, and the total"
+alt = "A writer's fee statement, a PDF open over the page: two articles with their dates and fees, and the total"
 
 [[screenshots]]
 name = "statement"
 viewport = "desktop"
-alt = "A writer's fee statement in The Forge, a PDF in Vietnamese, open over the list of documents, with Download and Open in a tab"
+alt = "A writer's fee statement in The Forge, a PDF open over the list of documents, with Download and Open in a tab"
 caption = "A document over the page"
 
 [[screenshots]]
