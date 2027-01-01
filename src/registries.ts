@@ -227,8 +227,8 @@ export class Registries {
         let next: string | undefined =
             `https://packagist.org/packages/${name}/dependents.json?order_by=none&requires=require`;
         while (next) {
-            const page: { packages: string[]; next?: string } | undefined = await this.http.json(next);
-            found.push(...(page?.packages ?? []));
+            const page: { packages: { name: string }[]; next?: string } | undefined = await this.http.json(next);
+            found.push(...(page?.packages ?? []).map(({ name }) => name));
             next = page?.next;
         }
         return found;

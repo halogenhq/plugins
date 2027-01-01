@@ -75,7 +75,7 @@ test("Packagist gives a package's tagged versions, its source and its installs i
     assert.ok(((await registries.packageDownloads('composer/metadata-minifier')) ?? 0) > 1_000_000);
     assert.deepEqual(await registries.packageVersions('halogen/halogen'), []);
     assert.equal(await registries.packageVersions('halogen/no-such-package'), undefined);
-    assert.deepEqual(await registries.packageDependents('halogen/halogen'), []);
+    assert.deepEqual(await registries.packageDependents('halogen/halogen'), ['halogen/tags']);
 });
 
 test('a version of Packagist drops what it unsets, and a tag that is no semantic version is left out', async () => {

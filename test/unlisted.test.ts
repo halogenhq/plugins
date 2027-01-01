@@ -15,11 +15,11 @@ test("a package is unlisted when it isn't Halogen's and no listing has it", asyn
         }),
         'https://pkg.go.dev/v1/imported-by/halogenhq.dev/halogen': ok({ importedBy: { items: [`${GO}/ui`] } }),
         'https://packagist.org/packages/halogen/halogen/dependents.json?order_by=none&requires=require': ok({
-            packages: [PHP],
+            packages: [{ name: PHP }],
             next: 'https://packagist.org/packages/halogen/halogen/dependents.json?order_by=none&page=2&requires=require',
         }),
         'https://packagist.org/packages/halogen/halogen/dependents.json?order_by=none&page=2&requires=require': ok({
-            packages: ['acme/halogen-seo'],
+            packages: [{ name: 'acme/halogen-seo' }],
         }),
         [`https://pkg.go.dev/v1/package/${GO}/ui`]: ok({ modulePath: GO }),
     });
