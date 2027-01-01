@@ -21,16 +21,19 @@ import {
 import { problemsOf, schemas } from '../src/schemas.ts';
 import {
     authorFolder,
+    exampleCover,
     exampleListing,
     GO,
     listingFolder,
     listingOf,
+    mediaFile,
     missing,
     ok,
     PHP,
     PHP_COMMIT,
     published,
     registriesOf,
+    webp,
     type Answer,
 } from './support.ts';
 
@@ -131,9 +134,11 @@ test('the bundle holds what the website reads, and matches its schema', async ()
     assert.equal(listing.stars.as_of, '2026-12-17');
     assert.equal(listing.listed, '2026-12-12');
     assert.equal(listing.licence, 'MIT OR Apache-2.0');
-    assert.equal(listing.cover.light, 'media/link-checker/cover-light.webp');
-    assert.ok(files.has('media/link-checker/screenshots/report-phone-dark.webp'));
-    assert.equal(listing.screenshots[1]?.height, 2532);
+    const report = 'media/link-checker/screenshots/report-light.webp';
+    const { alt } = listing.cover;
+    assert.deepEqual(listing.cover, { light: report, dark: report, width: 1440, height: 900, alt });
+    assert.equal(alt, listing.screenshots[0]?.alt);
+    assert.ok(files.has(report));
 
     const { rust, go } = listing.languages;
     assert.equal(rust?.latest, '0.2.0');
@@ -168,6 +173,27 @@ test('the bundle holds what the website reads, and matches its schema', async ()
     ]);
     assert.ok(files.has('authors/ada/avatar.webp'));
     assert.deepEqual(Object.keys(JSON.parse(files.get('checks.json')?.toString() ?? '')), ['link-checker']);
+});
+
+test('a listing keeps its own cover and dark variants', async () => {
+    const folder = 'listings/link-checker';
+    const directory = filesOf({
+        ...listingFolder('link-checker', `${exampleListing}\n${exampleCover}`),
+        ...authorFolder,
+        [`${folder}/cover-light.webp`]: mediaFile('cover'),
+        [`${folder}/screenshots/report-light.webp`]: webp(2880, 1700),
+        [`${folder}/screenshots/report-dark.webp`]: webp(2880, 1700),
+    });
+    const { files } = await publish(
+        sourcesOf({ files: directory, directory: readDirectory(directory) }),
+        registriesOf(answers()),
+    );
+    const [listing] = indexOf(files).listings;
+    assert.equal(listing?.cover.light, 'media/link-checker/cover-light.webp');
+    const [report] = listing.screenshots;
+    assert.equal(report?.dark, 'media/link-checker/screenshots/report-dark.webp');
+    assert.deepEqual([report.width, report.height], [2880, 1700]);
+    assert.ok(files.has(report.dark));
 });
 
 test("a Composer package's entry names Packagist, and its README is PHP's own where the repository has one", async () => {

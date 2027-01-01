@@ -7,7 +7,7 @@ The plugins, themes, icon sets and starter kits that you see on [halogenhq.dev/p
 Free and paid plugins are welcome.
 
 1. Release your plugin. [Publishing a plugin](https://halogenhq.dev/rust/docs/0.x/plugins/publish-a-plugin) shows how, from the first command.
-2. Fork this repository and add `listings/<id>/`, with a `listing.toml`, a cover and at least one screenshot.
+2. Fork this repository and add `listings/<id>/`, with a `listing.toml` and a screenshot.
 3. The first time, add yourself in `authors/<your GitHub login>/`.
 4. Open a pull request. The checks tell you what is missing.
 

@@ -15,7 +15,6 @@
         "price",
         "languages",
         "disclosures",
-        "cover",
         "screenshots"
     ],
     "properties": {
@@ -122,14 +121,14 @@
             }
         },
         "cover": {
-            "description": "`cover-light.webp` and `cover-dark.webp` beside the listing.",
+            "description": "For `cover-light.webp` beside the listing. Without it, the first desktop screenshot is the cover.",
             "type": "object",
             "additionalProperties": false,
             "required": ["alt"],
             "properties": { "alt": { "$ref": "#/$defs/Alt" } }
         },
         "screenshots": {
-            "description": "`screenshots/<name>-light.webp` and `-dark.webp` for each, a desktop one among them.",
+            "description": "`screenshots/<name>-light.webp` for each, a desktop one among them.",
             "type": "array",
             "minItems": 1,
             "maxItems": 8,
@@ -241,7 +240,7 @@
             "required": ["name", "viewport", "alt"],
             "properties": {
                 "name": {
-                    "description": "Its files' name, before `-light.webp` and `-dark.webp`.",
+                    "description": "Its files' name, before `-light.webp` and, if it has one, `-dark.webp`.",
                     "type": "string",
                     "maxLength": 40,
                     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"

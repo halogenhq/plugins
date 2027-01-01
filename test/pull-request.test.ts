@@ -21,7 +21,7 @@ import {
 } from './support.ts';
 
 const LISTING = 'listings/link-checker/listing.toml';
-const COVER = 'listings/link-checker/cover-light.webp';
+const IMAGE = 'listings/link-checker/screenshots/report-light.webp';
 const AUTHOR = 'authors/ada/author.toml';
 const MEMBER = 'https://api.github.com/orgs/ada/public_members/eve';
 const listed = { ...listingFolder(), ...authorFolder };
@@ -113,8 +113,8 @@ test('a pull request that changes the data changes nothing else', () => {
     assert.deepEqual(messages(change), [
         '.github/workflows/build.yml: a pull request that changes the listings changes nothing else',
     ]);
-    const moved = pullRequest(listed, (root) => renameSync(join(root, COVER), join(root, 'cover.webp')));
-    assert.match(messages(moved).join(), /cover\.webp: a pull request that changes the listings/);
+    const moved = pullRequest(listed, (root) => renameSync(join(root, IMAGE), join(root, 'report.webp')));
+    assert.match(messages(moved).join(), /report\.webp: a pull request that changes the listings/);
 });
 
 test("what main gained since isn't the pull request's, and a conflict is refused", () => {
@@ -149,16 +149,16 @@ test('a file over its limit is refused before it is read', () => {
         write(root, { ...listed, [LISTING]: `# ${'x'.repeat(10_000)}\n${valid}` }),
     );
     assert.match(messages(change).join(), /over the limit of 10000/);
-    const cover = pullRequest({}, (root) => write(root, { ...listed, [COVER]: Buffer.alloc(200_001) }));
-    assert.match(messages(cover).join(), /over the 200000 of a cover/);
+    const image = pullRequest({}, (root) => write(root, { ...listed, [IMAGE]: Buffer.alloc(600_001) }));
+    assert.match(messages(image).join(), /over the 600000 of a desktop screenshot/);
 });
 
 test("a listing has its folder's ID, its images, and packages of its own", () => {
     const renamed = pullRequest({}, (root) => write(root, { ...listingFolder('other'), ...authorFolder }));
     assert.deepEqual(messages(renamed), ['listings/other/listing.toml: its ID is `link-checker`']);
-    const { [COVER]: _, ...bare } = listed;
-    const uncovered = pullRequest({}, (root) => write(root, bare));
-    assert.deepEqual(messages(uncovered), [`${COVER}: it's missing`]);
+    const { [IMAGE]: _, ...bare } = listed;
+    const withoutImage = pullRequest({}, (root) => write(root, bare));
+    assert.deepEqual(messages(withoutImage), [`${IMAGE}: it's missing`]);
     const two = pullRequest(listed, (root) =>
         write(
             root,
@@ -191,7 +191,7 @@ test('only an owner changes or removes a listing, by what main says', async () =
 
 test("a change of an image alone checks the listing's owner", async () => {
     const change = pullRequest(listed, (root) =>
-        write(root, { [COVER]: Buffer.concat([mediaFile('cover'), Buffer.from([1])]) }),
+        write(root, { [IMAGE]: Buffer.concat([mediaFile('desktop'), Buffer.from([1])]) }),
     );
     assert.deepEqual(change.ids, ['link-checker']);
     assert.match(await check(change, 'eve'), /@eve isn't one of the owners/);

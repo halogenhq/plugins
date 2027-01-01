@@ -9,16 +9,10 @@ Open a pull request that adds a folder for it. The first time, add a folder for 
 ```
 listings/link-checker/
   listing.toml
-  cover-light.webp
-  cover-dark.webp
   screenshots/
     report-light.webp
-    report-dark.webp
-    report-phone-light.webp
-    report-phone-dark.webp
 authors/ada/
   author.toml
-  avatar.webp
 ```
 
 Don't change anything outside `listings/` and `authors/`.
@@ -51,20 +45,11 @@ network = true
 external_services = []
 telemetry = false
 
-[cover]
-alt = "The broken links report: three links of a post, each with its status and the record that holds it"
-
 [[screenshots]]
 name = "report"
 viewport = "desktop"
 alt = "The broken links report, grouped by resource, with Check again"
 caption = "The report"
-
-[[screenshots]]
-name = "report-phone"
-viewport = "phone"
-alt = "The broken links report on a phone"
-caption = "On a phone"
 ```
 
 | Key | Value |
@@ -80,7 +65,7 @@ caption = "On a phone"
 | `price` | `model = "free"`, or `model = "paid"` with `amount`, `currency` (its ISO 4217 code, such as `"USD"`), `period` (`"once"`, `"year"` or `"month"`) and the `url` that sells it |
 | `languages` | The package in each language, as the type below says. `level = "partial"` and `notes` say what one lacks. A crate that needs a feature of the application's choice names one in `features`, for the install command, and a crate that is released from another repository names it in `source` |
 | `disclosures` | Whether it calls anything outside the application, the services that it needs, and whether it reports its own use |
-| `cover` | The cover's `alt` text, at most 160 characters |
+| `cover` | Optional: the `alt` text of [your own cover](#a-cover-of-your-own), at most 160 characters |
 | `screenshots` | One to eight, at least one of them `desktop`: each a `name`, a `viewport` (`desktop` or `phone`), an `alt` of at most 160 characters and an optional `caption` of at most 80 |
 | `theme` | A theme's `contract`, the version of the theme contract that it targets |
 | `abandoned`, `successor` | `abandoned = true` once nobody maintains it, and the ID of the listing that replaces it |
@@ -123,14 +108,26 @@ Only you can add or change your folder. For an organization, any public member c
 
 ### The images
 
-Give each image in a light and a dark variant:
+One desktop screenshot is enough. Every image is a WebP:
 
-| File | Pixels | Format | At most |
-|---|---|---|---|
-| `cover-light.webp`, `cover-dark.webp` | Exactly 1600 × 1000 | WebP | 200,000 bytes |
-| `screenshots/<name>-light.webp`, `-dark.webp` of a `desktop` screenshot | Exactly 2880 × 1800, a 1440 × 900 window at 2x | WebP | 600,000 bytes |
-| `screenshots/<name>-light.webp`, `-dark.webp` of a `phone` screenshot | Exactly 1170 × 2532, a 390 × 844 screen at 3x | WebP | 400,000 bytes |
-| `authors/<login>/avatar.webp` | Exactly 512 × 512 | WebP | 100,000 bytes |
+| File | Pixels | At most |
+|---|---|---|
+| `screenshots/<name>-light.webp` of a `desktop` screenshot | At least 1440 wide | 600,000 bytes |
+| `screenshots/<name>-light.webp` of a `phone` screenshot | At least 1170 wide | 400,000 bytes |
+| `cover-light.webp`, optional | Exactly 1600 × 1000 | 200,000 bytes |
+| `authors/<login>/avatar.webp`, optional | Exactly 512 × 512 | 100,000 bytes |
+
+- **Height:** any. The directory cuts a long page and shows its top, in the shape of a 1440 × 900 window or a 390 × 844 phone.
+- **Dark mode:** add `-dark.webp` beside a `-light.webp`, in the same size. Without it, the light image shows in both modes. A theme needs it for each screenshot.
+
+### A cover of your own
+
+Your card shows the first desktop screenshot. To show something else, add `cover-light.webp` and its `alt` text:
+
+```toml
+[cover]
+alt = "Three broken links of a post, each with its status"
+```
 
 A good cover:
 
@@ -138,7 +135,7 @@ A good cover:
 - is readable at 400 pixels wide
 - has no logo, slogan or name, since the card shows the name already
 - shows no other application and no real person's data
-- shows the same thing in both variants
+- shows the same thing in both modes, if it has a dark variant
 
 To make one in the style of Halogen's own covers, take a 640 × 400 crop of your screen at 3x in each mode, then run:
 
@@ -180,7 +177,7 @@ If your plugin asks the user model for a method, or takes a resource, the check 
 - Use Halogen's design tokens, work in light and dark mode, and have no axe violation.
 - Take its labels from a translation catalog.
 - Have a test that starts it in a panel, and tests of its routes.
-- Have a README, a changelog, a table of the Halogen versions it supports, and screenshots in both modes.
+- Have a README, a changelog, a table of the Halogen versions it supports, and screenshots.
 
 If someone reports a listing that breaks these, the directory labels it. A malicious one is removed.
 
