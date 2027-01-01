@@ -81,6 +81,6 @@
     },
     "https://packagist.org/packages/halogen/halogen/dependents.json?order_by=none&requires=require": {
         "status": 200,
-        "body": "{\"packages\":[],\"unordered\":\"https:\\/\\/packagist.org\\/packages\\/halogen\\/halogen\\/dependents.json?order_by=none\\u0026requires=require\",\"ordered_by_downloads\":\"https:\\/\\/packagist.org\\/packages\\/halogen\\/halogen\\/dependents.json?order_by=downloads\\u0026requires=require\"}"
+        "body": "{\"packages\":[{\"id\":763381,\"abandoned\":0,\"name\":\"halogen\\/tags\",\"description\":\"Spatie\\u0027s tags in a Halogen panel, over spatie\\/laravel-tags.\",\"type\":\"library\",\"language\":\"Rust\",\"replacementPackage\":null,\"require\":\"^0.10\",\"downloads\":26,\"favers\":1}],\"unordered\":\"https:\\/\\/packagist.org\\/packages\\/halogen\\/halogen\\/dependents.json?order_by=none\\u0026requires=require\",\"ordered_by_downloads\":\"https:\\/\\/packagist.org\\/packages\\/halogen\\/halogen\\/dependents.json?order_by=downloads\\u0026requires=require\"}"
     }
 }
