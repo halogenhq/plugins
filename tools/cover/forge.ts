@@ -2,8 +2,8 @@
 // Writes the covers of Halogen's own listings from their pages in The Forge, with the lit corner:
 // `node tools/cover/forge.ts [id]`. It reads the public demo, or the Forge at `FORGE`, such as `http://localhost:8001`,
 // whose login starts filled in as the demo's does (`DEMO_LOGIN_EMAIL` and `DEMO_LOGIN_PASSWORD`). A crop is 640 × 400
-// of the panel at 3x, from the page's heading, or from a field's label for a plugin that draws a field. Nothing is
-// saved on the Forge: a scene changes the page in the browser alone.
+// of the panel at 3x, or a smaller part of the same shape, from the page's heading, or from a field's label for a plugin
+// that draws a field. Nothing is saved on the Forge: a scene changes the page in the browser alone.
 import { mkdirSync } from 'node:fs';
 
 import { chromium, type Page } from 'playwright';
@@ -18,16 +18,23 @@ interface Scene {
     heading?: string;
     label?: string;
     text?: string;
+    // The crop's width, where 640 would leave what the plugin draws too small.
+    width?: number;
     run?: () => void;
 }
 
 const scenes: Record<string, Scene> = {
+    // Documents has no scene: its cover is a page of a PDF.
     backup: { path: '/admin/forge/backups', heading: 'Backups' },
+    barcodes: { path: '/admin/forge/meetups/5', text: 'Watch the stream', width: 460 },
+    'email-texts': { path: '/admin/forge/confirm-subscription/en/edit', label: 'Subject' },
     health: { path: '/admin/forge/health', heading: 'Health' },
     'media-library': { path: '/admin/forge/media-library', heading: 'Photos' },
     operations: { path: '/admin/forge/operations/batches', heading: 'Batches' },
     permissions: { path: '/admin/forge/roles', heading: 'Roles' },
+    redirects: { path: '/admin/forge/website/redirects', text: 'Kept from renames' },
     settings: { path: '/admin/forge/website/settings', heading: 'Settings' },
+    signature: { path: '/admin/forge/meetups/1', text: 'Room accepted by' },
     tags: {
         path: '/admin/forge/posts/58/edit',
         label: 'Tags',
@@ -59,6 +66,7 @@ const scenes: Record<string, Scene> = {
     },
     // The switcher of the issue's form, whose dot marks the language that the preheader has a line in, down to the field.
     translatable: { path: '/admin/forge/issues/6/edit', text: 'Content language' },
+    webhooks: { path: '/admin/forge/operations/webhook-deliveries', heading: 'Deliveries' },
 };
 
 async function crop(page: Page, scene: Scene): Promise<Buffer> {
@@ -79,7 +87,8 @@ async function crop(page: Page, scene: Scene): Promise<Buffer> {
         throw new Error(`${scene.path} has no ${scene.label ?? scene.text ?? scene.heading}`);
     }
     const y = Math.max(0, anchor.y - (scene.label ? 22 : 18));
-    return page.screenshot({ clip: { x: main.x, y, width: 640, height: 400 } });
+    const width = scene.width ?? 640;
+    return page.screenshot({ clip: { x: main.x, y, width, height: width / 1.6 } });
 }
 
 const only = process.argv[2];
@@ -88,7 +97,8 @@ try {
     const crops = new Map<string, Record<Variant, Buffer>>();
     for (const variant of ['light', 'dark'] as const) {
         const context = await browser.newContext({
-            viewport: { width: 640, height: 900 },
+            // Taller than any page, since a crop ends at the window's foot.
+            viewport: { width: 640, height: 3000 },
             deviceScaleFactor: 3,
             colorScheme: variant,
             reducedMotion: 'reduce',
