@@ -28,7 +28,7 @@ external_services = []
 telemetry = false
 
 [cover]
-alt = "The Batches page: a running export at 40% and a finished send, under the tabs Queues, Failed Jobs, Batches, Workflows and Schedule"
+alt = "The Failed jobs page: an email's job that failed two days ago, with Retry, under the tabs Queues, Failed jobs, Finished jobs, Batches and Workflows"
 
 [[screenshots]]
 name = "batches"
